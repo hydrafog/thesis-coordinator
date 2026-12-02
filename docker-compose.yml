@@ -18,7 +18,7 @@ services:
       retries: 5
 
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     container_name: thesis-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -30,13 +30,31 @@ services:
       - "9001:9001"
     volumes:
       - minio_data:/data
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: thesis-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  db-init:
+    image: thesis-coordinator:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: thesis-db-init
+    restart: "no"
+    command: ["sh", "-c", "pnpm db:push --skip-generate && pnpm db:seed"]
+    environment:
+      DATABASE_URL: "postgresql://app:secret@postgres:5432/thesis"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   web:
+    image: thesis-coordinator:local
     build:
       context: .
       dockerfile: Dockerfile
@@ -48,6 +66,14 @@ services:
       DATABASE_URL: "postgresql://app:secret@postgres:5432/thesis"
       APP_URL: "http://localhost:3000"
       AUTH_SECRET: "development-auth-secret-key-32-chars-long"
+      AUTH_TRUST_HOST: "true"
+      ALLOWED_AUTH_DOMAINS: "univ.edu,student.univ.edu"
+      DEMO_AUTH_ENABLED: "true"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      SMTP_HOST: "mailpit"
+      SMTP_PORT: "1025"
+      SMTP_FROM: "thesis@univ.edu"
       MINIO_ENDPOINT: "http://minio:9000"
       MINIO_REGION: "us-east-1"
       MINIO_BUCKET: "thesis-private"
@@ -59,10 +85,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
       minio:
+        condition: service_started
+      mailpit:
         condition: service_started
 
   events:
+    image: thesis-coordinator:local
     build:
       context: .
       dockerfile: Dockerfile
@@ -77,9 +108,20 @@ services:
       APP_INTERNAL_URL: "http://web:3000"
       EVENTS_PORT: "3001"
       EVENTS_INTERNAL_TOKEN: "development-events-token-change-me"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://127.0.0.1:3001/healthz || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     depends_on:
       postgres:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:
