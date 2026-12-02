@@ -83,5 +83,37 @@ export async function findFileAccessContext(
     };
   }
 
+  const dossierItem = await prisma.defenseFileItem.findFirst({
+    where: { fileKey },
+    select: {
+      name: true,
+      defenseFile: {
+        select: {
+          thesis: {
+            select: {
+              student: { select: { userId: true } },
+              coordinator: { select: { userId: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (dossierItem) {
+    const thesis = dossierItem.defenseFile.thesis;
+    const safeBase = dossierItem.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    return {
+      fileName: `${safeBase || "document"}.pdf`,
+      mimeType: "application/pdf",
+      memberUserIds: [thesis.student.userId, thesis.coordinator?.userId].filter(
+        (id): id is string => Boolean(id),
+      ),
+      staffAllowed: true,
+    };
+  }
+
   return null;
 }

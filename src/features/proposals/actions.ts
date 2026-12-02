@@ -12,6 +12,7 @@ import {
   proposalSubmittedAlert,
 } from "@/core/mail/templates";
 import { sendMail } from "@/core/mail/transport";
+import { storeAssignmentRecord } from "@/features/supervision/data/assignment-repository";
 import { parseInput } from "@/lib/validation/schemas";
 import {
   decideProposalAtomic,
@@ -122,6 +123,18 @@ export async function decideProposalAction(
     });
 
     if (committed.decision === "APPROVED") {
+      await storeAssignmentRecord({
+        thesisId: committed.thesisId,
+        studentName: committed.studentName,
+        studentEmail: committed.studentEmail,
+        studyGroup: committed.studyGroup,
+        coordinatorName: committed.coordinatorName,
+        thesisTitle: committed.thesisTitle,
+        objectives: committed.objectives,
+        approvedAt: committed.decidedAt,
+        revision: committed.revision,
+      });
+
       await publishEvent({
         channel: EVENT_CHANNELS.coordinator(committed.coordinatorId),
         event: REALTIME_EVENTS.CAPACITY_CHANGED,
