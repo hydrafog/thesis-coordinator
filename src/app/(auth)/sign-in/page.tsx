@@ -20,17 +20,8 @@ export default async function SignInPage({ searchParams }: PageProps) {
   const authConfig = getAuthConfig();
 
   return (
-    <main
-      id="main"
-      style={{
-        minHeight: "100vh",
-        overflowY: "auto",
-        display: "grid",
-        placeItems: "center",
-        padding: "var(--space-6)",
-      }}
-    >
-      <div style={{ width: "min(100%, 30rem)" }}>
+    <main id="main" className="auth-page">
+      <div className="auth-page__inner">
         <SignInForm
           googleEnabled={authConfig.googleEnabled}
           demoAuthEnabled={authConfig.demoAuthEnabled}

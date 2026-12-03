@@ -9,4 +9,7 @@ export * from "./panel";
 export * from "./person";
 export * from "./date-chip";
 export * from "./progress";
+export * from "./appearance";
+export * from "./appearance-controls";
+export * from "./account-menu";
 export * from "./app-shell";

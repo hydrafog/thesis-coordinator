@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountMenu } from "./account-menu";
 import { Button } from "./button";
 import { Icon } from "./icon";
 
@@ -19,7 +20,9 @@ export interface ShellNavGroup {
 
 export interface AppShellProps {
   userName: string;
+  userEmail?: string;
   roleLabel: string;
+  demoAuthEnabled?: boolean;
   navigation: ShellNavGroup[];
   onSignOut: () => Promise<void>;
   children: React.ReactNode;
@@ -45,28 +48,17 @@ const ROUTE_TITLES: Record<string, string> = {
   "/reports": "Reports",
 };
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) {
-    return "?";
-  }
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
-}
-
 export function AppShell({
   userName,
+  userEmail = "",
   roleLabel,
+  demoAuthEnabled = false,
   navigation,
   onSignOut,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
   const [navOpen, setNavOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     document.body.classList.toggle("nav-open", navOpen);
@@ -74,12 +66,6 @@ export function AppShell({
       document.body.classList.remove("nav-open");
     };
   }, [navOpen]);
-
-  const toggleTheme = () => {
-    const next = themeMode === "light" ? "dark" : "light";
-    setThemeMode(next);
-    document.documentElement.setAttribute("data-theme-mode", next);
-  };
 
   const title = ROUTE_TITLES[pathname] ?? "Thesis Coordinator";
 
@@ -119,57 +105,14 @@ export function AppShell({
           ))}
         </div>
 
-        <div className="account">
-          <button
-            className="account__button"
-            type="button"
-            aria-expanded={accountOpen}
-            aria-controls="account-menu"
-            onClick={() => setAccountOpen((prev) => !prev)}
-          >
-            <span className="person__avatar" aria-hidden="true">
-              {getInitials(userName)}
-            </span>
-            <span className="account__copy">
-              <span className="account__name">{userName}</span>
-              <small>{roleLabel}</small>
-            </span>
-          </button>
-
-          <div
-            className="account__menu"
-            id="account-menu"
-            hidden={!accountOpen}
-          >
-            <p className="account__menu-label">Account</p>
-            <Link
-              className="btn btn--ghost btn--block"
-              href="/onboarding"
-              onClick={() => {
-                setAccountOpen(false);
-                setNavOpen(false);
-              }}
-            >
-              Profile &amp; settings
-            </Link>
-            <button
-              className="btn btn--ghost btn--block"
-              type="button"
-              onClick={toggleTheme}
-            >
-              <Icon
-                name={themeMode === "light" ? "moon-line" : "sun-line"}
-                small
-              />
-              <span>{themeMode === "light" ? "Dark mode" : "Light mode"}</span>
-            </button>
-            <form action={onSignOut}>
-              <button className="btn btn--ghost btn--block" type="submit">
-                Sign out
-              </button>
-            </form>
-          </div>
-        </div>
+        <AccountMenu
+          userName={userName}
+          userEmail={userEmail}
+          roleLabel={roleLabel}
+          demoAuthEnabled={demoAuthEnabled}
+          onSignOut={onSignOut}
+          onNavigate={() => setNavOpen(false)}
+        />
       </aside>
 
       <div

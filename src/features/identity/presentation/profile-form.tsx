@@ -2,6 +2,11 @@
 
 import React, { useState, useTransition } from "react";
 import { UserRole } from "@prisma/client";
+import { ACCENT_LABELS, THEME_LABELS } from "@/core/ui/appearance";
+import {
+  AppearanceSettings,
+  useAppearance,
+} from "@/core/ui/appearance-controls";
 import { Button } from "@/core/ui/button";
 import { Panel } from "@/core/ui/panel";
 import { PlacesMeter } from "@/core/ui/progress";
@@ -26,6 +31,7 @@ export interface ProfileFormProps {
 export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
   const isStudent = profile.roles.includes(UserRole.STUDENT);
   const isCoordinator = profile.roles.includes(UserRole.COORDINATOR);
+  const { appearance } = useAppearance();
 
   const [displayName, setDisplayName] = useState(profile.name);
   const [studyGroup, setStudyGroup] = useState(
@@ -294,13 +300,15 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
           </form>
         )}
 
+        <AppearanceSettings />
+
         {feedback && (
-          <p role="status" className="muted">
+          <p role="status" className="feedback">
             {feedback}
           </p>
         )}
         {error && (
-          <p role="alert" className="muted">
+          <p role="alert" className="feedback feedback--error">
             {error}
           </p>
         )}
@@ -336,6 +344,31 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
               <span className="kv__value">
                 {profile.roles.map((role) => ROLE_LABELS[role]).join(", ")}
               </span>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel id="settings-summary" title="Workspace">
+          <div className="kv">
+            <div className="kv__row">
+              <span className="kv__key">Theme</span>
+              <span className="kv__value">
+                {THEME_LABELS[appearance.themeMode]}
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Palette</span>
+              <span className="kv__value">
+                {ACCENT_LABELS[appearance.accent]}
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Zoom</span>
+              <span className="kv__value num">{appearance.zoom}%</span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Storage</span>
+              <span className="kv__value">Saved in this browser</span>
             </div>
           </div>
         </Panel>

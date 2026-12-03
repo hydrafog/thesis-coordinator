@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Source_Sans_3 } from "next/font/google";
 import "@/styles/globals.css";
+import { getAppearanceBootScript } from "@/core/ui/appearance";
 import { IconSprite } from "@/core/ui/icon";
 
 const sourceSans = Source_Sans_3({
@@ -21,7 +22,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-theme-mode="light" data-accent="vermilion">
+    <html
+      lang="en"
+      data-theme-mode="light"
+      data-accent="vermilion"
+      data-zoom="140"
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: getAppearanceBootScript() }}
+        />
+      </head>
       <body className={sourceSans.className}>
         <IconSprite />
         <a className="skip-link" href="#main">

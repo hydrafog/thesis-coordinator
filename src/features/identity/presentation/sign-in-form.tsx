@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { DEMO_ACCOUNTS, DEMO_LOCAL_PASS } from "@/core/auth/demo-accounts";
 import { Button } from "@/core/ui/button";
 import { StatusBadge } from "@/core/ui/status-badge";
 
@@ -12,15 +13,6 @@ export interface SignInFormProps {
   allowedDomains: string[];
   callbackUrl?: string;
 }
-
-const DEMO_ACCOUNTS = [
-  { label: "Student", email: "student@student.univ.edu" },
-  { label: "Coordinator", email: "coordinator@univ.edu" },
-  { label: "Admin", email: "admin@univ.edu" },
-  { label: "President", email: "president@univ.edu" },
-] as const;
-
-const DEMO_LOCAL_PASS = "demo123";
 
 export function SignInForm({
   googleEnabled,
@@ -65,18 +57,18 @@ export function SignInForm({
   }
 
   return (
-    <section className="card" aria-labelledby="sign-in-heading">
-      <div className="split">
-        <div>
+    <section className="card auth-card" aria-labelledby="sign-in-heading">
+      <div className="auth-card__head">
+        <div className="auth-card__title-row">
           <h1 className="card__title" id="sign-in-heading">
             Thesis Coordinator
           </h1>
-          <p className="card__lead">
-            Sign in with your university account to manage bachelor thesis
-            proposals, supervision, and defenses.
-          </p>
+          <StatusBadge status="submitted" label={allowedDomains.join(", ")} />
         </div>
-        <StatusBadge status="submitted" label={allowedDomains.join(", ")} />
+        <p className="card__lead">
+          Sign in with your university account to manage bachelor thesis
+          proposals, supervision, and defenses.
+        </p>
       </div>
 
       {googleEnabled && (
@@ -141,25 +133,23 @@ export function SignInForm({
           </div>
 
           {error && (
-            <p role="alert" className="muted">
+            <p role="alert" className="feedback feedback--error">
               {error}
             </p>
           )}
 
-          <div className="cluster">
-            <Button
-              type="submit"
-              variant="primary"
-              className="btn--block"
-              disabled={pending}
-            >
-              {pending ? "Signing in..." : "Sign in"}
-            </Button>
-          </div>
+          <Button
+            type="submit"
+            variant="primary"
+            className="btn--block"
+            disabled={pending}
+          >
+            {pending ? "Signing in..." : "Sign in"}
+          </Button>
 
-          <div className="section">
+          <div className="auth-card__demo">
             <span className="section__count">Quick-fill seeded accounts</span>
-            <div className="chips">
+            <div className="auth-card__demo-grid">
               {DEMO_ACCOUNTS.map((demo) => (
                 <Button
                   key={demo.email}

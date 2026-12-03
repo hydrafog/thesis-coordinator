@@ -121,6 +121,10 @@ body {
   z-index: var(--z-header);
   display: grid;
   gap: var(--space-1);
+  max-height: calc(
+    var(--viewport-height) / var(--site-zoom) - var(--space-12) * 2
+  );
+  overflow-y: auto;
   padding: var(--space-2);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-line-strong);
@@ -129,11 +133,94 @@ body {
 }
 
 .account__menu-label {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   font-size: var(--text-caption);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--color-text-muted);
+}
+
+.account__divider {
+  height: var(--border-width);
+  margin-block: var(--space-1);
+  background: var(--color-line);
+}
+
+.account__action {
+  justify-content: flex-start;
+  min-height: var(--nav-item-height);
+  padding-inline: var(--space-3);
+  font-size: var(--text-description);
+}
+
+.account__option {
+  justify-content: space-between;
+  min-height: var(--nav-item-height);
+  padding-inline: var(--space-3);
+  font-size: var(--text-description);
+}
+
+.account__option[aria-current="true"] {
+  background: var(--color-accent-tint);
+  color: var(--color-text);
+}
+
+.account__option-meta {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+}
+
+.account__appearance {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.account__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding-inline: var(--space-1);
+}
+
+.account__swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--nav-item-height);
+  height: var(--nav-item-height);
+  padding: 0;
+  border: var(--border-width-strong) solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-duration-xshort) var(--motion-ease-out-subtle),
+    background-color var(--motion-duration-xshort) var(--motion-ease-out-subtle);
+}
+
+.account__swatch-btn:hover {
+  background: var(--color-surface-hover);
+}
+
+.account__swatch-btn[aria-pressed="true"] {
+  border-color: var(--color-text);
+}
+
+.swatch.account__swatch-dot {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: var(--border-width) solid var(--color-line-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--swatch-1);
+}
+
+.account__menu .feedback {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-caption);
 }
 
 .main {
@@ -191,6 +278,79 @@ body {
   border: 0;
   background: transparent;
   outline: none;
+}
+
+.split > .search {
+  flex: 1 1 min(100%, 22rem);
+  min-width: 0;
+  max-width: 28rem;
+}
+
+.card > .search {
+  width: min(100%, 28rem);
+  min-width: 0;
+}
+
+.auth-page {
+  height: calc(var(--viewport-height) / var(--site-zoom));
+  overflow-y: auto;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.auth-page__inner {
+  width: min(100%, 28rem);
+  margin-block: auto;
+}
+
+.auth-card {
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.auth-card__head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.auth-card__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.auth-card__title-row .badge {
+  min-height: var(--space-6);
+  padding-inline: var(--space-2);
+}
+
+.auth-card .form-grid {
+  gap: var(--space-3);
+}
+
+.auth-card .field {
+  gap: var(--space-1);
+}
+
+.auth-card__demo {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-top: var(--border-width) solid var(--color-line);
+}
+
+.auth-card__demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.75rem, 1fr));
+  gap: var(--space-2);
+}
+
+.auth-card__demo-grid .btn {
+  min-height: var(--nav-item-height);
+  padding-inline: var(--space-2);
 }
 
 .view {
@@ -284,6 +444,14 @@ body {
     flex: 1 1 0;
     min-width: 0;
     width: 0;
+  }
+
+  .split > .search,
+  .card > .search {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .workspace .workspace__main,

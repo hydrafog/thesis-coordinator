@@ -97,3 +97,22 @@
   gap: var(--space-3);
   justify-items: start;
 }
+
+.feedback {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--tone-neutral-bg);
+  color: var(--tone-neutral-fg);
+  font-size: var(--text-description);
+  line-height: var(--leading-description);
+}
+
+.feedback--error {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
+}
+
+.feedback--warning {
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-fg);
+}
