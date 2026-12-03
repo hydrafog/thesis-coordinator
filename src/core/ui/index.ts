@@ -9,3 +9,4 @@ export * from "./panel";
 export * from "./person";
 export * from "./date-chip";
 export * from "./progress";
+export * from "./app-shell";

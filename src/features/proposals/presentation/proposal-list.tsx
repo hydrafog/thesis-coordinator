@@ -1,3 +1,66 @@
-export default function ProposalList() {
-  return null;
+"use client";
+
+import React from "react";
+import { EmptyState } from "@/core/ui/empty-state";
+import { Person } from "@/core/ui/person";
+import { StatusBadge } from "@/core/ui/status-badge";
+import { formatDateTime } from "@/lib/utils/date";
+import type { ProposalView } from "../domain/proposal";
+import { proposalStateToBadge } from "../domain/proposal-state";
+
+export interface ProposalListProps {
+  proposals: ProposalView[];
+  perspective: "student" | "coordinator";
+  renderActions?: (proposal: ProposalView) => React.ReactNode;
+}
+
+export function ProposalList({
+  proposals,
+  perspective,
+  renderActions,
+}: ProposalListProps) {
+  if (proposals.length === 0) {
+    return (
+      <EmptyState
+        title="No proposals yet"
+        text={
+          perspective === "student"
+            ? "Choose a coordinator with open places and submit your bachelor thesis topic."
+            : "Student topic proposals directed to you will appear here."
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="records">
+      {proposals.map((proposal) => (
+        <article key={proposal.id} className="record">
+          <div className="record__main">
+            <Person
+              name={
+                perspective === "student"
+                  ? proposal.title
+                  : proposal.studentName
+              }
+              sub={
+                perspective === "student"
+                  ? `${proposal.coordinatorName} • Rev ${proposal.revision} • ${formatDateTime(proposal.updatedAt)}`
+                  : `${proposal.title} • Group ${proposal.studyGroup} • Rev ${proposal.revision}`
+              }
+            />
+            {proposal.lastDecision?.reason && (
+              <p className="muted">
+                Decision note: {proposal.lastDecision.reason}
+              </p>
+            )}
+          </div>
+          <div className="record__end">
+            <StatusBadge status={proposalStateToBadge(proposal.state)} />
+            {renderActions?.(proposal)}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
 }

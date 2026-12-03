@@ -26,6 +26,8 @@
     "export:docs:pdf": "python3 scripts/export/export-docs-pdf.py",
     "export:code": "python3 scripts/export/export-code.py",
     "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "node prisma/seed.mjs",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio"

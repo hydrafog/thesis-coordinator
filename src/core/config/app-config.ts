@@ -29,6 +29,28 @@ export function getAuthSecret(): string {
   return required("AUTH_SECRET");
 }
 
+const DEFAULT_ALLOWED_AUTH_DOMAINS = ["univ.edu", "student.univ.edu"];
+
+export function getAuthConfig() {
+  const rawDomains = process.env.ALLOWED_AUTH_DOMAINS;
+  const allowedDomains = rawDomains
+    ? rawDomains
+        .split(",")
+        .map((domain) => domain.trim().toLowerCase())
+        .filter(Boolean)
+    : DEFAULT_ALLOWED_AUTH_DOMAINS;
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || null;
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || null;
+
+  return {
+    googleClientId,
+    googleClientSecret,
+    googleEnabled: Boolean(googleClientId && googleClientSecret),
+    allowedDomains,
+    demoAuthEnabled: process.env.DEMO_AUTH_ENABLED !== "false",
+  };
+}
+
 export function getStorageConfig() {
   return {
     endpoint: required("MINIO_ENDPOINT"),
