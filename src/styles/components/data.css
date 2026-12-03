@@ -88,11 +88,11 @@
   white-space: nowrap;
 }
 
-.btn[data-decision="approved"] {
+.btn:not(.btn--primary)[data-decision="approved"] {
   color: var(--tone-success-fg);
 }
 
-.btn[data-decision="rejected"] {
+.btn:not(.btn--primary)[data-decision="rejected"] {
   color: var(--tone-danger-fg);
 }
 
