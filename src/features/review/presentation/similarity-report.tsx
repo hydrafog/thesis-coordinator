@@ -153,7 +153,7 @@ export function SimilarityReport({
       )}
 
       {error && (
-        <p className="muted-block" role="alert">
+        <p className="feedback feedback--error" role="alert">
           {error}
         </p>
       )}

@@ -163,7 +163,7 @@ export function ScheduleBoard({ slots, isAdmin = false }: ScheduleBoardProps) {
                       <span className="person__sub">{slot.thesisTitle}</span>
                     )}
                     <span className="person__sub">
-                      {slot.committeeName || "No committee"} · Room {slot.room}
+                      {slot.committeeName || "No committee"}, Room {slot.room}
                     </span>
                   </div>
 

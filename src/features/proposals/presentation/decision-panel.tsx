@@ -123,10 +123,26 @@ export function DecisionPanel({
       >
         {meta && (
           <form className="form-grid" onSubmit={handleConfirm}>
-            <p className="muted">
-              Student: <strong>{proposal.studentName}</strong> —{" "}
-              {proposal.title}
-            </p>
+            <dl className="kv">
+              <div className="kv__row">
+                <dt className="kv__key">Student</dt>
+                <dd className="kv__value">
+                  {proposal.studentName} (Group {proposal.studyGroup})
+                </dd>
+              </div>
+              <div className="kv__row">
+                <dt className="kv__key">Topic</dt>
+                <dd className="kv__value">{proposal.title}</dd>
+              </div>
+              <div className="kv__row">
+                <dt className="kv__key">Description</dt>
+                <dd className="kv__value">{proposal.description}</dd>
+              </div>
+              <div className="kv__row">
+                <dt className="kv__key">Objectives</dt>
+                <dd className="kv__value">{proposal.objectives}</dd>
+              </div>
+            </dl>
 
             <div className="field">
               <label className="field__label" htmlFor="decision-reason">
@@ -147,7 +163,7 @@ export function DecisionPanel({
             </div>
 
             {error && (
-              <p role="alert" className="muted">
+              <p role="alert" className="feedback feedback--error">
                 {error}
               </p>
             )}

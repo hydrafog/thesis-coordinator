@@ -45,10 +45,19 @@ export function ProposalList({
               }
               sub={
                 perspective === "student"
-                  ? `${proposal.coordinatorName} • Rev ${proposal.revision} • ${formatDateTime(proposal.updatedAt)}`
-                  : `${proposal.title} • Group ${proposal.studyGroup} • Rev ${proposal.revision}`
+                  ? proposal.coordinatorName
+                  : proposal.title
               }
             />
+            <div className="cluster">
+              {perspective === "coordinator" && (
+                <span className="muted">Group {proposal.studyGroup}</span>
+              )}
+              <span className="muted num">Revision #{proposal.revision}</span>
+              <span className="muted">
+                Updated {formatDateTime(proposal.updatedAt)}
+              </span>
+            </div>
             {proposal.lastDecision?.reason && (
               <p className="muted">
                 Decision note: {proposal.lastDecision.reason}

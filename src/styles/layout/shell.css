@@ -146,21 +146,21 @@ body {
   background: var(--color-line);
 }
 
-.account__action {
+.btn.account__action {
   justify-content: flex-start;
   min-height: var(--nav-item-height);
   padding-inline: var(--space-3);
   font-size: var(--text-description);
 }
 
-.account__option {
+.btn.account__option {
   justify-content: space-between;
   min-height: var(--nav-item-height);
   padding-inline: var(--space-3);
   font-size: var(--text-description);
 }
 
-.account__option[aria-current="true"] {
+.btn.account__option[aria-current="true"] {
   background: var(--color-accent-tint);
   color: var(--color-text);
 }
@@ -169,53 +169,6 @@ body {
   font-size: var(--text-caption);
   font-weight: var(--weight-regular);
   color: var(--color-text-muted);
-}
-
-.account__appearance {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.account__swatches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-  padding-inline: var(--space-1);
-}
-
-.account__swatch-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--nav-item-height);
-  height: var(--nav-item-height);
-  padding: 0;
-  border: var(--border-width-strong) solid transparent;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  cursor: pointer;
-  transition:
-    border-color var(--motion-duration-xshort) var(--motion-ease-out-subtle),
-    background-color var(--motion-duration-xshort) var(--motion-ease-out-subtle);
-}
-
-.account__swatch-btn:hover {
-  background: var(--color-surface-hover);
-}
-
-.account__swatch-btn[aria-pressed="true"] {
-  border-color: var(--color-text);
-}
-
-.swatch.account__swatch-dot {
-  display: block;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: var(--border-width) solid var(--color-line-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--swatch-1);
 }
 
 .account__menu .feedback {

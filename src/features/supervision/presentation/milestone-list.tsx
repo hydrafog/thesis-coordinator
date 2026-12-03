@@ -82,10 +82,12 @@ export function MilestoneList({
             <DateChip date={milestone.dueAt} />
             <div className="milestone__info">
               <span className="person__name">{milestone.title}</span>
-              <span className="person__sub">
-                {showStudent ? `${milestone.studentName} • ` : ""}
-                {milestone.description ?? "Scheduled supervision milestone"}
-              </span>
+              {showStudent && (
+                <span className="person__sub">{milestone.studentName}</span>
+              )}
+              {milestone.description && (
+                <span className="muted">{milestone.description}</span>
+              )}
             </div>
             <div className="milestone__actions">
               {urgency === "completed" ? (

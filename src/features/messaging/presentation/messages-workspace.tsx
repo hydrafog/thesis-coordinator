@@ -1,6 +1,6 @@
+import Link from "next/link";
 import type { SessionUser } from "@/core/auth/session";
 import { getMaxUploadBytes } from "@/core/config/app-config";
-import { EmptyState } from "@/core/ui/empty-state";
 import { loadInbox, loadMessages } from "../service/messaging-service";
 import { ChatPanel } from "./chat-panel";
 import { ConversationList } from "./conversation-list";
@@ -23,11 +23,23 @@ export async function MessagesWorkspace({
     null;
 
   if (!active) {
+    const isCoordinator = basePath.startsWith("/coordinator");
     return (
-      <EmptyState
-        title="Conversations open after topic approval"
-        text="Once a coordinator approves the proposal, the private conversation appears here."
-      />
+      <section className="chat--locked">
+        <h2 className="section__label">
+          Conversations open after topic approval
+        </h2>
+        <p className="muted-block">
+          Once a coordinator approves a thesis proposal, the private
+          conversation appears here.
+        </p>
+        <Link
+          className="btn btn--primary"
+          href={isCoordinator ? "/students" : "/proposals"}
+        >
+          {isCoordinator ? "Open students" : "Browse coordinators"}
+        </Link>
+      </section>
     );
   }
 

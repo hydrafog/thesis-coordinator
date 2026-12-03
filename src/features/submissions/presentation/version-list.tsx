@@ -34,7 +34,7 @@ export function VersionList({ submissions, renderActions }: VersionListProps) {
             <div className="person__copy">
               <span className="person__name">{submission.title}</span>
               <span className="person__sub">
-                {submission.milestoneTitle ?? "No milestone"}
+                {submission.milestoneTitle ?? "General draft"}
               </span>
             </div>
             <div className="record__end">
@@ -59,46 +59,64 @@ export function VersionList({ submissions, renderActions }: VersionListProps) {
           <div className="file-list">
             {submission.versions.map((version) => (
               <div key={version.id} className="file-list__row">
-                <span>
-                  v{version.version}, {version.fileName} (
-                  {formatFileSize(version.fileSize)}),{" "}
-                  {formatDateTime(version.createdAt)}
-                </span>
-                <a className="btn btn--sm" href={version.downloadUrl}>
-                  Download
-                </a>
+                <div className="record__main">
+                  <div className="cluster">
+                    <StatusBadge status="draft" label={`v${version.version}`} />
+                    <span className="person__name">{version.fileName}</span>
+                  </div>
+                  <span className="person__sub">
+                    {formatFileSize(version.fileSize)}, uploaded{" "}
+                    {formatDateTime(version.createdAt)}
+                  </span>
+                </div>
+                <div className="record__end">
+                  <a
+                    className="btn btn--sm btn--outline"
+                    href={version.downloadUrl}
+                  >
+                    Download
+                  </a>
+                </div>
               </div>
             ))}
           </div>
 
-          {submission.reviews.map((review) => (
-            <div key={review.id} className="kv">
-              <div className="kv__row">
-                <span className="kv__key">
-                  Feedback on v{review.version},{" "}
-                  {formatDateTime(review.createdAt)}
-                </span>
-                <span className="kv__value">
-                  <StatusBadge
-                    status={DECISION_STATUS[review.decision] ?? "pending"}
-                  />
-                </span>
-              </div>
-              {review.comments && (
-                <p className="review__comment">{review.comments}</p>
-              )}
-              {review.annotations.map((annotation) => (
-                <p key={annotation.id} className="review__comment">
-                  <strong>
-                    {annotation.chapter}
-                    {annotation.page ? `, p. ${annotation.page}` : ""}:
-                  </strong>{" "}
-                  {annotation.quote ? `"${annotation.quote}" ` : ""}
-                  {annotation.comment}
-                </p>
+          {submission.reviews.length > 0 && (
+            <div className="records">
+              {submission.reviews.map((review) => (
+                <div key={review.id} className="kv">
+                  <div className="split">
+                    <span className="kv__key">
+                      Feedback on v{review.version},{" "}
+                      {formatDateTime(review.createdAt)}
+                    </span>
+                    <StatusBadge
+                      status={DECISION_STATUS[review.decision] ?? "pending"}
+                    />
+                  </div>
+                  {review.comments && (
+                    <p className="review__comment">{review.comments}</p>
+                  )}
+                  {review.annotations.length > 0 && (
+                    <div className="kv">
+                      {review.annotations.map((annotation) => (
+                        <div key={annotation.id} className="kv__row">
+                          <span className="kv__key">
+                            {annotation.chapter}
+                            {annotation.page ? `, page ${annotation.page}` : ""}
+                          </span>
+                          <span className="review__comment">
+                            {annotation.quote ? `"${annotation.quote}" ` : ""}
+                            {annotation.comment}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
-          ))}
+          )}
 
           {renderActions?.(submission)}
         </article>

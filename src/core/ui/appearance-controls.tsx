@@ -14,7 +14,6 @@ import {
   subscribeAppearance,
   type AppearanceState,
 } from "./appearance";
-import { Icon } from "./icon";
 
 let currentAppearance: AppearanceState = DEFAULT_APPEARANCE;
 let initialized = false;
@@ -187,53 +186,5 @@ export function AppearanceSettings() {
         </div>
       </div>
     </section>
-  );
-}
-
-export function AccountAppearancePicker() {
-  const { appearance, updateAppearance } = useAppearance();
-  const isDark = appearance.themeMode === "dark";
-
-  return (
-    <div className="account__appearance">
-      <button
-        className="btn btn--ghost btn--block account__action"
-        type="button"
-        aria-pressed={isDark}
-        onClick={() =>
-          updateAppearance({ themeMode: isDark ? "light" : "dark" })
-        }
-      >
-        <Icon name={isDark ? "sun-line" : "moon-line"} small />
-        <span>{isDark ? "Light mode" : "Dark mode"}</span>
-      </button>
-
-      <div
-        className="account__swatches"
-        role="group"
-        aria-label="Accent color palette"
-      >
-        {ACCENTS.map((accent) => {
-          const active = appearance.accent === accent;
-          return (
-            <button
-              key={accent}
-              type="button"
-              className="account__swatch-btn"
-              aria-label={`${ACCENT_LABELS[accent]} palette`}
-              aria-pressed={active}
-              title={ACCENT_LABELS[accent]}
-              onClick={() => updateAppearance({ accent })}
-            >
-              <span
-                className="swatch account__swatch-dot"
-                data-accent={accent}
-                aria-hidden="true"
-              />
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }

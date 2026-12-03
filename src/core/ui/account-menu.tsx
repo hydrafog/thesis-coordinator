@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { DEMO_ACCOUNTS, DEMO_LOCAL_PASS } from "@/core/auth/demo-accounts";
-import { AccountAppearancePicker } from "./appearance-controls";
 
 export interface AccountMenuProps {
   userName: string;
@@ -135,12 +134,8 @@ export function AccountMenu({
       </button>
 
       <div className="account__menu" id="account-menu" hidden={!open}>
-        <p className="account__menu-label">Appearance</p>
-        <AccountAppearancePicker />
-
         {demoAuthEnabled && (
           <>
-            <div className="account__divider" role="separator" />
             <p className="account__menu-label">Switch account</p>
             {DEMO_ACCOUNTS.map((account) => {
               const isCurrent = account.email.toLowerCase() === normalizedEmail;
@@ -168,10 +163,10 @@ export function AccountMenu({
                 {switchError}
               </p>
             )}
+            <div className="account__divider" role="separator" />
           </>
         )}
 
-        <div className="account__divider" role="separator" />
         <p className="account__menu-label">Account</p>
         <Link
           className="btn btn--ghost btn--block account__action"

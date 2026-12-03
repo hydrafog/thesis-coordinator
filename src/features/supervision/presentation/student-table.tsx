@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/core/ui/button";
 import { DateChip } from "@/core/ui/date-chip";
-import { Dialog } from "@/core/ui/dialog";
+import { Dialog, DialogActions } from "@/core/ui/dialog";
 import { EmptyState } from "@/core/ui/empty-state";
 import { Icon } from "@/core/ui/icon";
 import { Metric } from "@/core/ui/metric";
@@ -48,6 +48,21 @@ const FILTERS = [
 
 type FilterKey = (typeof FILTERS)[number]["key"];
 
+const ACTIVITY_LABELS: Record<string, string> = {
+  SUBMITTED: "submitted a topic",
+  APPROVED: "topic approved",
+  CHANGES_REQUESTED: "changes requested",
+  REJECTED: "topic rejected",
+  DRAFT: "draft proposal",
+};
+
+function splitTags(value: string): string[] {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 export function StudentTable({
   proposals,
   milestones,
@@ -58,6 +73,9 @@ export function StudentTable({
   const router = useRouter();
   const [filter, setFilter] = useState<FilterKey>("ALL");
   const [query, setQuery] = useState("");
+  const [selectedProposal, setSelectedProposal] = useState<ProposalView | null>(
+    null,
+  );
   const [addOpen, setAddOpen] = useState(false);
   const [reminderStatus, setReminderStatus] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -105,49 +123,19 @@ export function StudentTable({
 
   return (
     <div className="stack">
-      <div className="split">
-        <div className="tabs" role="group" aria-label="Filter students">
-          {FILTERS.map((entry) => (
-            <button
-              key={entry.key}
-              className="tab"
-              type="button"
-              aria-pressed={filter === entry.key}
-              onClick={() => setFilter(entry.key)}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="cluster">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={isPending}
-            icon={<Icon name="notification-line" small />}
-            onClick={handleDispatchReminders}
+      <div className="tabs" role="group" aria-label="Filter students">
+        {FILTERS.map((entry) => (
+          <button
+            key={entry.key}
+            className="tab"
+            type="button"
+            aria-pressed={filter === entry.key}
+            onClick={() => setFilter(entry.key)}
           >
-            {isPending ? "Sending..." : "Send due reminders"}
-          </Button>
-          {supervisedTheses.length > 0 && (
-            <Button
-              size="sm"
-              variant="primary"
-              icon={<Icon name="add-line" small />}
-              onClick={() => setAddOpen(true)}
-            >
-              Add milestone
-            </Button>
-          )}
-        </div>
+            {entry.label}
+          </button>
+        ))}
       </div>
-
-      {reminderStatus && (
-        <p role="status" className="muted">
-          {reminderStatus}
-        </p>
-      )}
 
       <div className="workspace">
         <div className="workspace__main">
@@ -163,21 +151,7 @@ export function StudentTable({
               <Metric label="Open places" value={openPlaces} />
             </div>
 
-            <div className="search" role="search">
-              <label className="sr-only" htmlFor="students-search">
-                Search students or topics
-              </label>
-              <input
-                id="students-search"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search by student, group, or topic..."
-                autoComplete="off"
-              />
-            </div>
-
-            <section className="section">
+            <div className="split">
               <div className="section__head">
                 <h2 className="section__label">Students</h2>
                 <span className="section__count">
@@ -186,53 +160,80 @@ export function StudentTable({
                 </span>
               </div>
 
-              {visible.length === 0 ? (
-                <EmptyState
-                  title="No students match this filter"
-                  text="Select another filter tab or clear the search query."
+              <div className="search" role="search">
+                <label className="sr-only" htmlFor="students-search">
+                  Search students or topics
+                </label>
+                <input
+                  id="students-search"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search by student, group, or topic..."
+                  autoComplete="off"
                 />
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col">Student</TableHead>
-                      <TableHead scope="col">Topic</TableHead>
-                      <TableHead scope="col">Status</TableHead>
-                      <TableHead scope="col" numeric>
-                        Milestones
-                      </TableHead>
-                      <TableHead scope="col">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visible.map((proposal) => {
-                      const progress =
-                        proposal.state === "APPROVED" &&
-                        proposal.milestoneTotal > 0
-                          ? `${proposal.milestoneCompleted} of ${proposal.milestoneTotal}`
-                          : "—";
+              </div>
+            </div>
 
-                      return (
-                        <TableRow key={proposal.id}>
-                          <TableCell>
-                            <div>
-                              <strong>{proposal.studentName}</strong>
-                              <div className="muted">{proposal.studyGroup}</div>
-                            </div>
-                          </TableCell>
-                          <TableCell
-                            className="table__topic"
-                            title={proposal.description}
+            {visible.length === 0 ? (
+              <EmptyState
+                title="No students match this filter"
+                text="Select another filter tab or clear the search query."
+              />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">Student</TableHead>
+                    <TableHead scope="col">Topic</TableHead>
+                    <TableHead scope="col">Status</TableHead>
+                    <TableHead scope="col" numeric>
+                      Milestones
+                    </TableHead>
+                    <TableHead scope="col">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visible.map((proposal) => {
+                    const progress =
+                      proposal.state === "APPROVED" &&
+                      proposal.milestoneTotal > 0
+                        ? `${proposal.milestoneCompleted} of ${proposal.milestoneTotal}`
+                        : "—";
+
+                    return (
+                      <TableRow key={proposal.id}>
+                        <TableCell>
+                          <div>
+                            <strong>{proposal.studentName}</strong>
+                            <div className="muted">{proposal.studyGroup}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="table__topic">
+                          <button
+                            type="button"
+                            className="table__topic-btn"
+                            title="Inspect thesis proposal details"
+                            onClick={() => setSelectedProposal(proposal)}
                           >
                             {proposal.title}
-                          </TableCell>
-                          <TableCell>
-                            <StatusBadge
-                              status={proposalStateToBadge(proposal.state)}
-                            />
-                          </TableCell>
-                          <TableCell numeric>{progress}</TableCell>
-                          <TableCell>
+                          </button>
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            status={proposalStateToBadge(proposal.state)}
+                          />
+                        </TableCell>
+                        <TableCell numeric>{progress}</TableCell>
+                        <TableCell>
+                          <div className="table__actions">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setSelectedProposal(proposal)}
+                            >
+                              Details
+                            </Button>
                             {proposal.state === "SUBMITTED" ||
                             proposal.state === "CHANGES_REQUESTED" ? (
                               <DecisionPanel
@@ -240,42 +241,68 @@ export function StudentTable({
                                 onDecided={() => router.refresh()}
                               />
                             ) : proposal.state === "APPROVED" ? (
-                              <div className="table__actions">
+                              <>
                                 <Link
-                                  className="btn btn--ghost btn--icon btn--sm"
-                                  href="/coordinator/messages"
-                                  title="Open chat"
-                                >
-                                  <Icon name="chat-1-line" small />
-                                  <span className="sr-only">Open chat</span>
-                                </Link>
-                                <Link
-                                  className="btn btn--ghost btn--icon btn--sm"
+                                  className="btn btn--primary btn--sm"
                                   href={`/review?thesisId=${proposal.thesisId}`}
-                                  title="Review drafts"
                                 >
-                                  <Icon name="document-2-line" small />
-                                  <span className="sr-only">Review drafts</span>
+                                  Read drafts
                                 </Link>
-                              </div>
-                            ) : (
-                              <span className="muted">—</span>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </section>
+                                <Link
+                                  className="btn btn--ghost btn--sm"
+                                  href="/coordinator/messages"
+                                >
+                                  Chat
+                                </Link>
+                              </>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
           </section>
 
           <section className="card">
             <div className="section__head">
-              <h2 className="section__label">All supervision milestones</h2>
-              <span className="section__count">{milestones.length} total</span>
+              <div>
+                <h2 className="section__label">Milestones</h2>
+                <span className="section__count">
+                  {milestones.length} scheduled
+                </span>
+              </div>
+              <div className="cluster">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={isPending}
+                  icon={<Icon name="notification-line" small />}
+                  onClick={handleDispatchReminders}
+                >
+                  {isPending ? "Sending..." : "Send due reminders"}
+                </Button>
+                {supervisedTheses.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    icon={<Icon name="add-line" small />}
+                    onClick={() => setAddOpen(true)}
+                  >
+                    Add milestone
+                  </Button>
+                )}
+              </div>
             </div>
+
+            {reminderStatus && (
+              <p role="status" className="muted">
+                {reminderStatus}
+              </p>
+            )}
+
             <MilestoneList
               milestones={milestones}
               canToggle
@@ -286,7 +313,7 @@ export function StudentTable({
         </div>
 
         <aside className="workspace__rail">
-          <Panel id="student-activity" title="Recent activity">
+          <Panel id="student-activity" title="Activity">
             {proposals.length === 0 ? (
               <p className="muted-block">No student activity yet.</p>
             ) : (
@@ -294,8 +321,9 @@ export function StudentTable({
                 {proposals.slice(0, 4).map((proposal) => (
                   <div key={proposal.id} className="activity__item">
                     <span className="activity__text">
-                      <strong>{proposal.studentName}</strong> —{" "}
-                      {proposal.state.toLowerCase().replace("_", " ")}
+                      <strong>{proposal.studentName}</strong>,{" "}
+                      {ACTIVITY_LABELS[proposal.state] ??
+                        proposal.state.toLowerCase()}
                     </span>
                     <span className="activity__time">
                       {formatDateTime(proposal.updatedAt)}
@@ -306,7 +334,7 @@ export function StudentTable({
             )}
           </Panel>
 
-          <Panel id="student-deadlines" title="Upcoming deadlines">
+          <Panel id="student-deadlines" title="Deadlines">
             {upcomingMilestones.length === 0 ? (
               <p className="muted-block">
                 Milestones appear here once a student is supervised.
@@ -327,6 +355,105 @@ export function StudentTable({
           </Panel>
         </aside>
       </div>
+
+      <Dialog
+        open={selectedProposal !== null}
+        onClose={() => setSelectedProposal(null)}
+        title={selectedProposal?.title ?? "Thesis proposal"}
+      >
+        {selectedProposal && (
+          <div className="form-grid">
+            <dl className="kv">
+              <div className="kv__row">
+                <dt className="kv__key">Student</dt>
+                <dd className="kv__value">
+                  {selectedProposal.studentName} (Group{" "}
+                  {selectedProposal.studyGroup})
+                </dd>
+              </div>
+              <div className="kv__row">
+                <dt className="kv__key">Status</dt>
+                <dd className="kv__value">
+                  <StatusBadge
+                    status={proposalStateToBadge(selectedProposal.state)}
+                  />
+                </dd>
+              </div>
+              <div className="kv__row">
+                <dt className="kv__key">Description</dt>
+                <dd className="kv__value">{selectedProposal.description}</dd>
+              </div>
+              <div className="kv__row">
+                <dt className="kv__key">Objectives</dt>
+                <dd className="kv__value">{selectedProposal.objectives}</dd>
+              </div>
+              <div className="kv__row">
+                <dt className="kv__key">Technologies</dt>
+                <dd className="kv__value">
+                  <div className="chips">
+                    {splitTags(selectedProposal.technologies).map((tech) => (
+                      <StatusBadge key={tech} status="draft" label={tech} />
+                    ))}
+                  </div>
+                </dd>
+              </div>
+              <div className="kv__row">
+                <dt className="kv__key">Revision</dt>
+                <dd className="kv__value num">
+                  #{selectedProposal.revision} (updated{" "}
+                  {formatDateTime(selectedProposal.updatedAt)})
+                </dd>
+              </div>
+              {selectedProposal.lastDecision?.reason && (
+                <div className="kv__row">
+                  <dt className="kv__key">Last decision note</dt>
+                  <dd className="kv__value">
+                    {selectedProposal.lastDecision.reason}
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            <DialogActions>
+              {selectedProposal.state === "APPROVED" ? (
+                <>
+                  <Link
+                    className="btn btn--outline btn--sm"
+                    href="/coordinator/messages"
+                    onClick={() => setSelectedProposal(null)}
+                  >
+                    Open chat
+                  </Link>
+                  <Link
+                    className="btn btn--primary btn--sm"
+                    href={`/review?thesisId=${selectedProposal.thesisId}`}
+                    onClick={() => setSelectedProposal(null)}
+                  >
+                    Read drafts &amp; review
+                  </Link>
+                </>
+              ) : selectedProposal.state === "SUBMITTED" ||
+                selectedProposal.state === "CHANGES_REQUESTED" ? (
+                <DecisionPanel
+                  proposal={selectedProposal}
+                  compact={false}
+                  onDecided={() => {
+                    setSelectedProposal(null);
+                    router.refresh();
+                  }}
+                />
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => setSelectedProposal(null)}
+                >
+                  Close
+                </Button>
+              )}
+            </DialogActions>
+          </div>
+        )}
+      </Dialog>
 
       <Dialog
         open={addOpen}
