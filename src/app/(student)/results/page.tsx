@@ -1,15 +1,25 @@
 import React from "react";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/core/auth/session";
 import { prisma } from "@/core/db/prisma";
+import { EmptyState } from "@/core/ui/empty-state";
+import { Panel } from "@/core/ui/panel";
 import { StatusBadge } from "@/core/ui/status-badge";
-import { Metric } from "@/core/ui/metric";
 
 export const dynamic = "force-dynamic";
 
 export default async function StudentResultsPage() {
-  const student = await prisma.studentProfile.findFirst({
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  const student = await prisma.studentProfile.findUnique({
+    where: { userId: user.id },
     include: {
       user: true,
       theses: {
+        orderBy: { createdAt: "desc" },
         include: {
           defenseSlot: {
             include: {
@@ -27,62 +37,85 @@ export default async function StudentResultsPage() {
     },
   });
 
-  const thesis = student?.theses[0];
-  const slot = thesis?.defenseSlot;
-  const session = slot?.gradingSession;
+  const thesis = student?.theses[0] ?? null;
+  const slot = thesis?.defenseSlot ?? null;
+  const session = slot?.gradingSession ?? null;
   const isFinalized = session?.state === "CLOSED";
+  const finalAverage =
+    isFinalized && typeof session?.finalAverage === "number"
+      ? session.finalAverage
+      : null;
 
   return (
     <div className="workspace">
-      <main className="workspace__main">
-        <div className="split">
-          <div>
-            <h1 className="card__title">Defense Results</h1>
-            <p className="muted">
-              Official thesis defense outcome and final committee evaluation.
-            </p>
+      <main className="workspace__main" id="main">
+        <section className="card">
+          <div className="section__head">
+            <h2 className="section__label">Defense result</h2>
+            <StatusBadge
+              status={isFinalized ? "approved" : "pending"}
+              label={isFinalized ? "Finalized" : "Pending"}
+            />
           </div>
-          <StatusBadge
-            status={isFinalized ? "approved" : "pending"}
-            label={isFinalized ? "Finalized" : "Pending Defense"}
-          />
-        </div>
 
-        <div className="card results-card">
-          <div className="results-content">
-            <h2 className="card__title">
-              {thesis?.title ?? "Bachelor Thesis"}
-            </h2>
-            <p className="muted">
-              {slot?.committee?.name ?? "Examination Committee"} • Date:{" "}
-              {slot ? slot.date.toLocaleDateString() : "To be scheduled"}
-            </p>
+          {finalAverage !== null ? (
+            <div>
+              <p className="grades__result num">{finalAverage.toFixed(2)}</p>
+              <p className="muted">Final grade out of 10</p>
+            </div>
+          ) : (
+            <EmptyState
+              title="No published grade yet"
+              text="The committee gradebook has not been closed yet. Results will appear here once finalized."
+            />
+          )}
+        </section>
+      </main>
 
-            <div className="results-metric-block">
-              {isFinalized && session?.finalAverage ? (
-                <>
-                  <Metric
-                    value={`${session.finalAverage.toFixed(2)}`}
-                    label="Final Grade (out of 10.00)"
-                  />
-                  <p className="results-congrats">
-                    Your thesis defense has been approved by the examination
-                    board.
-                  </p>
-                </>
-              ) : (
-                <div className="empty-state">
-                  <h3 className="empty-state__title">Evaluation In Progress</h3>
-                  <p className="empty-state__description">
-                    The committee gradebook has not yet been closed. Results
-                    will be published here upon session finalization.
-                  </p>
-                </div>
-              )}
+      <aside className="workspace__rail">
+        <Panel id="my-grade-status" title="Evaluation">
+          <div className="kv">
+            <div className="kv__row">
+              <span className="kv__key">Status</span>
+              <span>
+                <StatusBadge
+                  status={isFinalized ? "approved" : "pending"}
+                  label={isFinalized ? "Finalized" : "Pending"}
+                />
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Thesis</span>
+              <span className="kv__value">
+                {thesis?.title ?? "Not recorded"}
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Committee</span>
+              <span className="kv__value">
+                {slot?.committee?.name ?? "Not assigned"}
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Defense date</span>
+              <span className="kv__value">
+                {slot
+                  ? slot.date.toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    })
+                  : "Not scheduled"}
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Calculation</span>
+              <span className="kv__value">Committee average</span>
             </div>
           </div>
-        </div>
-      </main>
+        </Panel>
+      </aside>
     </div>
   );
 }

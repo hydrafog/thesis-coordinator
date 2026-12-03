@@ -1,8 +1,10 @@
 import React from "react";
+import { DossierState } from "@prisma/client";
+import { Panel } from "@/core/ui/panel";
 import { dossierRepository } from "@/features/defense/data/dossier-repository";
 import {
   DossierChecklist,
-  DossierView,
+  type DossierView,
 } from "@/features/defense/presentation/dossier-checklist";
 
 export const dynamic = "force-dynamic";
@@ -26,21 +28,53 @@ export default async function AdminDossiersPage() {
     })),
   }));
 
+  const verifiedCount = dossierViews.filter(
+    (d) => d.state === DossierState.VERIFIED,
+  ).length;
+  const pendingCount = dossierViews.filter(
+    (d) => d.state === DossierState.SUBMITTED || d.state === DossierState.DRAFT,
+  ).length;
+  const returnedCount = dossierViews.filter(
+    (d) => d.state === DossierState.RETURNED,
+  ).length;
+
   return (
     <div className="workspace">
-      <main className="workspace__main">
-        <div className="split">
-          <div>
-            <h1 className="card__title">Defense Dossiers</h1>
-            <p className="muted">
-              Verify prerequisite thesis documents before candidates proceed to
-              scheduling.
-            </p>
+      <main className="workspace__main" id="main">
+        <section className="card">
+          <div className="section__head">
+            <h2 className="section__label">Defense dossiers</h2>
+            <span className="section__count">
+              {dossierViews.length}{" "}
+              {dossierViews.length === 1 ? "dossier" : "dossiers"}
+            </span>
           </div>
-        </div>
-
-        <DossierChecklist dossiers={dossierViews} isAdmin={true} />
+          <DossierChecklist dossiers={dossierViews} isAdmin={true} />
+        </section>
       </main>
+
+      <aside className="workspace__rail">
+        <Panel id="dossier-summary" title="Dossier summary">
+          <div className="kv">
+            <div className="kv__row">
+              <span className="kv__key">Total</span>
+              <span className="kv__value num">{dossierViews.length}</span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Verified</span>
+              <span className="kv__value num">{verifiedCount}</span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Submitted / pending</span>
+              <span className="kv__value num">{pendingCount}</span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Returned</span>
+              <span className="kv__value num">{returnedCount}</span>
+            </div>
+          </div>
+        </Panel>
+      </aside>
     </div>
   );
 }

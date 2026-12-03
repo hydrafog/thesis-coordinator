@@ -45,10 +45,15 @@ export function GradeEntry({
   };
 
   const handleSave = async (memberId: string) => {
-    const rawVal = grades[memberId];
-    const num = parseFloat(rawVal);
+    const rawVal = (grades[memberId] ?? "").trim();
+    const num = Number(rawVal);
 
-    if (isNaN(num) || num < GRADE_MIN || num > GRADE_MAX) {
+    if (
+      !rawVal ||
+      !Number.isFinite(num) ||
+      num < GRADE_MIN ||
+      num > GRADE_MAX
+    ) {
       setError(`Grade must be between ${GRADE_MIN} and ${GRADE_MAX}.`);
       return;
     }
@@ -56,63 +61,82 @@ export function GradeEntry({
     setError(null);
     setSavingMemberId(memberId);
 
-    const res = await submitGradeAction({
-      gradingSessionId,
-      memberId,
-      value: num,
-    });
+    try {
+      const res = await submitGradeAction({
+        gradingSessionId,
+        memberId,
+        value: num,
+      });
 
-    setSavingMemberId(null);
-    if (!res.success) {
-      setError(res.error || "Failed to submit grade.");
-    } else if (onGradeSubmitted) {
-      onGradeSubmitted();
+      if (!res.success) {
+        setError(res.error || "Failed to submit grade.");
+      } else if (onGradeSubmitted) {
+        onGradeSubmitted();
+      }
+    } catch {
+      setError("Unable to submit grade. Please try again.");
+    } finally {
+      setSavingMemberId(null);
     }
   };
 
   return (
-    <div className="grade-entry-list">
-      {error && <div className="feedback feedback--error">{error}</div>}
+    <div className="stack">
+      {error && (
+        <div role="alert" className="feedback feedback--error">
+          {error}
+        </div>
+      )}
 
-      <div className="grades__table">
+      <div className="grades">
         {members.map((m) => {
           const val = grades[m.memberId] ?? "";
           const isSaving = savingMemberId === m.memberId;
 
           return (
-            <div key={m.memberId} className="grades__row split">
+            <div key={m.memberId} className="grades__row">
               <Person
                 name={m.name}
-                role={m.role === "PRESIDENT" ? "President" : "Committee Member"}
+                sub={m.role === "PRESIDENT" ? "President" : "Committee member"}
               />
 
-              <div className="grades__input-group">
-                <input
-                  id={`grade-${m.memberId}`}
-                  type="number"
-                  min={GRADE_MIN}
-                  max={GRADE_MAX}
-                  step="0.01"
-                  disabled={isClosed}
-                  className="input grade-input"
-                  placeholder="1.00–10.00"
-                  value={val}
-                  onChange={(e) =>
-                    handleInputChange(m.memberId, e.target.value)
-                  }
-                />
+              <form
+                className="field"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleSave(m.memberId);
+                }}
+              >
+                <label className="field__label" htmlFor={`grade-${m.memberId}`}>
+                  Grade
+                </label>
+                <div className="cluster">
+                  <input
+                    id={`grade-${m.memberId}`}
+                    type="number"
+                    min={GRADE_MIN}
+                    max={GRADE_MAX}
+                    step="0.01"
+                    disabled={isClosed || isSaving}
+                    className="input"
+                    placeholder="1.00–10.00"
+                    value={val}
+                    onChange={(e) =>
+                      handleInputChange(m.memberId, e.target.value)
+                    }
+                  />
 
-                {!isClosed && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={isSaving || !val}
-                    onClick={() => handleSave(m.memberId)}
-                  >
-                    {isSaving ? "Saving..." : "Save"}
-                  </Button>
-                )}
-              </div>
+                  {!isClosed && (
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={isSaving || !val.trim()}
+                    >
+                      {isSaving ? "Saving..." : "Save"}
+                    </Button>
+                  )}
+                </div>
+              </form>
             </div>
           );
         })}

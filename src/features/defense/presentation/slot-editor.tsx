@@ -35,35 +35,49 @@ export function SlotEditor({
     setError(null);
     setLoading(true);
 
-    const res = await scheduleDefenseSlotAction({
-      date,
-      startTime,
-      room,
-      committeeId: committeeId || undefined,
-      thesisId: thesisId || undefined,
-    });
+    try {
+      const res = await scheduleDefenseSlotAction({
+        date,
+        startTime,
+        room: room.trim(),
+        committeeId: committeeId || undefined,
+        thesisId: thesisId || undefined,
+      });
 
-    setLoading(false);
-    if (!res.success) {
-      setError(res.error || "Failed to schedule slot.");
-    } else {
-      onClose();
+      if (!res.success) {
+        setError(res.error || "Failed to schedule slot.");
+      } else {
+        setDate("");
+        setStartTime("09:00");
+        setRoom("");
+        setCommitteeId("");
+        setThesisId("");
+        onClose();
+      }
+    } catch {
+      setError("Unable to schedule defense slot. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <Dialog
       id="slot-editor-dialog"
-      title="Schedule 20-minute Defense Slot"
+      title="Schedule 20-minute defense slot"
       open={isOpen}
       onClose={onClose}
     >
-      <form onSubmit={handleSubmit} className="slot-editor-form">
-        {error && <div className="feedback feedback--error">{error}</div>}
+      <form onSubmit={handleSubmit} className="form-grid">
+        {error && (
+          <div role="alert" className="feedback feedback--error">
+            {error}
+          </div>
+        )}
 
         <div className="field">
           <label htmlFor="slot-date" className="field__label">
-            Defense Date
+            Defense date
           </label>
           <input
             id="slot-date"
@@ -77,7 +91,7 @@ export function SlotEditor({
 
         <div className="field">
           <label htmlFor="slot-time" className="field__label">
-            Start Time (20 min window)
+            Start time (20 min window)
           </label>
           <input
             id="slot-time"
@@ -91,7 +105,7 @@ export function SlotEditor({
 
         <div className="field">
           <label htmlFor="slot-room" className="field__label">
-            Room / Location
+            Room or location
           </label>
           <input
             id="slot-room"
@@ -110,7 +124,7 @@ export function SlotEditor({
           </label>
           <select
             id="slot-committee"
-            className="input"
+            className="select"
             value={committeeId}
             onChange={(e) => setCommitteeId(e.target.value)}
           >
@@ -125,11 +139,11 @@ export function SlotEditor({
 
         <div className="field">
           <label htmlFor="slot-thesis" className="field__label">
-            Candidate (Verified Dossier Required)
+            Candidate (verified dossier required)
           </label>
           <select
             id="slot-thesis"
-            className="input"
+            className="select"
             value={thesisId}
             onChange={(e) => setThesisId(e.target.value)}
           >
@@ -143,11 +157,11 @@ export function SlotEditor({
         </div>
 
         <div className="dialog__actions">
-          <Button variant="outline" type="button" onClick={onClose}>
+          <Button type="button" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="primary" type="submit" disabled={loading}>
-            {loading ? "Checking conflicts..." : "Save Slot"}
+            {loading ? "Checking conflicts..." : "Save slot"}
           </Button>
         </div>
       </form>

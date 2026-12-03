@@ -1,18 +1,31 @@
 import React from "react";
+import Link from "next/link";
+import { EmptyState } from "@/core/ui/empty-state";
+import { Panel } from "@/core/ui/panel";
+import { StatusBadge } from "@/core/ui/status-badge";
 import { slotRepository } from "@/features/defense/data/slot-repository";
 import { gradingRepository } from "@/features/grading/data/grading-repository";
+import { computeLiveMean } from "@/features/grading/domain/grading-session";
 import {
   GradeEntry,
-  CommitteeMemberGradeRow,
+  type CommitteeMemberGradeRow,
 } from "@/features/grading/presentation/grade-entry";
 import { LiveAverage } from "@/features/grading/presentation/live-average";
 import { SessionControls } from "@/features/grading/presentation/session-controls";
-import { computeLiveMean } from "@/features/grading/domain/grading-session";
 
 export const dynamic = "force-dynamic";
 
 interface PageProps {
   searchParams?: Promise<{ slotId?: string }>;
+}
+
+function formatSessionDate(date: Date): string {
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 export default async function GradebookPage({ searchParams }: PageProps) {
@@ -22,12 +35,13 @@ export default async function GradebookPage({ searchParams }: PageProps) {
   const activeSlot =
     (resolvedParams.slotId
       ? slots.find((s) => s.id === resolvedParams.slotId)
-      : slots[0]) ?? null;
+      : undefined) ??
+    slots[0] ??
+    null;
 
-  let session = null;
-  if (activeSlot) {
-    session = await gradingRepository.createOrGetSession(activeSlot.id);
-  }
+  const session = activeSlot
+    ? await gradingRepository.createOrGetSession(activeSlot.id)
+    : null;
 
   const committeeMembers = activeSlot?.committee?.members ?? [];
   const grades = session?.grades ?? [];
@@ -59,84 +73,129 @@ export default async function GradebookPage({ searchParams }: PageProps) {
 
   return (
     <div className="workspace">
-      <main className="workspace__main">
-        <div className="split">
-          <div>
-            <h1 className="card__title">Online Committee Gradebook</h1>
-            <p className="muted">
-              Enter independent committee evaluations and monitor the live
-              computed mean.
-            </p>
+      <main className="workspace__main" id="main">
+        <section className="card">
+          <div className="section__head">
+            <h2 className="section__label">Committee grading</h2>
+            {session && (
+              <StatusBadge
+                status={isClosed ? "approved" : "pending"}
+                label={isClosed ? "Grades locked" : "Live session"}
+              />
+            )}
           </div>
-        </div>
 
-        {slots.length === 0 ? (
-          <div className="empty-state">
-            <h3 className="empty-state__title">
-              No defense sessions available
-            </h3>
-            <p className="empty-state__description">
-              Defense slots and committees must be scheduled before opening the
-              gradebook.
-            </p>
-          </div>
-        ) : (
+          {slots.length === 0 || !activeSlot || !session ? (
+            <EmptyState
+              title="No defense sessions available"
+              text="Defense slots and committees must be scheduled before opening the gradebook."
+            />
+          ) : (
+            <>
+              {slots.length > 1 && (
+                <nav className="tabs" aria-label="Select candidate">
+                  {slots.map((slot) => {
+                    const isSelected = slot.id === activeSlot.id;
+                    const candidateLabel =
+                      slot.thesis?.student.user.name ??
+                      `Slot ${slot.startTime}`;
+                    return (
+                      <Link
+                        key={slot.id}
+                        href={`/gradebook?slotId=${encodeURIComponent(slot.id)}`}
+                        className={
+                          isSelected
+                            ? "btn btn--primary btn--sm"
+                            : "btn btn--sm"
+                        }
+                        aria-current={isSelected ? "page" : undefined}
+                      >
+                        {candidateLabel}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              )}
+
+              {memberRows.length === 0 ? (
+                <EmptyState
+                  title="No committee assigned"
+                  text="Assign an examination committee to this defense slot before recording grades."
+                />
+              ) : (
+                <GradeEntry
+                  key={session.id}
+                  gradingSessionId={session.id}
+                  members={memberRows}
+                  isClosed={isClosed}
+                />
+              )}
+
+              <SessionControls
+                key={session.id}
+                gradingSessionId={session.id}
+                isClosed={isClosed}
+                canClose={canClose}
+                minutesKey={session.minutes?.pdfKey}
+              />
+            </>
+          )}
+        </section>
+      </main>
+
+      <aside className="workspace__rail">
+        {activeSlot && session ? (
           <>
-            <div className="card candidate-banner">
-              <div className="split">
-                <div>
-                  <span className="section__count">Candidate Defense</span>
-                  <h2 className="card__title">
-                    {activeSlot?.thesis?.student.user.name ?? "Candidate"}
-                  </h2>
-                  <p className="muted">
-                    {activeSlot?.thesis?.title ?? "Bachelor Thesis"} • Room{" "}
-                    {activeSlot?.room} • Committee:{" "}
-                    {activeSlot?.committee?.name}
-                  </p>
+            <Panel id="grade-average-panel" title="Committee average">
+              <LiveAverage
+                average={session.finalAverage ?? (average > 0 ? average : null)}
+                formatted={
+                  session.finalAverage !== null
+                    ? session.finalAverage.toFixed(2)
+                    : formatted
+                }
+                isClosed={isClosed}
+                totalGradesEntered={validGradesCount}
+                expectedGradesCount={memberRows.length}
+              />
+            </Panel>
+
+            <Panel id="grade-candidate" title="Candidate details">
+              <div className="kv">
+                <div className="kv__row">
+                  <span className="kv__key">Student</span>
+                  <span className="kv__value">
+                    {activeSlot.thesis?.student.user.name ?? "Unassigned"}
+                  </span>
+                </div>
+                <div className="kv__row">
+                  <span className="kv__key">Topic</span>
+                  <span className="kv__value">
+                    {activeSlot.thesis?.title ?? "Not recorded"}
+                  </span>
+                </div>
+                <div className="kv__row">
+                  <span className="kv__key">Committee</span>
+                  <span className="kv__value">
+                    {activeSlot.committee?.name ?? "Not assigned"}
+                  </span>
+                </div>
+                <div className="kv__row">
+                  <span className="kv__key">Session</span>
+                  <span className="kv__value">
+                    {formatSessionDate(activeSlot.date)}, {activeSlot.startTime}
+                    , Room {activeSlot.room}
+                  </span>
                 </div>
               </div>
-            </div>
-
-            <div className="gradebook-grid">
-              <section className="card">
-                <h3 className="card__title">Committee Member Scores</h3>
-                <p className="muted">
-                  Members input marks from 1.00 to 10.00 independently.
-                </p>
-                {session && (
-                  <GradeEntry
-                    gradingSessionId={session.id}
-                    members={memberRows}
-                    isClosed={isClosed}
-                  />
-                )}
-              </section>
-
-              <aside className="gradebook-side">
-                <LiveAverage
-                  average={
-                    session?.finalAverage ?? (average > 0 ? average : null)
-                  }
-                  formatted={session?.finalAverage?.toFixed(2) ?? formatted}
-                  isClosed={isClosed}
-                  totalGradesEntered={validGradesCount}
-                  expectedGradesCount={memberRows.length}
-                />
-
-                {session && (
-                  <SessionControls
-                    gradingSessionId={session.id}
-                    isClosed={isClosed}
-                    canClose={canClose}
-                    minutesKey={session.minutes?.pdfKey}
-                  />
-                )}
-              </aside>
-            </div>
+            </Panel>
           </>
+        ) : (
+          <Panel id="grade-candidate" title="Candidate details">
+            <p className="muted-block">No defense sessions scheduled yet.</p>
+          </Panel>
         )}
-      </main>
+      </aside>
     </div>
   );
 }

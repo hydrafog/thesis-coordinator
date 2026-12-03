@@ -1,24 +1,68 @@
 import React from "react";
-import { dossierRepository } from "@/features/defense/data/dossier-repository";
+import { redirect } from "next/navigation";
+import {
+  DossierItemType,
+  DossierState,
+  ItemStatus,
+  MilestoneState,
+  SubmissionState,
+} from "@prisma/client";
+import { getSessionUser } from "@/core/auth/session";
 import { prisma } from "@/core/db/prisma";
+import { Panel } from "@/core/ui/panel";
+import { StatusBadge, type StatusKey } from "@/core/ui/status-badge";
 import {
   DossierChecklist,
-  DossierView,
+  type DossierView,
 } from "@/features/defense/presentation/dossier-checklist";
 import {
   ScheduleBoard,
-  ScheduleSlotView,
+  type ScheduleSlotView,
 } from "@/features/defense/presentation/schedule-board";
-import { StatusBadge } from "@/core/ui/status-badge";
+import { proposalStateToBadge } from "@/features/proposals/domain/proposal-state";
 
 export const dynamic = "force-dynamic";
 
+function dossierBadge(state?: DossierState): {
+  status: StatusKey;
+  label: string;
+} {
+  switch (state) {
+    case DossierState.VERIFIED:
+      return { status: "approved", label: "Verified" };
+    case DossierState.SUBMITTED:
+      return { status: "submitted", label: "Submitted" };
+    case DossierState.RETURNED:
+      return { status: "rejected", label: "Returned" };
+    case DossierState.DRAFT:
+      return { status: "draft", label: "Draft" };
+    default:
+      return { status: "pending", label: "Pending" };
+  }
+}
+
 export default async function StudentDefensePage() {
-  const studentProfile = await prisma.studentProfile.findFirst({
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  const studentProfile = await prisma.studentProfile.findUnique({
+    where: { userId: user.id },
     include: {
       user: true,
       theses: {
+        orderBy: { createdAt: "desc" },
         include: {
+          proposals: {
+            orderBy: { updatedAt: "desc" },
+            take: 1,
+          },
+          milestones: true,
+          submissions: {
+            where: { state: SubmissionState.LOCKED },
+            take: 1,
+          },
           defenseSlot: {
             include: {
               committee: true,
@@ -35,10 +79,23 @@ export default async function StudentDefensePage() {
   });
 
   const activeThesis = studentProfile?.theses[0];
-  const slot = activeThesis?.defenseSlot;
-  const dossier = activeThesis?.defenseFile
-    ? await dossierRepository.findByThesisId(activeThesis.id)
-    : null;
+  const slot = activeThesis?.defenseSlot ?? null;
+  const dossier = activeThesis?.defenseFile ?? null;
+  const latestProposal = activeThesis?.proposals[0] ?? null;
+  const milestones = activeThesis?.milestones ?? [];
+  const completedMilestones = milestones.filter(
+    (m) => m.state === MilestoneState.COMPLETED,
+  ).length;
+  const hasFinalThesis =
+    Boolean(activeThesis?.submissions.length) ||
+    Boolean(
+      dossier?.items.some(
+        (item) =>
+          item.type === DossierItemType.FINAL_THESIS &&
+          item.status === ItemStatus.COMPLETE,
+      ),
+    );
+  const currentDossierBadge = dossierBadge(dossier?.state);
 
   const slotViews: ScheduleSlotView[] = slot
     ? [
@@ -51,7 +108,7 @@ export default async function StudentDefensePage() {
           room: slot.room,
           status: slot.status,
           order: slot.order,
-          studentName: studentProfile?.user.name ?? "Me",
+          studentName: studentProfile?.user.name ?? "Student",
           thesisTitle: activeThesis?.title,
           committeeName: slot.committee?.name,
         },
@@ -63,16 +120,16 @@ export default async function StudentDefensePage() {
         {
           id: dossier.id,
           thesisId: dossier.thesisId,
-          studentName: studentProfile?.user.name ?? "Me",
+          studentName: studentProfile?.user.name ?? "Student",
           thesisTitle: activeThesis?.title ?? "",
           state: dossier.state,
           feedback: dossier.feedback,
-          items: dossier.items.map((i) => ({
-            id: i.id,
-            type: i.type,
-            name: i.name,
-            fileKey: i.fileKey,
-            status: i.status,
+          items: dossier.items.map((item) => ({
+            id: item.id,
+            type: item.type,
+            name: item.name,
+            fileKey: item.fileKey,
+            status: item.status,
           })),
         },
       ]
@@ -80,39 +137,73 @@ export default async function StudentDefensePage() {
 
   return (
     <div className="workspace">
-      <main className="workspace__main">
-        <div className="split">
-          <div>
-            <h1 className="card__title">My Defense Status</h1>
-            <p className="muted">
-              Track defense dossier verification and scheduled presentation
-              slots.
-            </p>
+      <main className="workspace__main" id="main">
+        <section className="card">
+          <div className="section__head">
+            <h2 className="section__label">My defense</h2>
+            <span className="section__count">
+              {slotViews.length}{" "}
+              {slotViews.length === 1 ? "session" : "sessions"}
+            </span>
           </div>
-          {dossier && (
-            <StatusBadge
-              status={
-                dossier.state === "VERIFIED"
-                  ? "approved"
-                  : dossier.state === "RETURNED"
-                    ? "rejected"
-                    : "pending"
-              }
-              label={`Dossier: ${dossier.state}`}
-            />
-          )}
-        </div>
-
-        <section className="section">
-          <h2 className="section__heading">Scheduled Presentation</h2>
           <ScheduleBoard slots={slotViews} isAdmin={false} />
         </section>
 
-        <section className="section">
-          <h2 className="section__heading">Prerequisite Defense Dossier</h2>
+        <section className="card">
+          <div className="section__head">
+            <h2 className="section__label">Defense dossier</h2>
+            {dossier && (
+              <StatusBadge
+                status={currentDossierBadge.status}
+                label={currentDossierBadge.label}
+              />
+            )}
+          </div>
           <DossierChecklist dossiers={dossierViews} isAdmin={false} />
         </section>
       </main>
+
+      <aside className="workspace__rail">
+        <Panel id="schedule-readiness" title="Defense readiness">
+          <div className="kv">
+            <div className="kv__row">
+              <span className="kv__key">Topic</span>
+              <span>
+                <StatusBadge
+                  status={
+                    latestProposal
+                      ? proposalStateToBadge(latestProposal.state)
+                      : "draft"
+                  }
+                />
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Milestones</span>
+              <span className="kv__value">
+                {milestones.length > 0
+                  ? `${completedMilestones} of ${milestones.length} done`
+                  : "None assigned"}
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Final thesis file</span>
+              <span>
+                <StatusBadge status={hasFinalThesis ? "complete" : "pending"} />
+              </span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Dossier</span>
+              <span>
+                <StatusBadge
+                  status={currentDossierBadge.status}
+                  label={currentDossierBadge.label}
+                />
+              </span>
+            </div>
+          </div>
+        </Panel>
+      </aside>
     </div>
   );
 }

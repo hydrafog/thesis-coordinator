@@ -1,9 +1,11 @@
 import React from "react";
-import { committeeRepository } from "@/features/defense/data/committee-repository";
 import { prisma } from "@/core/db/prisma";
-import { CommitteeControls } from "./committee-controls";
+import { EmptyState } from "@/core/ui/empty-state";
+import { Panel } from "@/core/ui/panel";
 import { Person } from "@/core/ui/person";
 import { StatusBadge } from "@/core/ui/status-badge";
+import { committeeRepository } from "@/features/defense/data/committee-repository";
+import { CommitteeControls } from "./committee-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -16,58 +18,82 @@ export default async function CommitteesPage() {
     }),
   ]);
 
+  const totalMembers = committees.reduce(
+    (sum, committee) => sum + committee.members.length,
+    0,
+  );
+  const presidentsCount = committees.reduce(
+    (sum, committee) =>
+      sum + committee.members.filter((m) => m.role === "PRESIDENT").length,
+    0,
+  );
+
   return (
     <div className="workspace">
-      <main className="workspace__main">
-        <div className="split">
-          <div>
-            <h1 className="card__title">Defense Committees</h1>
-            <p className="muted">
-              Configure examination committees with presidents and committee
-              members.
-            </p>
+      <main className="workspace__main" id="main">
+        <section className="card">
+          <div className="section__head">
+            <h2 className="section__label">Defense committees</h2>
+            <CommitteeControls users={users} />
           </div>
-          <CommitteeControls users={users} />
-        </div>
 
-        {committees.length === 0 ? (
-          <div className="empty-state">
-            <h3 className="empty-state__title">No committees configured</h3>
-            <p className="empty-state__description">
-              Create an evaluation committee with a president and members to
-              begin scheduling defenses.
-            </p>
-          </div>
-        ) : (
-          <div className="committee-list">
-            {committees.map((committee) => (
-              <div key={committee.id} className="card committee-card">
-                <div className="split">
-                  <h3 className="card__title">{committee.name}</h3>
-                  <StatusBadge
-                    status="approved"
-                    label={`${committee.members.length} members`}
-                  />
-                </div>
-                <div className="committee-members-grid">
-                  {committee.members.map((m) => (
-                    <div key={m.id} className="committee-member-row">
-                      <Person
-                        name={m.user.name ?? m.user.email}
-                        role={
-                          m.role === "PRESIDENT"
-                            ? "President"
-                            : "Committee Member"
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+          {committees.length === 0 ? (
+            <EmptyState
+              title="No committees configured"
+              text="Create an evaluation committee with a president and members to begin scheduling defenses."
+            />
+          ) : (
+            <div className="stack">
+              {committees.map((committee) => (
+                <section key={committee.id} className="section">
+                  <div className="section__head">
+                    <h3 className="person__name">{committee.name}</h3>
+                    <StatusBadge
+                      status="approved"
+                      label={`${committee.members.length} ${committee.members.length === 1 ? "member" : "members"}`}
+                    />
+                  </div>
+                  <div className="records">
+                    {committee.members.map((m) => (
+                      <div key={m.id} className="record">
+                        <div className="record__main">
+                          <Person
+                            name={m.user.name ?? m.user.email}
+                            sub={
+                              m.role === "PRESIDENT"
+                                ? "President"
+                                : "Committee member"
+                            }
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
+
+      <aside className="workspace__rail">
+        <Panel id="committees-summary" title="Committees overview">
+          <div className="kv">
+            <div className="kv__row">
+              <span className="kv__key">Committees</span>
+              <span className="kv__value num">{committees.length}</span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Presidents</span>
+              <span className="kv__value num">{presidentsCount}</span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Assigned members</span>
+              <span className="kv__value num">{totalMembers}</span>
+            </div>
+          </div>
+        </Panel>
+      </aside>
     </div>
   );
 }

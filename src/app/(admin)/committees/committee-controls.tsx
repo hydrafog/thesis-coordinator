@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { CommitteeMemberRole } from "@prisma/client";
 import { Button } from "@/core/ui/button";
 import { Dialog } from "@/core/ui/dialog";
 import { createCommitteeAction } from "@/features/defense/actions";
-import { CommitteeMemberRole } from "@prisma/client";
 
 interface CommitteeControlsProps {
   users: Array<{ id: string; name: string | null; email: string }>;
@@ -40,37 +40,46 @@ export function CommitteeControls({ users }: CommitteeControlsProps) {
       { userId: member2Id, role: CommitteeMemberRole.MEMBER },
     ];
 
-    const res = await createCommitteeAction(name, members);
-    setLoading(false);
-    if (!res.success) {
-      setError(res.error || "Failed to create committee.");
-    } else {
-      setOpen(false);
-      setName("");
-      setPresidentId("");
-      setMember1Id("");
-      setMember2Id("");
+    try {
+      const res = await createCommitteeAction(name.trim(), members);
+      if (!res.success) {
+        setError(res.error || "Failed to create committee.");
+      } else {
+        setOpen(false);
+        setName("");
+        setPresidentId("");
+        setMember1Id("");
+        setMember2Id("");
+      }
+    } catch {
+      setError("Unable to create committee. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <>
-      <Button variant="primary" onClick={() => setOpen(true)}>
-        + New Committee
+      <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+        New committee
       </Button>
 
       <Dialog
         id="new-committee-dialog"
-        title="Create Defense Committee"
+        title="Create defense committee"
         open={open}
         onClose={() => setOpen(false)}
       >
-        <form onSubmit={handleSubmit} className="committee-form">
-          {error && <div className="feedback feedback--error">{error}</div>}
+        <form onSubmit={handleSubmit} className="form-grid">
+          {error && (
+            <div role="alert" className="feedback feedback--error">
+              {error}
+            </div>
+          )}
 
           <div className="field">
             <label htmlFor="committee-name" className="field__label">
-              Committee Name
+              Committee name
             </label>
             <input
               id="committee-name"
@@ -85,12 +94,12 @@ export function CommitteeControls({ users }: CommitteeControlsProps) {
 
           <div className="field">
             <label htmlFor="president-select" className="field__label">
-              Committee President
+              Committee president
             </label>
             <select
               id="president-select"
               required
-              className="input"
+              className="select"
               value={presidentId}
               onChange={(e) => setPresidentId(e.target.value)}
             >
@@ -105,12 +114,12 @@ export function CommitteeControls({ users }: CommitteeControlsProps) {
 
           <div className="field">
             <label htmlFor="member1-select" className="field__label">
-              First Committee Member
+              First committee member
             </label>
             <select
               id="member1-select"
               required
-              className="input"
+              className="select"
               value={member1Id}
               onChange={(e) => setMember1Id(e.target.value)}
             >
@@ -125,12 +134,12 @@ export function CommitteeControls({ users }: CommitteeControlsProps) {
 
           <div className="field">
             <label htmlFor="member2-select" className="field__label">
-              Second Committee Member
+              Second committee member
             </label>
             <select
               id="member2-select"
               required
-              className="input"
+              className="select"
               value={member2Id}
               onChange={(e) => setMember2Id(e.target.value)}
             >
@@ -144,15 +153,11 @@ export function CommitteeControls({ users }: CommitteeControlsProps) {
           </div>
 
           <div className="dialog__actions">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? "Creating..." : "Create Committee"}
+              {loading ? "Creating..." : "Create committee"}
             </Button>
           </div>
         </form>
