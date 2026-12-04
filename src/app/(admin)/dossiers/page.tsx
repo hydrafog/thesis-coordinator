@@ -1,5 +1,8 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { DossierState } from "@prisma/client";
+import { getSessionUser } from "@/core/auth/session";
+import { createDownloadUrl } from "@/core/storage/signed-url";
 import { Panel } from "@/core/ui/panel";
 import { dossierRepository } from "@/features/defense/data/dossier-repository";
 import {
@@ -10,6 +13,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDossiersPage() {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/sign-in");
+  }
+
   const dossiers = await dossierRepository.findAll();
 
   const dossierViews: DossierView[] = dossiers.map((d) => ({
@@ -19,11 +27,13 @@ export default async function AdminDossiersPage() {
     thesisTitle: d.thesis.title,
     state: d.state,
     feedback: d.feedback,
+    lockedSubmissionId: d.thesis.submissions[0]?.id ?? null,
     items: d.items.map((i) => ({
       id: i.id,
       type: i.type,
       name: i.name,
       fileKey: i.fileKey,
+      downloadUrl: i.fileKey ? createDownloadUrl(i.fileKey, user.id) : null,
       status: i.status,
     })),
   }));

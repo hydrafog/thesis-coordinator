@@ -1,4 +1,5 @@
 import React from "react";
+import { getSessionUser } from "@/core/auth/session";
 import { Panel } from "@/core/ui/panel";
 import { slotRepository } from "@/features/defense/data/slot-repository";
 import {
@@ -9,7 +10,10 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function CoordinatorSchedulePage() {
-  const slots = await slotRepository.findAll();
+  const [user, slots] = await Promise.all([
+    getSessionUser(),
+    slotRepository.findAll(),
+  ]);
 
   const slotDtos: ScheduleSlotView[] = slots.map((s) => ({
     id: s.id,
@@ -23,6 +27,10 @@ export default async function CoordinatorSchedulePage() {
     studentName: s.thesis?.student.user.name ?? "Unassigned",
     thesisTitle: s.thesis?.title,
     committeeName: s.committee?.name,
+    supervisorUserId: s.thesis?.coordinator?.user?.id ?? null,
+    committeeMemberUserIds: s.committee
+      ? s.committee.members.map((m) => m.userId)
+      : [],
   }));
 
   const committeeSummaries = Array.from(
@@ -54,7 +62,11 @@ export default async function CoordinatorSchedulePage() {
             </span>
           </div>
 
-          <ScheduleBoard slots={slotDtos} isAdmin={false} />
+          <ScheduleBoard
+            slots={slotDtos}
+            isAdmin={false}
+            currentUserId={user?.id}
+          />
         </section>
       </main>
 
