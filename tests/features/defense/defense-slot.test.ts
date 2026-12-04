@@ -119,5 +119,57 @@ describe("Defense Slot Domain & Conflict Checks", () => {
 
     expect(result.hasConflict).toBe(false);
     expect(result.reasons.length).toBe(0);
+    expect(result.details).toEqual([]);
+  });
+
+  it("returns structured conflict details with field attribution and clashing slot IDs", () => {
+    const targetDate = new Date("2026-11-20T09:00:00Z");
+    const result = checkDefenseSlotConflicts({
+      date: targetDate,
+      startTime: "09:10",
+      endTime: "09:30",
+      room: "Room-B204",
+      committeeId: "comm-2",
+      committeeMemberUserIds: ["prof-supervisor", "member-overlap"],
+      thesisId: "thesis-1",
+      thesisSupervisorUserId: "prof-supervisor",
+      existingSlots: [
+        {
+          id: "slot-clash-room",
+          room: "Room-B204",
+          date: targetDate,
+          startTime: "09:00",
+          endTime: "09:20",
+          committeeId: "comm-1",
+          committeeMemberUserIds: ["member-overlap"],
+          thesisId: "thesis-1",
+        },
+      ],
+    });
+
+    expect(result.hasConflict).toBe(true);
+    expect(result.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          field: "committee",
+          reason: expect.stringContaining("Supervisor conflict"),
+        }),
+        expect.objectContaining({
+          field: "thesis",
+          conflictingSlotId: "slot-clash-room",
+          reason: expect.stringContaining("Thesis conflict"),
+        }),
+        expect.objectContaining({
+          field: "room",
+          conflictingSlotId: "slot-clash-room",
+          reason: expect.stringContaining("Room conflict"),
+        }),
+        expect.objectContaining({
+          field: "committee",
+          conflictingSlotId: "slot-clash-room",
+          reason: expect.stringContaining("Committee overlap"),
+        }),
+      ]),
+    );
   });
 });

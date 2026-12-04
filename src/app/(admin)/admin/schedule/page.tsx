@@ -31,6 +31,10 @@ export default async function AdminSchedulePage() {
     studentName: s.thesis?.student.user.name ?? "Unassigned",
     thesisTitle: s.thesis?.title,
     committeeName: s.committee?.name,
+    supervisorUserId: s.thesis?.coordinator?.user?.id ?? null,
+    committeeMemberUserIds: s.committee
+      ? s.committee.members.map((m) => m.userId)
+      : [],
   }));
 
   const verifiedTheses = verifiedDossiers.map((d) => ({

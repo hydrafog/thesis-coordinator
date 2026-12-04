@@ -1,12 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CommitteeMemberRole, SlotStatus, UserRole } from "@prisma/client";
+import { requireRole, requireUser } from "@/core/auth/guards";
+import { prisma } from "@/core/db/prisma";
+import { publishEvent } from "@/core/events/bus";
+import { EVENT_CHANNELS, REALTIME_EVENTS } from "@/core/events/channels";
 import { committeeRepository } from "./data/committee-repository";
 import { slotRepository } from "./data/slot-repository";
 import { dossierRepository } from "./data/dossier-repository";
 import {
   calculateSlotEndTime,
   checkDefenseSlotConflicts,
+  type ConflictDetail,
 } from "./domain/defense-slot";
 import {
   transitionDossierState,
@@ -14,31 +20,72 @@ import {
   DossierItemType,
   ItemStatus,
 } from "./domain/defense-file";
-import { CommitteeMemberRole, SlotStatus } from "@prisma/client";
+
+const STAFF_ROLES: UserRole[] = [UserRole.ADMINISTRATOR, UserRole.SECRETARY];
+
+async function publishSlotChanged(payload: {
+  action: "scheduled" | "reordered" | "deleted";
+  slotId?: string;
+  slotIds?: string[];
+  committeeId?: string | null;
+  thesisId?: string | null;
+  actorId: string;
+}) {
+  const channels = new Set<string>();
+  if (payload.slotId) {
+    channels.add(EVENT_CHANNELS.defense(payload.slotId));
+  }
+  if (payload.slotIds) {
+    for (const id of payload.slotIds) {
+      channels.add(EVENT_CHANNELS.defense(id));
+    }
+  }
+  if (payload.committeeId) {
+    channels.add(EVENT_CHANNELS.committee(payload.committeeId));
+  }
+  if (payload.thesisId) {
+    channels.add(EVENT_CHANNELS.thesis(payload.thesisId));
+  }
+
+  await Promise.all(
+    Array.from(channels).map((channel) =>
+      publishEvent({
+        channel,
+        event: REALTIME_EVENTS.DEFENSE_SLOT_CHANGED,
+        payload,
+        excludeUserId: payload.actorId,
+      }),
+    ),
+  );
+}
 
 export async function createCommitteeAction(
   name: string,
   members: Array<{ userId: string; role: CommitteeMemberRole }>,
 ) {
-  if (!name.trim()) {
-    return { success: false, error: "Committee name is required." };
-  }
-  if (!members.length) {
-    return { success: false, error: "At least one member is required." };
-  }
-  const presidents = members.filter(
-    (m) => m.role === CommitteeMemberRole.PRESIDENT,
-  );
-  if (presidents.length !== 1) {
-    return {
-      success: false,
-      error: "Committee must have exactly one president.",
-    };
-  }
-
   try {
-    const committee = await committeeRepository.create(name, members);
-    revalidatePath("/(admin)/committees");
+    const user = await requireUser();
+    requireRole(user, ...STAFF_ROLES);
+
+    if (!name.trim()) {
+      return { success: false, error: "Committee name is required." };
+    }
+    if (!members.length) {
+      return { success: false, error: "At least one member is required." };
+    }
+    const presidents = members.filter(
+      (m) => m.role === CommitteeMemberRole.PRESIDENT,
+    );
+    if (presidents.length !== 1) {
+      return {
+        success: false,
+        error: "Committee must have exactly one president.",
+      };
+    }
+
+    const committee = await committeeRepository.create(name.trim(), members);
+    revalidatePath("/committees");
+    revalidatePath("/admin/schedule");
     return { success: true, committee };
   } catch (error) {
     return {
@@ -51,8 +98,23 @@ export async function createCommitteeAction(
 
 export async function deleteCommitteeAction(id: string) {
   try {
+    const user = await requireUser();
+    requireRole(user, ...STAFF_ROLES);
+
+    const slotCount = await prisma.defenseSlot.count({
+      where: { committeeId: id },
+    });
+    if (slotCount > 0) {
+      return {
+        success: false,
+        error:
+          "Cannot delete a committee that still has scheduled defense slots.",
+      };
+    }
+
     await committeeRepository.delete(id);
-    revalidatePath("/(admin)/committees");
+    revalidatePath("/committees");
+    revalidatePath("/admin/schedule");
     return { success: true };
   } catch (error) {
     return {
@@ -70,8 +132,17 @@ export async function scheduleDefenseSlotAction(params: {
   startTime: string;
   room: string;
   status?: SlotStatus;
-}) {
+}): Promise<{
+  success: boolean;
+  slot?: Awaited<ReturnType<typeof slotRepository.create>>;
+  error?: string;
+  conflicts?: string[];
+  conflictDetails?: ConflictDetail[];
+}> {
   try {
+    const user = await requireUser();
+    requireRole(user, ...STAFF_ROLES);
+
     const slotDate = new Date(params.date);
     const endTime = calculateSlotEndTime(params.startTime, 20);
 
@@ -79,10 +150,12 @@ export async function scheduleDefenseSlotAction(params: {
     if (params.thesisId) {
       const dossier = await dossierRepository.findByThesisId(params.thesisId);
       if (!dossier || dossier.state !== DossierState.VERIFIED) {
+        const reason =
+          "Cannot schedule defense slot: Student's defense dossier must be VERIFIED before scheduling.";
         return {
           success: false,
-          error:
-            "Cannot schedule defense slot: Student's defense dossier must be VERIFIED before scheduling.",
+          error: reason,
+          conflictDetails: [{ field: "thesis", reason }],
         };
       }
       thesisSupervisorUserId = dossier.thesis?.coordinator?.user?.id ?? null;
@@ -104,6 +177,7 @@ export async function scheduleDefenseSlotAction(params: {
       startTime: s.startTime,
       endTime: s.endTime,
       committeeId: s.committeeId,
+      thesisId: s.thesisId,
       committeeMemberUserIds: s.committee
         ? s.committee.members.map((m) => m.userId)
         : [],
@@ -116,6 +190,7 @@ export async function scheduleDefenseSlotAction(params: {
       room: params.room,
       committeeId: params.committeeId ?? null,
       committeeMemberUserIds,
+      thesisId: params.thesisId ?? null,
       thesisSupervisorUserId,
       existingSlots: existingSlotDtos,
     });
@@ -125,6 +200,7 @@ export async function scheduleDefenseSlotAction(params: {
         success: false,
         error: conflictResult.reasons.join(" "),
         conflicts: conflictResult.reasons,
+        conflictDetails: conflictResult.details,
       };
     }
 
@@ -138,8 +214,18 @@ export async function scheduleDefenseSlotAction(params: {
       status: params.status ?? SlotStatus.SCHEDULED,
     });
 
-    revalidatePath("/(admin)/admin/schedule");
-    revalidatePath("/(student)/defense");
+    await publishSlotChanged({
+      action: "scheduled",
+      slotId: slot.id,
+      committeeId: slot.committeeId,
+      thesisId: slot.thesisId,
+      actorId: user.id,
+    });
+
+    revalidatePath("/admin/schedule");
+    revalidatePath("/coordinator/schedule");
+    revalidatePath("/defense");
+    revalidatePath("/committees");
     return { success: true, slot };
   } catch (error) {
     return {
@@ -152,8 +238,20 @@ export async function scheduleDefenseSlotAction(params: {
 
 export async function reorderDefenseSlotsAction(orderedIds: string[]) {
   try {
+    const user = await requireUser();
+    requireRole(user, ...STAFF_ROLES);
+
     await slotRepository.reorder(orderedIds);
-    revalidatePath("/(admin)/admin/schedule");
+
+    await publishSlotChanged({
+      action: "reordered",
+      slotIds: orderedIds,
+      actorId: user.id,
+    });
+
+    revalidatePath("/admin/schedule");
+    revalidatePath("/coordinator/schedule");
+    revalidatePath("/defense");
     return { success: true };
   } catch (error) {
     return {
@@ -166,8 +264,24 @@ export async function reorderDefenseSlotsAction(orderedIds: string[]) {
 
 export async function deleteDefenseSlotAction(id: string) {
   try {
+    const user = await requireUser();
+    requireRole(user, ...STAFF_ROLES);
+
+    const existing = await slotRepository.findById(id);
     await slotRepository.delete(id);
-    revalidatePath("/(admin)/admin/schedule");
+
+    await publishSlotChanged({
+      action: "deleted",
+      slotId: id,
+      committeeId: existing?.committeeId ?? null,
+      thesisId: existing?.thesisId ?? null,
+      actorId: user.id,
+    });
+
+    revalidatePath("/admin/schedule");
+    revalidatePath("/coordinator/schedule");
+    revalidatePath("/defense");
+    revalidatePath("/committees");
     return { success: true };
   } catch (error) {
     return {
@@ -179,6 +293,23 @@ export async function deleteDefenseSlotAction(id: string) {
 
 export async function submitDossierAction(thesisId: string) {
   try {
+    const user = await requireUser();
+
+    const thesis = await prisma.thesis.findFirst({
+      where: {
+        id: thesisId,
+        student: { userId: user.id },
+      },
+      select: { id: true },
+    });
+
+    if (!thesis) {
+      return {
+        success: false,
+        error: "You can only submit your own defense dossier.",
+      };
+    }
+
     const dossier = await dossierRepository.createOrGet(thesisId);
     const transition = transitionDossierState(dossier.state, "SUBMIT");
     if (transition.error) {
@@ -189,8 +320,8 @@ export async function submitDossierAction(thesisId: string) {
       dossier.id,
       transition.newState,
     );
-    revalidatePath("/(admin)/dossiers");
-    revalidatePath("/(student)/defense");
+    revalidatePath("/dossiers");
+    revalidatePath("/defense");
     return { success: true, dossier: updated };
   } catch (error) {
     return {
@@ -203,6 +334,9 @@ export async function submitDossierAction(thesisId: string) {
 
 export async function verifyDossierAction(dossierId: string) {
   try {
+    const user = await requireUser();
+    requireRole(user, ...STAFF_ROLES);
+
     const dossier = await dossierRepository.findById(dossierId);
     if (!dossier) {
       return { success: false, error: "Dossier not found." };
@@ -221,8 +355,9 @@ export async function verifyDossierAction(dossierId: string) {
       null,
       new Date(),
     );
-    revalidatePath("/(admin)/dossiers");
-    revalidatePath("/(student)/defense");
+    revalidatePath("/dossiers");
+    revalidatePath("/defense");
+    revalidatePath("/admin/schedule");
     return { success: true, dossier: updated };
   } catch (error) {
     return {
@@ -235,6 +370,9 @@ export async function verifyDossierAction(dossierId: string) {
 
 export async function returnDossierAction(dossierId: string, feedback: string) {
   try {
+    const user = await requireUser();
+    requireRole(user, ...STAFF_ROLES);
+
     const dossier = await dossierRepository.findById(dossierId);
     if (!dossier) {
       return { success: false, error: "Dossier not found." };
@@ -253,8 +391,8 @@ export async function returnDossierAction(dossierId: string, feedback: string) {
       feedback,
       null,
     );
-    revalidatePath("/(admin)/dossiers");
-    revalidatePath("/(student)/defense");
+    revalidatePath("/dossiers");
+    revalidatePath("/defense");
     return { success: true, dossier: updated };
   } catch (error) {
     return {
@@ -272,14 +410,17 @@ export async function updateDossierItemStatusAction(
   fileKey?: string | null,
 ) {
   try {
+    const user = await requireUser();
+    requireRole(user, ...STAFF_ROLES);
+
     const item = await dossierRepository.updateItemStatus(
       defenseFileId,
       type,
       status,
       fileKey,
     );
-    revalidatePath("/(admin)/dossiers");
-    revalidatePath("/(student)/defense");
+    revalidatePath("/dossiers");
+    revalidatePath("/defense");
     return { success: true, item };
   } catch (error) {
     return {

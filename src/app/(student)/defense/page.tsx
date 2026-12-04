@@ -9,6 +9,7 @@ import {
 } from "@prisma/client";
 import { getSessionUser } from "@/core/auth/session";
 import { prisma } from "@/core/db/prisma";
+import { createDownloadUrl } from "@/core/storage/signed-url";
 import { Panel } from "@/core/ui/panel";
 import { StatusBadge, type StatusKey } from "@/core/ui/status-badge";
 import {
@@ -129,6 +130,9 @@ export default async function StudentDefensePage() {
             type: item.type,
             name: item.name,
             fileKey: item.fileKey,
+            downloadUrl: item.fileKey
+              ? createDownloadUrl(item.fileKey, user.id)
+              : null,
             status: item.status,
           })),
         },
@@ -138,6 +142,14 @@ export default async function StudentDefensePage() {
   return (
     <div className="workspace">
       <main className="workspace__main" id="main">
+        {dossier?.state === DossierState.RETURNED && (
+          <div role="alert" className="feedback feedback--warning">
+            <strong>Action required — dossier returned by staff:</strong>{" "}
+            {dossier.feedback ||
+              "Please address the missing or incomplete items below and resubmit your dossier."}
+          </div>
+        )}
+
         <section className="card">
           <div className="section__head">
             <h2 className="section__label">My defense</h2>
@@ -146,7 +158,14 @@ export default async function StudentDefensePage() {
               {slotViews.length === 1 ? "session" : "sessions"}
             </span>
           </div>
-          <ScheduleBoard slots={slotViews} isAdmin={false} />
+          {slotViews.length > 0 ? (
+            <ScheduleBoard slots={slotViews} isAdmin={false} />
+          ) : (
+            <p className="muted-block">
+              Your 20-minute defense slot will appear here once staff verify
+              your dossier.
+            </p>
+          )}
         </section>
 
         <section className="card">

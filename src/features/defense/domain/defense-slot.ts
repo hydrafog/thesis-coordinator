@@ -61,6 +61,14 @@ export function doTimeIntervalsOverlap(
   return sA < eB && sB < eA;
 }
 
+export type ConflictField = "room" | "committee" | "time" | "thesis";
+
+export interface ConflictDetail {
+  field: ConflictField;
+  reason: string;
+  conflictingSlotId?: string;
+}
+
 export interface ConflictCheckParams {
   date: Date;
   startTime: string;
@@ -68,6 +76,7 @@ export interface ConflictCheckParams {
   room: string;
   committeeId: string | null;
   committeeMemberUserIds: string[];
+  thesisId?: string | null;
   thesisSupervisorUserId?: string | null;
   existingSlots: Array<{
     id: string;
@@ -77,6 +86,7 @@ export interface ConflictCheckParams {
     endTime: string;
     committeeId: string | null;
     committeeMemberUserIds: string[];
+    thesisId?: string | null;
   }>;
   currentSlotId?: string;
 }
@@ -84,27 +94,44 @@ export interface ConflictCheckParams {
 export interface ConflictCheckResult {
   hasConflict: boolean;
   reasons: string[];
+  details: ConflictDetail[];
 }
 
 export function checkDefenseSlotConflicts(
   params: ConflictCheckParams,
 ): ConflictCheckResult {
   const reasons: string[] = [];
+  const details: ConflictDetail[] = [];
   const targetDateStr = params.date.toISOString().slice(0, 10);
 
   if (
     params.thesisSupervisorUserId &&
     params.committeeMemberUserIds.includes(params.thesisSupervisorUserId)
   ) {
-    reasons.push(
-      "Supervisor conflict: A supervisor cannot serve on their own student's defense committee.",
-    );
+    const reason =
+      "Supervisor conflict: A supervisor cannot serve on their own student's defense committee.";
+    reasons.push(reason);
+    details.push({
+      field: "committee",
+      reason,
+    });
   }
 
   for (const slot of params.existingSlots) {
     if (params.currentSlotId && slot.id === params.currentSlotId) {
       continue;
     }
+
+    if (params.thesisId && slot.thesisId && slot.thesisId === params.thesisId) {
+      const reason = `Thesis conflict: This thesis is already scheduled in slot ${slot.id} (${slot.startTime}–${slot.endTime}).`;
+      reasons.push(reason);
+      details.push({
+        field: "thesis",
+        reason,
+        conflictingSlotId: slot.id,
+      });
+    }
+
     const slotDateStr = slot.date.toISOString().slice(0, 10);
     if (slotDateStr !== targetDateStr) {
       continue;
@@ -122,23 +149,32 @@ export function checkDefenseSlotConflicts(
     }
 
     if (slot.room.toLowerCase().trim() === params.room.toLowerCase().trim()) {
-      reasons.push(
-        `Room conflict: Room ${params.room} is already booked from ${slot.startTime} to ${slot.endTime}.`,
-      );
+      const reason = `Room conflict: Room ${params.room} is already booked from ${slot.startTime} to ${slot.endTime}.`;
+      reasons.push(reason);
+      details.push({
+        field: "room",
+        reason,
+        conflictingSlotId: slot.id,
+      });
     }
 
     const memberOverlap = params.committeeMemberUserIds.filter((mId) =>
       slot.committeeMemberUserIds.includes(mId),
     );
     if (memberOverlap.length > 0) {
-      reasons.push(
-        `Committee overlap: One or more committee members are already assigned to another slot from ${slot.startTime} to ${slot.endTime}.`,
-      );
+      const reason = `Committee overlap: One or more committee members are already assigned to another slot from ${slot.startTime} to ${slot.endTime}.`;
+      reasons.push(reason);
+      details.push({
+        field: "committee",
+        reason,
+        conflictingSlotId: slot.id,
+      });
     }
   }
 
   return {
     hasConflict: reasons.length > 0,
     reasons,
+    details,
   };
 }

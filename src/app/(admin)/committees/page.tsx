@@ -4,14 +4,33 @@ import { EmptyState } from "@/core/ui/empty-state";
 import { Panel } from "@/core/ui/panel";
 import { Person } from "@/core/ui/person";
 import { StatusBadge } from "@/core/ui/status-badge";
-import { committeeRepository } from "@/features/defense/data/committee-repository";
-import { CommitteeControls } from "./committee-controls";
+import { CommitteeControls, DeleteCommitteeButton } from "./committee-controls";
 
 export const dynamic = "force-dynamic";
 
 export default async function CommitteesPage() {
   const [committees, users] = await Promise.all([
-    committeeRepository.findAll(),
+    prisma.committee.findMany({
+      include: {
+        members: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            defenseSlots: true,
+          },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
     prisma.user.findMany({
       select: { id: true, name: true, email: true },
       orderBy: { name: "asc" },
@@ -25,6 +44,10 @@ export default async function CommitteesPage() {
   const presidentsCount = committees.reduce(
     (sum, committee) =>
       sum + committee.members.filter((m) => m.role === "PRESIDENT").length,
+    0,
+  );
+  const totalSlots = committees.reduce(
+    (sum, committee) => sum + committee._count.defenseSlots,
     0,
   );
 
@@ -44,33 +67,48 @@ export default async function CommitteesPage() {
             />
           ) : (
             <div className="stack">
-              {committees.map((committee) => (
-                <section key={committee.id} className="section">
-                  <div className="section__head">
-                    <h3 className="person__name">{committee.name}</h3>
-                    <StatusBadge
-                      status="approved"
-                      label={`${committee.members.length} ${committee.members.length === 1 ? "member" : "members"}`}
-                    />
-                  </div>
-                  <div className="records">
-                    {committee.members.map((m) => (
-                      <div key={m.id} className="record">
-                        <div className="record__main">
-                          <Person
-                            name={m.user.name ?? m.user.email}
-                            sub={
-                              m.role === "PRESIDENT"
-                                ? "President"
-                                : "Committee member"
-                            }
+              {committees.map((committee) => {
+                const slotCount = committee._count.defenseSlots;
+                return (
+                  <section key={committee.id} className="section">
+                    <div className="section__head">
+                      <h3 className="person__name">{committee.name}</h3>
+                      <div className="cluster">
+                        <StatusBadge
+                          status="approved"
+                          label={`${committee.members.length} ${committee.members.length === 1 ? "member" : "members"}`}
+                        />
+                        <StatusBadge
+                          status={slotCount > 0 ? "submitted" : "draft"}
+                          label={`${slotCount} ${slotCount === 1 ? "scheduled slot" : "scheduled slots"}`}
+                        />
+                        {slotCount === 0 && (
+                          <DeleteCommitteeButton
+                            committeeId={committee.id}
+                            committeeName={committee.name}
                           />
-                        </div>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                </section>
-              ))}
+                    </div>
+                    <div className="records">
+                      {committee.members.map((m) => (
+                        <div key={m.id} className="record">
+                          <div className="record__main">
+                            <Person
+                              name={m.user.name ?? m.user.email}
+                              sub={
+                                m.role === "PRESIDENT"
+                                  ? "President"
+                                  : "Committee member"
+                              }
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
           )}
         </section>
@@ -90,6 +128,10 @@ export default async function CommitteesPage() {
             <div className="kv__row">
               <span className="kv__key">Assigned members</span>
               <span className="kv__value num">{totalMembers}</span>
+            </div>
+            <div className="kv__row">
+              <span className="kv__key">Scheduled slots</span>
+              <span className="kv__value num">{totalSlots}</span>
             </div>
           </div>
         </Panel>
