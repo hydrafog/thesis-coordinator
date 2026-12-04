@@ -1,9 +1,11 @@
 # Quickstart
 
-1. Run `nix develop`, or install the required Node.js and Docker tools.
-2. Run `pnpm install`.
-3. Start PostgreSQL and MinIO from the target Compose configuration.
-4. Run `pnpm db:generate` and `pnpm db:migrate` after the Prisma schema and initial migration exist.
-5. Run `pnpm dev` and open the local application URL.
+1. `nix develop`, or install Node 22 + pnpm + Docker.
+2. `pnpm install`.
+3. `docker compose up -d`.
 
-Use development-only accounts and synthetic data when testing each role. The scaffold currently exposes package scripts and route structure but does not yet provide a verified full-stack quickstart.
+The Compose stack starts PostgreSQL 16, MinIO, Mailpit, a `db-init` one-shot (`prisma db push` + seed), the Next.js `web` service on `http://localhost:3000`, and the Socket.IO `events` service on `:3001`. Open `http://localhost:3000`, sign in with a demo account (password `demo123`, e.g. `student@student.univ.edu` / `coordinator@univ.edu` / `president@univ.edu` / `admin@univ.edu`). Mailpit inbox at `http://localhost:8025`. MinIO console `:9001`.
+
+**Without Compose:** `docker compose up -d postgres minio mailpit`, then `pnpm db:generate && pnpm db:push && pnpm db:seed`, `pnpm dev`, `pnpm events:build && pnpm events:start`. Set required env (see [Configuration](configuration.md)).
+
+Use development-only accounts and synthetic data; never production data. See [Installation](installation.md) and [Docker Compose](../deployment/docker-compose.md).

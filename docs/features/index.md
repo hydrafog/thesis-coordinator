@@ -1,30 +1,27 @@
 # Features overview
 
-The target product supports identity, topic proposals, supervision, messaging, submissions, reviews, similarity checks, defense scheduling, dossier verification, and live grading. The repository provides feature directories and placeholder modules; the workflows below define the intended behavior to implement and verify.
-
-See the feature pages for workflow-specific rules and user responsibilities.
+Current capabilities, all backed by real Prisma models, server actions, and React components. See [Pages](../development/pages.md) for where each component renders and [Architecture](../architecture/index.md).
 
 ## Roles
 
-- **Students** select a coordinator, submit proposals and drafts, message the coordinator, and view defense schedules and results.
-- **Coordinators** supervise 5–7 students, approve proposals, review drafts, set milestones, check similarity, and submit a supervisor report.
-- **Committee members** inspect the defense file, record rubric scores, and contribute to final minutes.
-- **Committee presidents** control grading sessions, review the computed average, and approve defense minutes.
-- **Secretaries and administrators** manage accounts, committees, defense slots, document checks, conflicts, and reports.
+- **Students**: select a coordinator, submit/revise proposals, track milestones, message supervisor, upload versioned drafts, submit dossier, view results.
+- **Coordinators** (5–7 students): receive proposals, decide, review drafts + similarity, set milestones + reminders, submit supervisor report, lock final submission, view gradebook.
+- **Committee members**: inspect dossier, enter scores independently, live average.
+- **Committee presidents**: as committee member; expected to close sessions (code does not restrict closing to presidents).
+- **Secretaries / administrators**: accounts + roles, committees, scheduling, dossier verification, reminders, corrections; staff access.
 
 ## Thesis lifecycle
 
-1. A student selects a coordinator by research area and available capacity.
-2. The student submits a structured topic proposal.
-3. The coordinator approves, rejects, or requests changes; approval consumes capacity atomically and creates an assignment PDF.
-4. The student and coordinator track milestones, drafts, feedback, and similarity checks.
-5. The coordinator submits a supervisor report and the student locks the final submission for defense preparation.
-6. An administrator assigns a conflict-free 20-minute defense slot and committee.
-7. The student and administrator complete the defense file, and the committee checks its required documents.
-8. Committee members enter grades independently, the president closes the session, and the system generates approved minutes and emails results.
+1. Student picks a coordinator with open capacity; submits structured proposal (title, abstract, objectives, technologies).
+2. Coordinator approves / rejects / requests changes (reason); approval is atomic vs 5–7 quota; thesis `IN_PROGRESS`; conversation opens; 3 milestones seeded; signed assignment PDF generated; events + email.
+3. Supervision: milestones, private messaging (PDF/ZIP), versioned PDF/ZIP drafts, chapter reviews, local similarity, reminders.
+4. Coordinator submits supervisor report (PDF) once locked + approved + similarity-accepted; student-owned + staff correction paths.
+5. Staff verify defense dossier (4 mandatory items) → `VERIFIED`.
+6. Staff assign conflict-free 20-minute slot + committee (verified dossier required).
+7. Committee members enter 1–10 scores; weighted mean; session closes when all members graded; `DefenseMinutes` recorded. **No result email, no real PDF stored, no realtime emitted.**
 
 ## Supporting capabilities
 
-The target platform provides university-domain Google sign-in plus demonstration password accounts, confirmation and deadline email, private messaging with read receipts and typing indicators, versioned PDF and ZIP uploads up to 50 MB, chapter annotations, local similarity reports, committee conflict checks, a live gradebook, assignment PDFs, defense minutes, and audit history.
+University-domain Google + demo auth, email verification, plain-text SMTP notifications, private messaging with read receipts + typing + offline email, versioned uploads ≤ `MAX_UPLOAD_BYTES`, chapter annotations, local shingle similarity, committee conflict checks, live gradebook, assignment PDF, audit trail, realtime channels. Mutations validate input, enforce permissions (see [Security gaps](../security-compliance/security.md)), preserve audit. `AuditEvent` trail. `deleteCommitteeAction`, `submitDossierAction`, `supersedeSubmissionAction` are not surfaced in UI.
 
-All feature mutations should expose clear validation errors and preserve an audit trail. A user's interface may hide unavailable actions, but the server remains the source of truth for permission checks.
+See feature pages below.

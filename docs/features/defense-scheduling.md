@@ -1,33 +1,43 @@
 # Defense scheduling
 
-Secretaries and administrators assign 20-minute defense slots and committees after the defense file reaches the required readiness state. The scheduler checks participant availability, duplicate assignments, and supervisor or committee conflicts before publication. Administrators may reorder candidates before finalization. Published schedules are emailed and visible only to authorized students, coordinators, committee members, and administrators.
+Secretaries and administrators assign 20-minute defense slots and committees after the dossier reaches `VERIFIED`. Conflict checks; reorder; no email on publish; realtime `defense.slot.changed` is **not emitted**. Pages `/admin/schedule`, `/committees`, `/coordinator/schedule`, `/defense`, `/gradebook`. Feature `src/features/defense`.
 
 ## Scheduling flow
 
 ```mermaid
 flowchart TD
-	A[Dossier verified] --> B[Select candidate]
-	B --> C{Conflict check}
-	C -->|duplicate| X[Reject]
-	C -->|availability clash| X
-	C -->|supervisor conflict| X
-	C -->|clear| D[Assign 20-minute slot + committee]
-	D --> E[Publish + email]
-	E --> F[Visible to authorized roles]
+    A[Dossier VERIFIED] --> B[SlotEditor / SlotScheduleControls]
+    B --> C{checkDefenseSlotConflicts}
+    C -->|supervisor on own committee| X[Reject]
+    C -->|room clash same day + overlap| X
+    C -->|committee member clash| X
+    C -->|clear| D[create slot +20min, SCHEDULED]
+    D --> E[Visible to authorized roles]
 ```
 
 ## Slot invariants
 
-- Each slot is exactly 20 minutes (`DEFENSE_SLOT_DURATION_MINUTES = 20`), enforced by `calculateSlotEndTime`.
-- A committee member cannot hold two simultaneous slots, validated by `checkDefenseSlotConflicts`.
-- A supervisor cannot serve on their own student's committee, enforced via `checkDefenseSlotConflicts`.
-- A candidate cannot be scheduled unless their defense dossier is in `VERIFIED` state.
-- Published schedules are immutable; changes go through an audited reschedule flow.
+- Exactly **20 minutes** (`DEFENSE_SLOT_DURATION_MINUTES=20`); `calculateSlotEndTime(start,20)`; `endTime=start+20`. `HH:MM` strings; `parseTimeToMinutes`,`formatMinutesToTime`.
+- Same-day (UTC date string) **half-open** overlap `sA < eB && sB < eA`.
+- Room match case-insensitive; shared `committeeMemberUserIds`; supervisor (`thesisSupervisorUserId`) ∉ own committee; self slot excluded.
+- `thesisId` unique; `order` for reordering; `status SCHEDULED` on create; `thesisId`/`committeeId` optional otherwise.
+- A slot with a thesis requires `DefenseFile.state===VERIFIED`.
+- Committee: ≥1 member, **exactly one `PRESIDENT`**, no duplicate `userId`; `CommitteeMemberRole`. Shared across slots; not 1:1.
 
-## Implementation modules
+## Actions (`src/features/defense/actions.ts`, `"use server"`, **no in-action auth**)
 
-- Domain logic: `src/features/defense/domain/defense-slot.ts`, `src/features/defense/domain/committee.ts`
-- Data repositories: `src/features/defense/data/slot-repository.ts`, `src/features/defense/data/committee-repository.ts`
-- Server actions: `src/features/defense/actions.ts` (`scheduleDefenseSlotAction`, `reorderDefenseSlotsAction`, `deleteDefenseSlotAction`)
-- Presentation: `src/features/defense/presentation/schedule-board.tsx`, `src/features/defense/presentation/slot-editor.tsx`
-- Administration routes: `src/app/(admin)/admin/schedule/page.tsx`, `src/app/(admin)/committees/page.tsx`
+- `createCommitteeAction(name, members)`; `deleteCommitteeAction` (**unused**); `scheduleDefenseSlotAction({thesisId?,committeeId?,date,startTime,room,status?})`; `reorderDefenseSlotsAction(orderedIds)`; `deleteDefenseSlotAction(id)`.
+- Page local `CommitteeControls` (`createCommitteeAction`, president + 2 distinct members); `SlotScheduleControls` + `SlotEditor`.
+- `revalidatePath`. `SlotScheduleControls` `+ Add 20-min Slot`. `ScheduleBoard` admin move up/down + delete (`window.confirm`).
+
+## Roles
+
+Page access staff `/admin/schedule`,`/committees`; coordinator `/coordinator/schedule` read-only; student `/defense` read-only. **Middleware only**; actions don't re-check role. See [Security gaps](../security-compliance/security.md).
+
+## Components
+
+`ScheduleBoard`, `SlotEditor`, `CommitteeControls`, `SlotScheduleControls`. `ScheduleSlotView`. `Panel`, `Button`, `Icon`, `StatusBadge`, `EmptyState`, `Dialog`.
+
+## Realtime
+
+`defense.slot.changed` is in `REALTIME_EVENTS` + `defense:<id>` channel, **never published**. No socket on schedule pages. `revalidatePath`.

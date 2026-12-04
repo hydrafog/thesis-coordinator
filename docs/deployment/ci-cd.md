@@ -1,19 +1,20 @@
 # CI/CD
 
-The repository's GitHub Actions quality workflow runs repository validation, secret scanning, source-policy checks, formatting, linting, type checking, tests, builds, and Nix validation. The package scripts define the JavaScript checks. Dependabot is a target dependency-management control and is not asserted as present until its configuration is committed.
+`.github/workflows/quality.yml` runs on push/PR. `.github/dependabot.yml` manages dependency updates. Lefthook mirrors checks locally.
 
 ## Pipeline
 
+Repository validation → secret scanning → source-policy checks → format check → lint → typecheck → tests → build → Nix check. Package scripts (`format:check`, `lint`, `typecheck`, `test`, `build`, `events:build`, `db:generate`) define the JavaScript checks. Scripts in `scripts/validation/` (`validate-repository.py`, `validate-secrets.py`, `validate-source-policy.py`, `validate-commit-message.py`) and `nix flake check`.
+
 ```mermaid
 flowchart LR
-	P[Push / PR] --> V[Validate repo]
-	V --> S[Secret scan]
-	S --> L[Lint + format]
-	L --> T[Typecheck + tests]
-	T --> B[Build]
-	B --> N[Nix validation]
-	N --> D[Deploy artifact]
-	D --> M[Apply migrations]
-	M --> H[Health checks]
-	H --> R[Release]
+    P[Push / PR] --> V[Validate repo]
+    V --> S[Secret scan]
+    S --> SP[Source policy]
+    SP --> L[Lint + format]
+    L --> T[Typecheck + tests]
+    T --> B[Build]
+    B --> N[Nix validation]
 ```
+
+Deployment/migration/release stages are not in the committed pipeline; there is no committed `prisma/migrations/`. Production schema uses `prisma db push` or `prisma migrate deploy` against an empty `prisma/migrations`. No `git push` from the app.

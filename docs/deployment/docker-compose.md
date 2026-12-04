@@ -1,22 +1,30 @@
 # Docker Compose deployment
 
-## Production topology
+`docker-compose.yml`. Multi-stage `Dockerfile`, image `thesis-coordinator:local`, Node 22. **No Cloudflare Tunnel service** is committed; `docs` previously mentioned it — terminate HTTPS upstream and route `/socket.io` (or `NEXT_PUBLIC_EVENTS_URL`) to `events:3001`.
 
-The production deployment uses Docker Compose for orchestrating the Next.js application, PostgreSQL, and MinIO storage services:
+## Services
 
-- `postgres`: PostgreSQL 16 Alpine container with database `thesis`, user `app`, persistent storage volume `postgres_data`, and health check.
-- `minio`: MinIO object storage container with private bucket configuration, S3 API on port 9000, console on 9001, and persistent storage volume `minio_data`.
-- `events`: Socket.IO server built from the same image (`pnpm events:start`, compiled by `pnpm events:build` into `dist/events`), listening on port 3001. It reads PostgreSQL to authorize channel subscriptions and verifies sessions by calling the web service. Route the public `/socket.io` path (or `NEXT_PUBLIC_EVENTS_URL`) to it in the tunnel.
-- `web`: Next.js web application container built from multi-stage `Dockerfile`, exposing port 3000, connecting to PostgreSQL and MinIO over internal Docker networking with health monitoring.
+- `postgres`: `postgres:16-alpine`, db `thesis`, user `app`, `secret`, `5432`, volume `postgres_data`, `pg_isready` healthcheck.
+- `minio`: `cgr.dev/chainguard/minio:latest`, `server /data`, console `:9001`, `9000`, volume `minio_data`, `minioadmin/minioadmin`.
+- `mailpit`: `axllent/mailpit`, SMTP `:1025`, UI `:8025` (development mail).
+- `db-init`: same image, `pnpm db:push --skip-generate && pnpm db:seed`, `restart:no`, depends `postgres` healthy. Sets `DATABASE_URL`.
+- `web`: port `3000`, `restart: unless-stopped`, depends `postgres` healthy + `db-init` complete + `minio` + `mailpit`. `AUTH_TRUST_HOST=true`, `DEMO_AUTH_ENABLED=true`, `MAX_UPLOAD_BYTES=52428800`.
+- `events`: same image `pnpm events:start`, port `3001`, healthcheck `GET /healthz`, `APP_INTERNAL_URL=http://web:3000`, `EVENTS_PORT=3001`, `EVENTS_INTERNAL_TOKEN`, depends `postgres` + `db-init`.
 
 ## Configuration
-
-Compose reads environment parameters configured in `.env`:
 
 ```env
 DATABASE_URL=postgresql://app:secret@postgres:5432/thesis
 APP_URL=http://localhost:3000
-AUTH_SECRET=development-auth-secret-key-32-chars-long
+AUTH_SECRET=...32+ chars
+AUTH_TRUST_HOST=true
+ALLOWED_AUTH_DOMAINS=univ.edu,student.univ.edu
+DEMO_AUTH_ENABLED=true
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+SMTP_HOST=mailpit
+SMTP_PORT=1025
+SMTP_FROM=thesis@univ.edu
 MINIO_ENDPOINT=http://minio:9000
 MINIO_REGION=us-east-1
 MINIO_BUCKET=thesis-private
@@ -24,26 +32,16 @@ MINIO_ACCESS_KEY=minioadmin
 MINIO_SECRET_KEY=minioadmin
 MAX_UPLOAD_BYTES=52428800
 EVENTS_URL=http://events:3001
-EVENTS_INTERNAL_TOKEN=change-me-to-a-long-random-value
+EVENTS_INTERNAL_TOKEN=...
 APP_INTERNAL_URL=http://web:3000
 ```
 
-## Running the application
-
-To start all services with container health checks:
+## Running
 
 ```bash
 docker compose up -d
-```
-
-To view service logs:
-
-```bash
 docker compose logs -f web
+docker compose exec web pnpm db:push   # schema; no committed migrations
 ```
 
-To apply database schema migrations:
-
-```bash
-docker compose exec web pnpm db:migrate
-```
+**Demo accounts** (password `demo123`, when `DEMO_AUTH_ENABLED=true`). Sign-in quick-fills (`DEMO_ACCOUNTS`): `student@student.univ.edu`, `coordinator@univ.edu`, `president@univ.edu`, `admin@univ.edu`. Seeded by `prisma db:seed`, all password `demo123`: `student@student.univ.edu`, `liam@student.univ.edu`, `hana@student.univ.edu`, `coordinator@univ.edu`, `turing@univ.edu`, `sarah@univ.edu`, `president@univ.edu`, `admin@univ.edu`, plus a sample `IN_PROGRESS` thesis for `liam`. Never use production data. Never commit `.env`.

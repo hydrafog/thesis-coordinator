@@ -1,33 +1,39 @@
 # Defense file
 
-The defense file is a checklist-backed dossier containing the locked final thesis, coordinator report, similarity report, assignment and approval records, and other institution-required documents. Students upload missing student-owned documents; administrators verify completeness and return the dossier for correction when a requirement is absent or invalid. A defense cannot proceed until the dossier reaches a verified state, and every verification or correction is audited.
+Checklist-backed dossier; verification; return for correction. Pages `/defense` (student), `/dossiers` (staff). Feature `src/features/defense`.
 
 ## Dossier lifecycle
 
 ```mermaid
 stateDiagram-v2
-	[*] --> Draft
-	Draft --> Submitted : student uploads
-	Submitted --> Verified : admin verifies
-	Submitted --> Returned : incomplete or invalid
-	Returned --> Submitted : corrected
-	Verified --> [*]
+    [*] --> DRAFT
+    DRAFT --> SUBMITTED : submit
+    RETURNED --> SUBMITTED : corrected + resubmit
+    SUBMITTED --> VERIFIED : staff verifies (4 mandatory COMPLETE)
+    SUBMITTED --> RETURNED : staff returns + feedback
+    VERIFIED --> [*]
 ```
+
+`DossierState` `DRAFT|SUBMITTED|VERIFIED|RETURNED`. `transitionDossierState` `SUBMIT|VERIFY|RETURN`. `DefenseFile.verifiedAt`,`feedback`. One `DefenseFile` per thesis; items `@@unique([defenseFileId,type])`.
 
 ## Checklist
 
-| Item | Owner | Required | State Model |
+`DossierItemType`, `MANDATORY_DOSSIER_TYPES`. `ItemStatus` `PENDING|COMPLETE`. `canVerifyDossier` requires all four `COMPLETE`.
+
+| Item | Type | Required | Notes |
 |---|---|---|---|
-| Locked final thesis | Student | yes | `FINAL_THESIS` |
-| Coordinator report | Coordinator | yes | `COORDINATOR_REPORT` |
-| Similarity report | System | yes | `SIMILARITY_REPORT` |
-| Assignment and approval record | System | yes | `APPROVAL_RECORD` |
-| Institutional documents | Student / admin | per policy | `INSTITUTIONAL_DOC` |
+| Locked final thesis | `FINAL_THESIS` | yes | `fileKey` |
+| Coordinator report | `COORDINATOR_REPORT` | yes | `fileKey?`; set separately (not auto-linked to `SupervisorReport`) |
+| Similarity report | `SIMILARITY_REPORT` | yes | `fileKey?` |
+| Assignment & approval record | `APPROVAL_RECORD` | yes | generated assignment PDF `fileKey` |
+| Institutional documents | `INSTITUTIONAL_DOC` | optional | |
 
-## Implementation modules
+On approval a `DefenseFile` + `APPROVAL_RECORD` is seeded `COMPLETE`. `dossierRepository.createOrGet` seeds `DRAFT` + 4 `PENDING`. `updateDossierItemStatusAction`. `/defense` student read-only + readiness; `/dossiers` admin verify/return + item toggle. `submitDossierAction` exported, **not wired**. `dossierRepository.findAll(VERIFIED)`. A verified dossier is required for scheduling.
 
-- Domain state machine: `src/features/defense/domain/defense-file.ts` (`transitionDossierState`, `canVerifyDossier`)
-- Data repository: `src/features/defense/data/dossier-repository.ts` (`DossierRepository`)
-- Server actions: `src/features/defense/actions.ts` (`submitDossierAction`, `verifyDossierAction`, `returnDossierAction`, `updateDossierItemStatusAction`)
-- Presentation: `src/features/defense/presentation/dossier-checklist.tsx`
-- Administration routes: `src/app/(admin)/dossiers/page.tsx`
+## Actions (`src/features/defense/actions.ts`, **no in-action auth**)
+
+`submitDossierAction`, `verifyDossierAction`, `returnDossierAction`, `updateDossierItemStatusAction`. `revalidatePath`. Return `feedback` required. No audit event for dossier transitions. No realtime. See [Defense scheduling](defense-scheduling.md) + [Security gaps](../security-compliance/security.md).
+
+## Components
+
+`DossierChecklist` `isAdmin`. `Person`,`StatusBadge`,`Button`,`Dialog`,`EmptyState`. `DossierView`. `dossierBadge`. `Panel`.

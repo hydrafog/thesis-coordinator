@@ -1,6 +1,8 @@
 # Backups
 
-The target operations plan backs up PostgreSQL on a tested schedule and retains object-storage versions for important submissions, generated PDFs, and audit-relevant files. Restrict backup access, encrypt backups, monitor failures, and perform restoration drills that verify both relational records and object availability. A backup policy is not complete until recovery objectives, retention periods, and an owner are recorded by the institution.
+No backup mechanism is committed in this repository. The recommended operations plan backs up PostgreSQL on a tested schedule and retains object-storage versions for important submissions, generated PDFs, and audit-relevant files. Restrict backup access, encrypt backups, monitor failures, and perform restoration drills that verify both relational records and object availability. A backup policy is not complete until recovery objectives, retention periods, and an owner are recorded by the institution.
+
+Current persistent volumes in Compose: `postgres_data`, `minio_data`. Application DB has no committed migration history (`prisma db push`); restoring requires a full PostgreSQL dump + MinIO data + matching `AUTH_SECRET`.
 
 ## Schedule
 

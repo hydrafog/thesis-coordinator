@@ -1,40 +1,45 @@
 # Live gradebook
 
-The committee gradebook opens a controlled session for a scheduled defense. Committee members enter rubric scores independently, while authorized participants see the current mean without seeing another member's private draft values unless policy permits it. The committee president reviews the computed average, closes the session, and approves the defense minutes. Closing locks scores, generates the minutes PDF, and emails results; subsequent corrections require an audited administrator process.
+Controlled grading session per defense slot. Committee members enter 1–10 scores independently; weighted live mean; close locks scores; minutes recorded. **No result email, no real PDF stored, no realtime emitted.** Pages `/gradebook`, `/results`. Feature `src/features/grading`.
 
 ## Grading flow
 
 ```mermaid
 sequenceDiagram
-	participant M as Committee member
-	participant P as President
-	participant G as GradingSession
-	participant R as Renderer
-	participant S as Student
+    participant M as Committee member
+    participant G as GradingSession
+    participant S as Student
 
-	M->>G: enter criterion scores (open)
-	G-->>P: live mean
-	P->>G: close session
-	G->>G: lock scores
-	G->>R: generate minutes PDF
-	G-->>S: email result
+    M->>G: submitGradeAction (OPEN)
+    G-->>M: live weighted mean (revalidate)
+    M->>G: closeGradingSessionAction (all members graded)
+    G->>G: CLOSED + finalAverage + closedAt
+    G->>G: DefenseMinutes FINALIZED (key + checksum only)
+    Note over S: /results shows finalAverage once CLOSED
 ```
 
-## Mean computation
+## Model
 
-The computed mean follows the rubric weights:
+`GradingSession` per `defenseSlotId`; `GradingState OPEN|CLOSED|ARCHIVED` (app uses OPEN/CLOSED); `finalAverage`,`closedAt`. `Grade` `memberId`,`criterion="general"`,`value`,`weight=1.0`,`comments?`,`@@unique([gradingSessionId,memberId,criterion])`. `DefenseMinutes` `pdfKey`,`checksum`,`FINALIZED`. `CommitteeMemberGradeRow`.
 
-$$
-\bar{g} = \frac{\sum_{i} w_i \cdot g_i}{\sum_{i} w_i}
-$$
+- Grade **1.00–10.00** (`GRADE_MIN/MAX`, `validateGradeValue`); invalid dropped from mean; `NaN` rejected. `weight≤0→1`.
+- `createOrGetSession` **write-on-read** on `/gradebook`. `gradingRepository`.
+- `submitGradeAction`: validate; not closed; upsert; recompute; `revalidatePath`. **No committee-membership check.**
+- `canCloseGradingSession`: not closed; **every committee member has ≥1 valid grade**. `closeGradingSessionAction`: re-check; compute `finalAverage`; `closeSession`; `generateDefenseMinutesDocument`; `saveMinutes`. **No role/president check; no `requireUser`.** No `gradebook.closed`. Session closed before minutes; PDF/minutes failure leaves `CLOSED`. `studyGroup="Faculty of Computer Science"`; room `"B204"`.
+- No `ARCHIVED` transition. No admin correction. No realtime. See [PDF generation](../architecture/pdf-generation.md) + [Security gaps](../security-compliance/security.md).
 
-When rubric weights are equal (or default 1.0), this calculation reduces to the arithmetic mean across all committee members on the 1.00–10.00 scale.
+## Mean
 
-## Implementation modules
+Weighted `computeLiveMean`: `Σ v·w / Σ w` over valid, round 2dp; `formatted` 2dp; empty `—`. Equal weights → arithmetic mean. `GRADE` 1–10.
 
-- Domain models & calculations: `src/features/grading/domain/grade.ts` (`validateGradeValue`), `src/features/grading/domain/grading-session.ts` (`computeLiveMean`, `canCloseGradingSession`), `src/features/grading/domain/minutes.ts`
-- Data repositories: `src/features/grading/data/grading-repository.ts`, `src/features/grading/data/minutes-repository.ts`
-- Minutes PDF builder: `src/core/pdf/minutes.tsx` (`DefenseMinutesDocument`, `generateDefenseMinutesDocument`)
-- Server actions: `src/features/grading/actions.ts` (`submitGradeAction`, `closeGradingSessionAction`)
-- Presentation: `src/features/grading/presentation/grade-entry.tsx`, `src/features/grading/presentation/live-average.tsx`, `src/features/grading/presentation/session-controls.tsx`
-- Routes: `src/app/(coordinator)/gradebook/page.tsx`, `src/app/(student)/results/page.tsx`
+## Actions (`src/features/grading/actions.ts`, `"use server"`, **no in-action auth**)
+
+`submitGradeAction({gradingSessionId,memberId,value,criterion?,weight?,comments?})`; `closeGradingSessionAction(gradingSessionId)`. Returns `{success,...}`; `revalidatePath`. `GradeEntry` calls with `{gradingSessionId,memberId,value}`. `SessionControls` `window.confirm`, `window.print`, `minutesKey`, `Archive key`.
+
+## Components
+
+`GradeEntry`, `LiveAverage`, `SessionControls`. `Panel`,`StatusBadge`,`EmptyState`,`Link`,`Button`. `/gradebook` candidate `tabs`. `/results`. `formatSessionDate` UTC.
+
+## Realtime
+
+**None.** `gradebook.updated`/`gradebook.closed` catalogued + `defense`/`committee` channels but never published. Server `revalidatePath`. `/results` re-fetches. (Compare: realtime [docs](../architecture/realtime.md).)

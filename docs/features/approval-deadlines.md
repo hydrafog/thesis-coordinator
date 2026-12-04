@@ -1,28 +1,28 @@
 # Approval and deadlines
 
-Coordinators approve, reject, or request revisions with an auditable decision reason. Approval decrements available capacity atomically and generates a signed assignment PDF. The student and coordinator maintain milestones for proposal, drafts, final submission, and defense. Deadline reminders are sent through SMTP, while late or blocked milestones remain visible to responsible roles.
+Coordinators decide proposals with a recorded reason; approval is atomic vs quota; generated assignment PDF. Milestones track deadlines; reminders are sent by SMTP with a 7-day window and 24h de-dup. Real pages `/students`, `/supervision`, `/overview`. Features `proposals`, `supervision`, `defense`.
 
-## Milestone set
+## Approval
 
-| Milestone | Owner | Reminder |
-|---|---|---|
-| Proposal submitted | Student | 3 days before |
-| Chapter drafts | Student | per chapter deadline |
-| Final submission | Student | 7 days before lock |
-| Defense | Coordinator | per schedule |
+See [Topic proposal](topic-proposal.md). `decideProposalAction` COORDINATOR|ADMIN; `decideProposalAtomic`. `assertDecisionReason`. Assignment PDF + conversation + milestones on approval. Events + email. `proposal.decided` audit.
 
-## Reminder flow
+## Milestones (`MilestoneList`, `StudentTable`, `DeadlineForm`)
 
-```mermaid
-sequenceDiagram
-	participant J as Scheduler
-	participant P as PostgreSQL
-	participant M as SMTP
-	participant R as Recipient
+`Milestone`: `thesisId`, optional `proposalId`, `title` 3–120, `description?` ≤500, `dueAt`, `state PENDING|COMPLETED`, `completedAt`. `createMilestoneSchema`. `classifyMilestoneUrgency` `completed|overdue|due-soon(≤3d)|upcoming`; `daysUntilDue`. `DateChip`.
 
-	J->>P: load due milestones
-	P-->>J: list within window
-	J->>M: send reminder
-	M-->>R: email
-	J->>P: mark reminder sent
-```
+Actions: `createMilestoneAction` (COORDINATOR/ADMIN/SECRETARY; coordinator-or-staff ownership), `toggleMilestoneAction` (thesis member or staff), `deleteMilestoneAction`. `revalidatePath` `/students`,`/overview`,`/supervision`. On approval 3 seeded milestones (+21/+45/+65 days).
+
+`DeadlineForm` renders inside `StudentTable` `Dialog`; `MilestoneList` `canToggle`/`canDelete`. Student `/supervision` `canToggle`.
+
+## Reminders
+
+`dispatchDueMilestoneReminders` (`DEFAULT_REMINDER_WINDOW_DAYS=7`): `PENDING`, `dueAt ≤ now+7d`, optional coordinator scope; skip if `milestone.reminder_sent` audit in last 24h; `milestoneReminderNotice` email to student; writes `milestone.reminder_sent`. `{scanned,sent,skipped}`.
+
+- `POST /api/reminders/dispatch`: `Bearer EVENTS_INTERNAL_TOKEN` **or** ADMINISTRATOR|SECRETARY|COORDINATOR (coordinator scoped). Public route. External scheduler.
+- `dispatchRemindersAction`: COORDINATOR/ADMIN/SECRETARY; staff unscoped.
+
+No per-milestone reminder scheduling or mark-notified field beyond audit. No result email.
+
+## Components
+
+`DecisionPanel`, `ProposalList`, `MilestoneList`, `DeadlineForm`, `DateChip`, `StatusBadge`. `milestoneReminderNotice`, `proposalDecisionNotice`, `proposalSubmittedAlert`.
