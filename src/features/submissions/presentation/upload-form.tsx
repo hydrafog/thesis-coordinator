@@ -3,12 +3,14 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/core/ui/button";
+import { useToast } from "@/core/ui/toast";
 
 export interface UploadFormProps {
   thesisId: string;
   submissionId?: string;
   milestones: Array<{ id: string; title: string }>;
   maxBytes: number;
+  onSuccess?: () => void;
 }
 
 export function UploadForm({
@@ -16,8 +18,10 @@ export function UploadForm({
   submissionId,
   milestones,
   maxBytes,
+  onSuccess,
 }: UploadFormProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const limitMb = Math.floor(maxBytes / 1_048_576);
@@ -46,11 +50,19 @@ export function UploadForm({
         const body = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        setError(body?.error ?? "The upload failed.");
+        const message = body?.error ?? "The upload failed.";
+        setError(message);
+        showToast({ message, tone: "error" });
         return;
       }
       form.reset();
+      showToast({ message: "Draft uploaded", tone: "success" });
+      onSuccess?.();
       router.refresh();
+    } catch {
+      const message = "Network error while uploading the draft.";
+      setError(message);
+      showToast({ message, tone: "error" });
     } finally {
       setBusy(false);
     }

@@ -9,7 +9,10 @@ import { Panel } from "@/core/ui/panel";
 import { Person } from "@/core/ui/person";
 import { StatusBadge } from "@/core/ui/status-badge";
 import { loadStudentWorkspace } from "@/features/submissions/service/submission-service";
-import { UploadForm } from "@/features/submissions/presentation/upload-form";
+import {
+  NewDraftButton,
+  UploadNewVersionButton,
+} from "@/features/submissions/presentation/supervision-upload-controls";
 import { VersionList } from "@/features/submissions/presentation/version-list";
 import { findAssignmentForThesis } from "@/features/supervision/data/assignment-repository";
 import { listMilestonesForThesis } from "@/features/supervision/data/milestone-repository";
@@ -74,6 +77,31 @@ export default async function SupervisionPage() {
     thesisDetail?.coordinator?.user.name ??
     thesisDetail?.coordinator?.user.email ??
     "Coordinator";
+  const collapseTopicMetadata =
+    thesisDetail !== null && thesisDetail.status !== "PROPOSED";
+
+  const topicMetadataList = thesisDetail ? (
+    <dl className="kv">
+      <div className="kv__row">
+        <dt className="kv__key">Description</dt>
+        <dd className="kv__value">
+          {latestProposal?.description ?? thesisDetail.description}
+        </dd>
+      </div>
+      {latestProposal?.objectives && (
+        <div className="kv__row">
+          <dt className="kv__key">Objectives</dt>
+          <dd className="kv__value">{latestProposal.objectives}</dd>
+        </div>
+      )}
+      {latestProposal?.technologies && (
+        <div className="kv__row">
+          <dt className="kv__key">Technologies</dt>
+          <dd className="kv__value">{latestProposal.technologies}</dd>
+        </div>
+      )}
+    </dl>
+  ) : null;
 
   return (
     <div className="workspace">
@@ -87,26 +115,13 @@ export default async function SupervisionPage() {
 
             <h3 className="card__title">{thesisDetail.title}</h3>
 
-            <dl className="kv">
-              <div className="kv__row">
-                <dt className="kv__key">Description</dt>
-                <dd className="kv__value">
-                  {latestProposal?.description ?? thesisDetail.description}
-                </dd>
-              </div>
-              {latestProposal?.objectives && (
-                <div className="kv__row">
-                  <dt className="kv__key">Objectives</dt>
-                  <dd className="kv__value">{latestProposal.objectives}</dd>
-                </div>
-              )}
-              {latestProposal?.technologies && (
-                <div className="kv__row">
-                  <dt className="kv__key">Technologies</dt>
-                  <dd className="kv__value">{latestProposal.technologies}</dd>
-                </div>
-              )}
-            </dl>
+            {collapseTopicMetadata ? (
+              <Panel id="topic-metadata" title="Topic details" defaultCollapsed>
+                {topicMetadataList}
+              </Panel>
+            ) : (
+              topicMetadataList
+            )}
 
             <section className="section">
               <div className="section__head">
@@ -122,41 +137,30 @@ export default async function SupervisionPage() {
 
         <section className="card">
           <div className="section__head">
-            <h2 className="section__label">Upload new draft</h2>
-            <span className="section__count">PDF or ZIP</span>
-          </div>
-          <UploadForm
-            thesisId={workspace.thesisId}
-            milestones={workspace.milestones}
-            maxBytes={maxBytes}
-          />
-        </section>
-
-        <section className="card">
-          <div className="section__head">
-            <h2 className="section__label">Versions and feedback</h2>
-            <span className="section__count">
-              {workspace.submissions.length}{" "}
-              {workspace.submissions.length === 1 ? "draft" : "drafts"}
-            </span>
+            <div className="cluster">
+              <h2 className="section__label">Versions and feedback</h2>
+              <span className="section__count">
+                {workspace.submissions.length}{" "}
+                {workspace.submissions.length === 1 ? "draft" : "drafts"}
+              </span>
+            </div>
+            <NewDraftButton
+              thesisId={workspace.thesisId}
+              milestones={workspace.milestones}
+              maxBytes={maxBytes}
+            />
           </div>
           <VersionList
             submissions={workspace.submissions}
             renderActions={(submission) =>
               submission.state === "LOCKED" ? null : (
-                <details className="disclosure">
-                  <summary className="disclosure__summary">
-                    Upload a new version
-                  </summary>
-                  <div className="disclosure__body">
-                    <UploadForm
-                      thesisId={workspace.thesisId}
-                      submissionId={submission.id}
-                      milestones={[]}
-                      maxBytes={maxBytes}
-                    />
-                  </div>
-                </details>
+                <UploadNewVersionButton
+                  thesisId={workspace.thesisId}
+                  submissionId={submission.id}
+                  submissionTitle={submission.title}
+                  nextVersion={(submission.latestVersion ?? 0) + 1}
+                  maxBytes={maxBytes}
+                />
               )
             }
           />

@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { io } from "socket.io-client";
 import { EVENT_CHANNELS, REALTIME_EVENTS } from "@/core/events/channels";
+import { useChannel } from "@/core/events/client";
 import { Button } from "@/core/ui/button";
 import { Dialog } from "@/core/ui/dialog";
 import { EmptyState } from "@/core/ui/empty-state";
@@ -12,6 +12,7 @@ import { Panel } from "@/core/ui/panel";
 import { Person } from "@/core/ui/person";
 import { CapacityBar } from "@/core/ui/progress";
 import { StatusBadge } from "@/core/ui/status-badge";
+import { useToast } from "@/core/ui/toast";
 import { ProposalForm } from "@/features/proposals/presentation/proposal-form";
 import { ProposalList } from "@/features/proposals/presentation/proposal-list";
 import type { ProposalView } from "@/features/proposals/domain/proposal";
@@ -32,23 +33,85 @@ interface CapacityChangedPayload {
   remainingCapacity?: unknown;
 }
 
+interface CapacityOverride {
+  quota: number;
+  acceptedCount: number;
+  remainingCapacity: number;
+}
+
+function parseResearchAreas(raw: string): string[] {
+  return raw
+    .split(/[,;]/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+function CoordinatorCapacitySubscription({
+  coordinatorId,
+  onCapacityChanged,
+}: {
+  coordinatorId: string;
+  onCapacityChanged: (id: string, override: CapacityOverride) => void;
+}) {
+  const handleCapacity = useCallback(
+    (raw: unknown) => {
+      if (!raw || typeof raw !== "object") {
+        return;
+      }
+      const payload = raw as CapacityChangedPayload;
+      if (
+        payload.coordinatorId !== coordinatorId ||
+        typeof payload.quota !== "number" ||
+        typeof payload.acceptedCount !== "number"
+      ) {
+        return;
+      }
+      const remaining =
+        typeof payload.remainingCapacity === "number"
+          ? payload.remainingCapacity
+          : Math.max(0, payload.quota - payload.acceptedCount);
+      onCapacityChanged(coordinatorId, {
+        quota: payload.quota,
+        acceptedCount: payload.acceptedCount,
+        remainingCapacity: remaining,
+      });
+    },
+    [coordinatorId, onCapacityChanged],
+  );
+
+  useChannel(EVENT_CHANNELS.coordinator(coordinatorId), {
+    [REALTIME_EVENTS.CAPACITY_CHANGED]: handleCapacity,
+  });
+
+  return null;
+}
+
 export function CoordinatorDirectory({
   initialCoordinators,
   proposals,
   hasStudentProfile,
 }: CoordinatorDirectoryProps) {
   const router = useRouter();
-  const [overrides, setOverrides] = useState<
-    Record<
-      string,
-      { quota: number; acceptedCount: number; remainingCapacity: number }
-    >
-  >({});
+  const { showToast } = useToast();
+  const [overrides, setOverrides] = useState<Record<string, CapacityOverride>>(
+    {},
+  );
   const [query, setQuery] = useState("");
-  const [openOnly, setOpenOnly] = useState(false);
+  const [openOnly, setOpenOnly] = useState(true);
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [targetCoordinator, setTargetCoordinator] =
     useState<CoordinatorDirectoryItem | null>(null);
   const [revising, setRevising] = useState<ProposalView | null>(null);
+
+  const handleCapacityChanged = useCallback(
+    (coordinatorId: string, override: CapacityOverride) => {
+      setOverrides((current) => ({
+        ...current,
+        [coordinatorId]: override,
+      }));
+    },
+    [],
+  );
 
   const coordinators = useMemo(
     () =>
@@ -59,75 +122,18 @@ export function CoordinatorDirectory({
     [initialCoordinators, overrides],
   );
 
-  const coordinatorIdsKey = useMemo(
-    () =>
-      initialCoordinators
-        .map((c) => c.id)
-        .sort()
-        .join(","),
-    [initialCoordinators],
-  );
-
-  useEffect(() => {
-    if (!coordinatorIdsKey) {
-      return;
+  const researchAreas = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const coordinator of coordinators) {
+      for (const area of parseResearchAreas(coordinator.researchAreas)) {
+        const key = area.toLowerCase();
+        if (!seen.has(key)) {
+          seen.set(key, area);
+        }
+      }
     }
-    const url = process.env.NEXT_PUBLIC_EVENTS_URL;
-    const connection = url
-      ? io(url, { withCredentials: true })
-      : io({ withCredentials: true });
-    const ids = coordinatorIdsKey.split(",");
-
-    const subscribeAll = () => {
-      for (const id of ids) {
-        connection.emit("subscribe", EVENT_CHANNELS.coordinator(id));
-      }
-    };
-
-    const handleCapacity = (raw: unknown) => {
-      if (!raw || typeof raw !== "object") {
-        return;
-      }
-      const payload = raw as CapacityChangedPayload;
-      if (
-        typeof payload.coordinatorId !== "string" ||
-        typeof payload.quota !== "number" ||
-        typeof payload.acceptedCount !== "number"
-      ) {
-        return;
-      }
-      const remaining =
-        typeof payload.remainingCapacity === "number"
-          ? payload.remainingCapacity
-          : Math.max(0, payload.quota - payload.acceptedCount);
-      const coordinatorId = payload.coordinatorId;
-      const quota = payload.quota;
-      const acceptedCount = payload.acceptedCount;
-      setOverrides((current) => ({
-        ...current,
-        [coordinatorId]: {
-          quota,
-          acceptedCount,
-          remainingCapacity: remaining,
-        },
-      }));
-    };
-
-    connection.on("connect", subscribeAll);
-    connection.on(REALTIME_EVENTS.CAPACITY_CHANGED, handleCapacity);
-    if (connection.connected) {
-      subscribeAll();
-    }
-
-    return () => {
-      connection.off("connect", subscribeAll);
-      connection.off(REALTIME_EVENTS.CAPACITY_CHANGED, handleCapacity);
-      for (const id of ids) {
-        connection.emit("unsubscribe", EVENT_CHANNELS.coordinator(id));
-      }
-      connection.disconnect();
-    };
-  }, [coordinatorIdsKey]);
+    return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+  }, [coordinators]);
 
   const activeProposal = useMemo(
     () =>
@@ -142,9 +148,18 @@ export function CoordinatorDirectory({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const areaKey = selectedArea?.toLowerCase() ?? null;
     return coordinators.filter((coordinator) => {
       if (openOnly && coordinator.remainingCapacity <= 0) {
         return false;
+      }
+      if (areaKey) {
+        const matchesArea = parseResearchAreas(coordinator.researchAreas).some(
+          (area) => area.toLowerCase() === areaKey,
+        );
+        if (!matchesArea) {
+          return false;
+        }
       }
       if (!q) {
         return true;
@@ -154,12 +169,183 @@ export function CoordinatorDirectory({
         coordinator.researchAreas.toLowerCase().includes(q)
       );
     });
-  }, [coordinators, query, openOnly]);
+  }, [coordinators, query, openOnly, selectedArea]);
 
   const openCount = coordinators.filter((c) => c.remainingCapacity > 0).length;
+  const hasActiveFilters = openOnly || selectedArea !== null || query !== "";
+
+  const proposalSection =
+    proposals.length > 0 ? (
+      <section className="card">
+        <div className="section__head">
+          <h2 className="section__label">
+            {activeProposal ? "Your proposal" : "Proposal history"}
+          </h2>
+          <span className="section__count">{proposals.length} total</span>
+        </div>
+        <ProposalList
+          proposals={proposals}
+          perspective="student"
+          renderActions={(proposal) =>
+            proposal.state === "CHANGES_REQUESTED" ? (
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => setRevising(proposal)}
+              >
+                Revise Proposal
+              </Button>
+            ) : null
+          }
+        />
+      </section>
+    ) : null;
+
+  const directoryControlsAndList = (
+    <div className="stack">
+      <div className="split">
+        <div className="search" role="search">
+          <label className="sr-only" htmlFor="coordinator-search">
+            Filter coordinators by name or research area
+          </label>
+          <input
+            id="coordinator-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Filter by name or research area..."
+            autoComplete="off"
+          />
+        </div>
+
+        <div className="cluster">
+          <Button
+            size="sm"
+            variant={openOnly ? "primary" : "outline"}
+            aria-pressed={openOnly}
+            onClick={() => setOpenOnly((prev) => !prev)}
+          >
+            Open places only
+          </Button>
+        </div>
+      </div>
+
+      {researchAreas.length > 0 && (
+        <div className="tabs" role="group" aria-label="Filter by research area">
+          <button
+            type="button"
+            className="tab"
+            aria-pressed={selectedArea === null}
+            onClick={() => setSelectedArea(null)}
+          >
+            All areas
+          </button>
+          {researchAreas.map((area) => (
+            <button
+              key={area}
+              type="button"
+              className="tab"
+              aria-pressed={selectedArea === area}
+              onClick={() =>
+                setSelectedArea((current) => (current === area ? null : area))
+              }
+            >
+              {area}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          title="No coordinators match your filter"
+          text="Try another research area or disable the open-places filter."
+          action={
+            hasActiveFilters ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedArea(null);
+                  setOpenOnly(false);
+                }}
+              >
+                Show all coordinators
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="directory">
+          {filtered.map((coordinator) => {
+            const isMine = activeProposal?.coordinatorId === coordinator.id;
+            const isFull = coordinator.remainingCapacity <= 0;
+            const disabled =
+              !hasStudentProfile || Boolean(activeProposal) || isFull;
+            const label = isMine
+              ? "Requested"
+              : isFull
+                ? "Full"
+                : "Propose topic";
+            const disabledReason = !hasStudentProfile
+              ? "Complete your study group on Profile first"
+              : isFull
+                ? "No places remaining"
+                : Boolean(activeProposal) && !isMine
+                  ? "You already have an active proposal"
+                  : null;
+
+            return (
+              <article key={coordinator.id} className="directory__item">
+                <div className="directory__main">
+                  <Person
+                    name={coordinator.name}
+                    sub={coordinator.researchAreas}
+                  />
+                  <div className="directory__capacity">
+                    <CapacityBar
+                      used={coordinator.acceptedCount}
+                      max={coordinator.quota}
+                    />
+                  </div>
+                </div>
+                <div className="directory__side">
+                  <span className="directory__count num">
+                    {coordinator.remainingCapacity} available of{" "}
+                    {coordinator.quota}
+                  </span>
+                  <div className="section">
+                    <Button
+                      variant={disabled ? undefined : "primary"}
+                      disabled={disabled}
+                      onClick={() => setTargetCoordinator(coordinator)}
+                    >
+                      {label}
+                    </Button>
+                    {disabled && disabledReason && (
+                      <span className="muted">{disabledReason}</span>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="workspace">
+      {initialCoordinators.map((coordinator) => (
+        <CoordinatorCapacitySubscription
+          key={coordinator.id}
+          coordinatorId={coordinator.id}
+          onCapacityChanged={handleCapacityChanged}
+        />
+      ))}
+
       <div className="workspace__main">
         {!hasStudentProfile && (
           <section className="card">
@@ -177,113 +363,28 @@ export function CoordinatorDirectory({
           </section>
         )}
 
-        <section className="card">
-          <div className="section__head">
-            <h2 className="section__label">Supervisors</h2>
-            <span className="section__count">{filtered.length} shown</span>
-          </div>
-
-          <div className="split">
-            <div className="search" role="search">
-              <label className="sr-only" htmlFor="coordinator-search">
-                Filter coordinators by name or research area
-              </label>
-              <input
-                id="coordinator-search"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Filter by name or research area..."
-                autoComplete="off"
-              />
-            </div>
-
-            <div className="cluster">
-              <Button
-                size="sm"
-                variant={openOnly ? "primary" : "outline"}
-                aria-pressed={openOnly}
-                onClick={() => setOpenOnly((prev) => !prev)}
-              >
-                Open capacity only
-              </Button>
-            </div>
-          </div>
-
-          {filtered.length === 0 ? (
-            <EmptyState
-              title="No coordinators match your filter"
-              text="Try another research area keyword or disable the open-capacity filter."
-            />
-          ) : (
-            <div className="directory">
-              {filtered.map((coordinator) => {
-                const isMine = activeProposal?.coordinatorId === coordinator.id;
-                const isFull = coordinator.remainingCapacity <= 0;
-                const disabled =
-                  !hasStudentProfile || Boolean(activeProposal) || isFull;
-                const label = isMine
-                  ? "Requested"
-                  : isFull
-                    ? "Full"
-                    : "Propose topic";
-
-                return (
-                  <article key={coordinator.id} className="directory__item">
-                    <div className="directory__main">
-                      <Person
-                        name={coordinator.name}
-                        sub={coordinator.researchAreas}
-                      />
-                      <div className="directory__capacity">
-                        <CapacityBar
-                          used={coordinator.acceptedCount}
-                          max={coordinator.quota}
-                        />
-                      </div>
-                    </div>
-                    <div className="directory__side">
-                      <span className="directory__count num">
-                        {coordinator.remainingCapacity} available of{" "}
-                        {coordinator.quota}
-                      </span>
-                      <Button
-                        variant={disabled ? undefined : "primary"}
-                        disabled={disabled}
-                        onClick={() => setTargetCoordinator(coordinator)}
-                      >
-                        {label}
-                      </Button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {proposals.length > 0 && (
-          <section className="card">
-            <div className="section__head">
-              <h2 className="section__label">Proposal history</h2>
-              <span className="section__count">{proposals.length} total</span>
-            </div>
-            <ProposalList
-              proposals={proposals}
-              perspective="student"
-              renderActions={(proposal) =>
-                proposal.state === "CHANGES_REQUESTED" ? (
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => setRevising(proposal)}
-                  >
-                    Revise
-                  </Button>
-                ) : null
-              }
-            />
-          </section>
+        {activeProposal ? (
+          <>
+            {proposalSection}
+            <Panel
+              id="browse-coordinators"
+              title="Browse coordinators"
+              defaultCollapsed
+            >
+              {directoryControlsAndList}
+            </Panel>
+          </>
+        ) : (
+          <>
+            <section className="card">
+              <div className="section__head">
+                <h2 className="section__label">Supervisors</h2>
+                <span className="section__count">{filtered.length} shown</span>
+              </div>
+              {directoryControlsAndList}
+            </section>
+            {proposalSection}
+          </>
         )}
       </div>
 
@@ -377,6 +478,7 @@ export function CoordinatorDirectory({
             onCancel={() => setTargetCoordinator(null)}
             onSuccess={() => {
               setTargetCoordinator(null);
+              showToast({ message: "Proposal submitted", tone: "success" });
               router.refresh();
             }}
           />
@@ -402,6 +504,7 @@ export function CoordinatorDirectory({
             onCancel={() => setRevising(null)}
             onSuccess={() => {
               setRevising(null);
+              showToast({ message: "Proposal revised", tone: "success" });
               router.refresh();
             }}
           />
