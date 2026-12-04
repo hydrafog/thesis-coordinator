@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { EVENT_CHANNELS, REALTIME_EVENTS } from "@/core/events/channels";
 import { emitTyping, useChannel } from "@/core/events/client";
 import { Button } from "@/core/ui/button";
@@ -21,6 +22,8 @@ export interface ChatPanelProps {
   currentUserId: string;
   counterpartName: string;
   thesisTitle: string;
+  thesisId?: string | null;
+  basePath?: string;
   initialMessages: MessageView[];
   maxBytes: number;
 }
@@ -48,6 +51,8 @@ export function ChatPanel({
   currentUserId,
   counterpartName,
   thesisTitle,
+  thesisId,
+  basePath,
   initialMessages,
   maxBytes,
 }: ChatPanelProps) {
@@ -62,6 +67,13 @@ export function ChatPanel({
   const formRef = useRef<HTMLFormElement>(null);
   const typingStop = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingExpiry = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const quickLink =
+    basePath === "/messages"
+      ? { href: "/supervision", label: "Open supervision" }
+      : basePath === "/coordinator/messages" && thesisId
+        ? { href: `/review?thesisId=${thesisId}`, label: "Review drafts" }
+        : null;
 
   const refresh = useCallback(async () => {
     const result = await loadMessagesAction(conversationId);
@@ -183,6 +195,12 @@ export function ChatPanel({
           <h2 className="section__label">{counterpartName}</h2>
           <p className="muted">{thesisTitle}</p>
         </div>
+        {quickLink && (
+          <Link className="btn btn--outline btn--sm" href={quickLink.href}>
+            <Icon name="document-2-line" small />
+            <span>{quickLink.label}</span>
+          </Link>
+        )}
       </header>
 
       <div

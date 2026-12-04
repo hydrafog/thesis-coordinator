@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import Link from "next/link";
 import { UserRole } from "@prisma/client";
 import { ACCENT_LABELS, THEME_LABELS } from "@/core/ui/appearance";
 import {
@@ -11,6 +12,7 @@ import { Button } from "@/core/ui/button";
 import { Panel } from "@/core/ui/panel";
 import { PlacesMeter } from "@/core/ui/progress";
 import { StatusBadge } from "@/core/ui/status-badge";
+import { useToast } from "@/core/ui/toast";
 import {
   resendConfirmationEmailAction,
   saveCoordinatorProfileAction,
@@ -32,6 +34,7 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
   const isStudent = profile.roles.includes(UserRole.STUDENT);
   const isCoordinator = profile.roles.includes(UserRole.COORDINATOR);
   const { appearance } = useAppearance();
+  const { showToast } = useToast();
 
   const [displayName, setDisplayName] = useState(profile.name);
   const [studyGroup, setStudyGroup] = useState(
@@ -43,6 +46,7 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
   const [quota, setQuota] = useState<number>(
     profile.coordinatorProfile?.quota ?? 6,
   );
+  const [savedSuccess, setSavedSuccess] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(
     verifiedParam === "1"
       ? "Email address confirmed."
@@ -55,9 +59,28 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const missingFields: string[] = [];
+  if (!displayName.trim()) {
+    missingFields.push("display name");
+  }
+  if (isStudent && !studyGroup.trim()) {
+    missingFields.push("study group");
+  }
+  if (isCoordinator && !researchAreas.trim()) {
+    missingFields.push("research areas");
+  }
+  const isProfileComplete = missingFields.length === 0;
+  const unlockTarget =
+    isStudent && !isCoordinator
+      ? "proposals"
+      : isCoordinator && !isStudent
+        ? "supervision"
+        : "proposals and supervision";
+
   function handleStudentSubmit(event: React.FormEvent) {
     event.preventDefault();
     setFeedback(null);
+    setSavedSuccess(null);
     setError(null);
     startTransition(async () => {
       const result = await saveStudentProfileAction({
@@ -68,13 +91,16 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
         setError(result.error);
         return;
       }
-      setFeedback("Student profile saved.");
+      const message = "Student profile saved.";
+      setSavedSuccess(message);
+      showToast({ message, tone: "success" });
     });
   }
 
   function handleCoordinatorSubmit(event: React.FormEvent) {
     event.preventDefault();
     setFeedback(null);
+    setSavedSuccess(null);
     setError(null);
     startTransition(async () => {
       const result = await saveCoordinatorProfileAction({
@@ -86,7 +112,9 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
         setError(result.error);
         return;
       }
-      setFeedback("Coordinator profile and quota saved.");
+      const message = "Coordinator profile and quota saved.";
+      setSavedSuccess(message);
+      showToast({ message, tone: "success" });
     });
   }
 
@@ -99,11 +127,11 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
         setError(result.error);
         return;
       }
-      setFeedback(
-        result.delivered
-          ? "Confirmation email sent. Check your inbox."
-          : "Confirmation link generated (SMTP not configured).",
-      );
+      const message = result.delivered
+        ? "Confirmation email sent. Check your inbox."
+        : "Confirmation link generated (SMTP not configured).";
+      setFeedback(message);
+      showToast({ message, tone: "info" });
     });
   }
 
@@ -133,6 +161,60 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
           </section>
         )}
 
+        {(isStudent || isCoordinator) && (
+          <div
+            role="status"
+            className={`feedback ${
+              isProfileComplete ? "feedback--success" : "feedback--warning"
+            }`}
+          >
+            {isProfileComplete ? (
+              <strong>Profile complete.</strong>
+            ) : (
+              <span>
+                Complete{" "}
+                {missingFields.length === 1
+                  ? "this 1 field"
+                  : `these ${missingFields.length} fields`}{" "}
+                to unlock {unlockTarget}:{" "}
+                <strong>{missingFields.join(", ")}</strong>.
+              </span>
+            )}
+          </div>
+        )}
+
+        {savedSuccess && (
+          <div role="status" className="feedback feedback--success split">
+            <span>{savedSuccess}</span>
+            <div className="cluster">
+              {isStudent && (
+                <Link className="btn btn--primary btn--sm" href="/proposals">
+                  Browse proposals
+                </Link>
+              )}
+              {isCoordinator && (
+                <Link className="btn btn--primary btn--sm" href="/students">
+                  Open students
+                </Link>
+              )}
+              <Link className="btn btn--outline btn--sm" href="/overview">
+                Go to overview
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {feedback && (
+          <p role="status" className="feedback">
+            {feedback}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="feedback feedback--error">
+            {error}
+          </p>
+        )}
+
         {isStudent && (
           <form
             className="card form-grid"
@@ -142,11 +224,9 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
             <div className="section__head">
               <h2 className="section__label">Student profile</h2>
               <StatusBadge
-                status={profile.studentProfile ? "complete" : "pending"}
+                status={isProfileComplete ? "complete" : "pending"}
                 label={
-                  profile.studentProfile
-                    ? "Onboarding complete"
-                    : "Action required"
+                  isProfileComplete ? "Profile complete" : "Action required"
                 }
               />
             </div>
@@ -300,18 +380,13 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
           </form>
         )}
 
-        <AppearanceSettings />
-
-        {feedback && (
-          <p role="status" className="feedback">
-            {feedback}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="feedback feedback--error">
-            {error}
-          </p>
-        )}
+        <Panel
+          id="appearance-settings"
+          title="Appearance & display"
+          defaultCollapsed
+        >
+          <AppearanceSettings />
+        </Panel>
       </main>
 
       <aside className="workspace__rail">

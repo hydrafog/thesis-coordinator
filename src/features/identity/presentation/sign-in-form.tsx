@@ -14,6 +14,13 @@ export interface SignInFormProps {
   callbackUrl?: string;
 }
 
+function demoRoleLabel(roleHint: string): string {
+  if (roleHint === "Administrator") {
+    return "Admin";
+  }
+  return roleHint;
+}
+
 export function SignInForm({
   googleEnabled,
   demoAuthEnabled,
@@ -57,117 +64,142 @@ export function SignInForm({
   }
 
   return (
-    <section className="card auth-card" aria-labelledby="sign-in-heading">
-      <div className="auth-card__head">
-        <div className="auth-card__title-row">
-          <h1 className="card__title" id="sign-in-heading">
-            Thesis Coordinator
-          </h1>
-          <StatusBadge status="submitted" label={allowedDomains.join(", ")} />
-        </div>
-        <p className="card__lead">
-          Sign in with your university account to manage bachelor thesis
-          proposals, supervision, and defenses.
-        </p>
-      </div>
-
-      {googleEnabled && (
-        <div className="section">
-          <Button
-            variant="primary"
-            className="btn--block"
-            disabled={pending}
-            onClick={handleGoogleSignIn}
-          >
-            Continue with University Google Account
-          </Button>
-          <p className="muted">
-            Restricted to {allowedDomains.join(", ")} email domains.
+    <div className="form-grid" style={{ width: "100%", maxWidth: "28rem" }}>
+      <section className="card auth-card" aria-labelledby="sign-in-heading">
+        <div className="auth-card__head">
+          <div className="auth-card__title-row">
+            <h1 className="card__title" id="sign-in-heading">
+              Thesis Coordinator
+            </h1>
+            <StatusBadge status="submitted" label={allowedDomains.join(", ")} />
+          </div>
+          <p className="card__lead">
+            Sign in with your university account to manage bachelor thesis
+            proposals, supervision, and defenses.
           </p>
         </div>
-      )}
 
-      {demoAuthEnabled && (
-        <form
-          className="form-grid"
-          onSubmit={handleCredentialsSubmit}
-          noValidate
-        >
+        <div className="section">
           <div className="section__head">
-            <h2 className="section__label">Demonstration account</h2>
-            <span className="section__count">Local password sign-in</span>
+            <h2 className="section__label">Institutional sign-in</h2>
+            <span className="section__count">University SSO</span>
           </div>
 
-          <div className="field">
-            <label className="field__label" htmlFor="signin-email">
-              University email
-            </label>
-            <input
-              id="signin-email"
-              className="input"
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="student@student.univ.edu"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </div>
-
-          <div className="field">
-            <label className="field__label" htmlFor="signin-password">
-              Password
-            </label>
-            <input
-              id="signin-password"
-              className="input"
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              placeholder="Enter password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </div>
-
-          {error && (
-            <p role="alert" className="feedback feedback--error">
-              {error}
+          {googleEnabled ? (
+            <Button
+              variant="primary"
+              className="btn--block"
+              disabled={pending}
+              onClick={handleGoogleSignIn}
+            >
+              Continue with University Google Account
+            </Button>
+          ) : (
+            <p className="feedback feedback--info">
+              University Google OAuth is not configured in this environment. Use
+              the development credentials below to evaluate the platform.
             </p>
           )}
+          <p className="muted">
+            Allowed institutional domains: {allowedDomains.join(", ")}.
+          </p>
+        </div>
+      </section>
 
-          <Button
-            type="submit"
-            variant="primary"
-            className="btn--block"
-            disabled={pending}
+      {demoAuthEnabled && (
+        <section
+          className="card auth-card"
+          aria-labelledby="demo-sign-in-heading"
+        >
+          <form
+            className="form-grid"
+            onSubmit={handleCredentialsSubmit}
+            noValidate
           >
-            {pending ? "Signing in..." : "Sign in"}
-          </Button>
-
-          <div className="auth-card__demo">
-            <span className="section__count">Quick-fill seeded accounts</span>
-            <div className="auth-card__demo-grid">
-              {DEMO_ACCOUNTS.map((demo) => (
-                <Button
-                  key={demo.email}
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setEmail(demo.email);
-                    setPassword(DEMO_LOCAL_PASS);
-                    setError(null);
-                  }}
-                >
-                  {demo.label}
-                </Button>
-              ))}
+            <div className="section__head">
+              <h2 className="section__label" id="demo-sign-in-heading">
+                Development demo credentials
+              </h2>
+              <StatusBadge status="draft" label="Local evaluation" />
             </div>
-          </div>
-        </form>
+
+            <div className="auth-card__demo">
+              <span className="section__count">
+                Quick-fill by role (fills email &amp; demo password)
+              </span>
+              <div className="auth-card__demo-grid">
+                {DEMO_ACCOUNTS.map((demo) => {
+                  const roleLabel = demoRoleLabel(demo.roleHint);
+                  return (
+                    <Button
+                      key={demo.email}
+                      size="sm"
+                      variant="outline"
+                      title={`Fill ${roleLabel} account (${demo.email})`}
+                      onClick={() => {
+                        setEmail(demo.email);
+                        setPassword(DEMO_LOCAL_PASS);
+                        setError(null);
+                      }}
+                    >
+                      {roleLabel}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="field">
+              <label className="field__label" htmlFor="signin-email">
+                University email
+              </label>
+              <input
+                id="signin-email"
+                className="input"
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="student@student.univ.edu"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label className="field__label" htmlFor="signin-password">
+                Password
+              </label>
+              <input
+                id="signin-password"
+                className="input"
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                placeholder="Enter password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </div>
+
+            {error && (
+              <p role="alert" className="feedback feedback--error">
+                {error}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              variant={googleEnabled ? "secondary" : "primary"}
+              className="btn--block"
+              disabled={pending}
+            >
+              {pending ? "Signing in..." : "Sign in with demo credentials"}
+            </Button>
+          </form>
+        </section>
       )}
-    </section>
+    </div>
   );
 }
