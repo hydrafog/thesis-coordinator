@@ -59,24 +59,6 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const missingFields: string[] = [];
-  if (!displayName.trim()) {
-    missingFields.push("display name");
-  }
-  if (isStudent && !studyGroup.trim()) {
-    missingFields.push("study group");
-  }
-  if (isCoordinator && !researchAreas.trim()) {
-    missingFields.push("research areas");
-  }
-  const isProfileComplete = missingFields.length === 0;
-  const unlockTarget =
-    isStudent && !isCoordinator
-      ? "proposals"
-      : isCoordinator && !isStudent
-        ? "supervision"
-        : "proposals and supervision";
-
   function handleStudentSubmit(event: React.FormEvent) {
     event.preventDefault();
     setFeedback(null);
@@ -161,28 +143,6 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
           </section>
         )}
 
-        {(isStudent || isCoordinator) && (
-          <div
-            role="status"
-            className={`feedback ${
-              isProfileComplete ? "feedback--success" : "feedback--warning"
-            }`}
-          >
-            {isProfileComplete ? (
-              <strong>Profile complete.</strong>
-            ) : (
-              <span>
-                Complete{" "}
-                {missingFields.length === 1
-                  ? "this 1 field"
-                  : `these ${missingFields.length} fields`}{" "}
-                to unlock {unlockTarget}:{" "}
-                <strong>{missingFields.join(", ")}</strong>.
-              </span>
-            )}
-          </div>
-        )}
-
         {savedSuccess && (
           <div role="status" className="feedback feedback--success split">
             <span>{savedSuccess}</span>
@@ -221,14 +181,12 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
             onSubmit={handleStudentSubmit}
             noValidate
           >
-            <div className="section__head">
+            <div className="section">
               <h2 className="section__label">Student profile</h2>
-              <StatusBadge
-                status={isProfileComplete ? "complete" : "pending"}
-                label={
-                  isProfileComplete ? "Profile complete" : "Action required"
-                }
-              />
+              <p className="muted">
+                Set your display name and academic study group for proposals and
+                defense records.
+              </p>
             </div>
 
             <div className="setting">
@@ -288,14 +246,14 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
             onSubmit={handleCoordinatorSubmit}
             noValidate
           >
-            <div className="section__head">
+            <div className="section">
               <h2 className="section__label">
                 Coordinator supervision profile
               </h2>
-              <StatusBadge
-                status={profile.coordinatorProfile ? "complete" : "pending"}
-                label={`${acceptedCount} of ${quota} supervised`}
-              />
+              <p className="muted">
+                Set your display name, research areas, and student supervision
+                quota.
+              </p>
             </div>
 
             <div className="setting">

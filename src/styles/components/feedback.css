@@ -167,30 +167,6 @@
   border-inline-start-color: var(--accent);
 }
 
-.stepper {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--space-3);
-}
-
-.stepper__step {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
-  border: var(--border-width) solid var(--color-line);
-}
-
-.stepper__step[data-state="active"] {
-  border-color: var(--accent);
-  background: var(--color-accent-tint);
-}
-
-.stepper__step[data-state="done"] {
-  border-color: var(--tone-success);
-}
-
 .skeleton {
   border-radius: var(--radius-md);
   background: var(--color-surface-muted);

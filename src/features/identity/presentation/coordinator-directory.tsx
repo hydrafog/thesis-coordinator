@@ -315,9 +315,11 @@ export function CoordinatorDirectory({
                     {coordinator.remainingCapacity} available of{" "}
                     {coordinator.quota}
                   </span>
-                  <div className="section">
+                  <div className="directory__action">
                     <Button
-                      variant={disabled ? undefined : "primary"}
+                      variant={
+                        !disabled ? "primary" : isMine ? "secondary" : "outline"
+                      }
                       disabled={disabled}
                       onClick={() => setTargetCoordinator(coordinator)}
                     >

@@ -11,7 +11,7 @@ import { Metric } from "@/core/ui/metric";
 import { Panel } from "@/core/ui/panel";
 import { Person } from "@/core/ui/person";
 import { PlacesMeter } from "@/core/ui/progress";
-import { StatusBadge } from "@/core/ui/status-badge";
+import { StatusBadge, type StatusKey } from "@/core/ui/status-badge";
 import { findIdentityProfile } from "@/features/identity/data/user-repository";
 import {
   listCoordinatorProposals,
@@ -395,37 +395,32 @@ async function StudentOverview({ userId }: { userId: string }) {
       : 1;
 
   const steps: Array<{
-    number: number;
     title: string;
     detail: string;
-    state: "done" | "active" | "pending";
+    status: StatusKey;
+    isCurrent: boolean;
   }> = [
     {
-      number: 1,
       title: "Topic",
-      detail: !topic
-        ? "Not submitted"
-        : topic.state === "CHANGES_REQUESTED"
-          ? "Changes requested"
-          : approved
-            ? "Approved"
-            : topic.state === "REJECTED"
-              ? "Rejected"
-              : "Awaiting decision",
-      state: stage > 0 ? "done" : "active",
+      detail: topic ? topic.title : "Choose a coordinator and submit a topic",
+      status: !topic
+        ? "draft"
+        : approved
+          ? "complete"
+          : proposalStateToBadge(topic.state),
+      isCurrent: stage === 0,
     },
     {
-      number: 2,
       title: "Supervision",
       detail: approved
         ? milestones.length > 0
-          ? `${doneCount} of ${milestones.length} milestones done`
-          : "In progress"
-        : "Starts after approval",
-      state: stage > 1 ? "done" : stage === 1 ? "active" : "pending",
+          ? `${doneCount} of ${milestones.length} milestones complete`
+          : "Track milestones and upload thesis drafts"
+        : "Starts after topic approval",
+      status: stage > 1 ? "complete" : stage === 1 ? "submitted" : "pending",
+      isCurrent: stage === 1,
     },
     {
-      number: 3,
       title: "Defense",
       detail: isGraded
         ? "Final grade published"
@@ -434,7 +429,8 @@ async function StudentOverview({ userId }: { userId: string }) {
           : defenseFile?.state === "VERIFIED"
             ? "Dossier verified"
             : "Not scheduled",
-      state: isGraded ? "done" : stage === 2 ? "active" : "pending",
+      status: isGraded ? "complete" : stage === 2 ? "submitted" : "pending",
+      isCurrent: stage === 2 && !isGraded,
     },
   ];
 
@@ -474,36 +470,18 @@ async function StudentOverview({ userId }: { userId: string }) {
             </Link>
           </div>
 
-          <ol className="stepper">
+          <ol className="records">
             {steps.map((step) => (
               <li
                 key={step.title}
-                className="stepper__step"
-                data-state={step.state}
-                aria-current={step.state === "active" ? "step" : undefined}
+                className="record"
+                aria-current={step.isCurrent ? "step" : undefined}
               >
-                <div className="split">
-                  <span className="person__name">
-                    {step.number}. {step.title}
-                  </span>
-                  <StatusBadge
-                    status={
-                      step.state === "done"
-                        ? "complete"
-                        : step.state === "active"
-                          ? "submitted"
-                          : "pending"
-                    }
-                    label={
-                      step.state === "done"
-                        ? "Done"
-                        : step.state === "active"
-                          ? "Current"
-                          : "Next"
-                    }
-                  />
+                <div className="record__main">
+                  <span className="person__name">{step.title}</span>
+                  <span className="person__sub">{step.detail}</span>
                 </div>
-                <span className="person__sub">{step.detail}</span>
+                <StatusBadge status={step.status} />
               </li>
             ))}
           </ol>

@@ -71,6 +71,8 @@
   --avatar-size: 2.25rem;
   --search-min-width: 14rem;
   --input-sm-min-width: 14rem;
+  --directory-count-width: 9rem;
+  --directory-action-width: 10rem;
   --workspace-main-min: 32rem;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;

@@ -190,7 +190,7 @@ export function StudentTable({
           aria-pressed={activeTab === "pending"}
           onClick={() => setActiveTab("pending")}
         >
-          <span>Pending Proposals</span>{" "}
+          <span>Pending Proposals</span>
           <StatusBadge
             status={awaitingCount > 0 ? "submitted" : "pending"}
             label={String(awaitingCount)}
@@ -202,7 +202,7 @@ export function StudentTable({
           aria-pressed={activeTab === "supervised"}
           onClick={() => setActiveTab("supervised")}
         >
-          <span>Supervised Students</span>{" "}
+          <span>Supervised Students</span>
           <StatusBadge
             status="approved"
             label={String(supervisedProposals.length)}
@@ -214,7 +214,7 @@ export function StudentTable({
           aria-pressed={activeTab === "milestones"}
           onClick={() => setActiveTab("milestones")}
         >
-          <span>All Milestones &amp; Reminders</span>{" "}
+          <span>All Milestones &amp; Reminders</span>
           <StatusBadge status="pending" label={String(milestones.length)} />
         </button>
       </div>

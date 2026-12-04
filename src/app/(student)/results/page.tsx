@@ -62,38 +62,40 @@ export default async function StudentResultsPage() {
       : null;
 
   const progressSteps: Array<{
-    number: number;
     title: string;
     detail: string;
-    state: "done" | "active" | "pending";
+    status: "complete" | "submitted" | "pending";
+    isCurrent: boolean;
   }> = [
     {
-      number: 1,
-      title: "Defense Scheduled",
+      title: "Defense schedule",
       detail: slot
-        ? `${formatDefenseDate(slot.date)}, ${slot.startTime} · Room ${slot.room}`
-        : "Waiting for secretary to assign your defense slot.",
-      state: slot ? "done" : "active",
+        ? `${formatDefenseDate(slot.date)}, ${slot.startTime}, Room ${slot.room}`
+        : "Not scheduled",
+      status: slot ? "complete" : "pending",
+      isCurrent: !slot,
     },
     {
-      number: 2,
-      title: "Committee Grading",
+      title: "Committee grading",
       detail: isFinalized
-        ? "Committee evaluation complete."
+        ? "Evaluation recorded"
         : session?.state === "OPEN"
-          ? `Grading session is open${slot?.committee?.name ? ` (${slot.committee.name})` : ""}.`
-          : slot
-            ? "Starts once the committee opens grading on defense day."
-            : "Begins after your defense slot is scheduled.",
-      state: isFinalized ? "done" : slot ? "active" : "pending",
+          ? `Grading session open${slot?.committee?.name ? ` (${slot.committee.name})` : ""}`
+          : "Starts after defense slot is scheduled",
+      status: isFinalized
+        ? "complete"
+        : session?.state === "OPEN"
+          ? "submitted"
+          : "pending",
+      isCurrent: Boolean(slot) && !isFinalized,
     },
     {
-      number: 3,
-      title: "Final Grade Published",
+      title: "Final grade",
       detail: isFinalized
-        ? "Official average and defense minutes are finalized."
-        : "Your final average and signed minutes will appear here once closed.",
-      state: isFinalized ? "done" : "pending",
+        ? "Official average and defense minutes available"
+        : "Published once the committee closes grading",
+      status: isFinalized ? "complete" : "pending",
+      isCurrent: false,
     },
   ];
 
@@ -156,36 +158,18 @@ export default async function StudentResultsPage() {
                 closes the grading session.
               </p>
 
-              <ol className="stepper" aria-label="Grading progress">
+              <ol className="records" aria-label="Grading progress">
                 {progressSteps.map((step) => (
                   <li
                     key={step.title}
-                    className="stepper__step"
-                    data-state={step.state}
-                    aria-current={step.state === "active" ? "step" : undefined}
+                    className="record"
+                    aria-current={step.isCurrent ? "step" : undefined}
                   >
-                    <div className="split">
-                      <span className="person__name">
-                        {step.number}. {step.title}
-                      </span>
-                      <StatusBadge
-                        status={
-                          step.state === "done"
-                            ? "complete"
-                            : step.state === "active"
-                              ? "submitted"
-                              : "pending"
-                        }
-                        label={
-                          step.state === "done"
-                            ? "Done"
-                            : step.state === "active"
-                              ? "In progress"
-                              : "Pending"
-                        }
-                      />
+                    <div className="record__main">
+                      <span className="person__name">{step.title}</span>
+                      <span className="person__sub">{step.detail}</span>
                     </div>
-                    <span className="person__sub">{step.detail}</span>
+                    <StatusBadge status={step.status} />
                   </li>
                 ))}
               </ol>

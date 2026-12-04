@@ -136,6 +136,12 @@
   flex: none;
 }
 
+.directory__action {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: end;
+}
+
 .directory__count {
   width: var(--directory-count-width);
   font-size: var(--text-description);

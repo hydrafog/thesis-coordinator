@@ -174,6 +174,10 @@
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   min-height: var(--control-height);
   padding-inline: var(--space-4);
   border: var(--border-width) solid var(--color-line-strong);
@@ -187,6 +191,20 @@
     background-color var(--motion-tab-duration) var(--motion-tab-ease),
     border-color var(--motion-tab-duration) var(--motion-tab-ease),
     color var(--motion-tab-duration) var(--motion-tab-ease);
+}
+
+.tab .badge {
+  min-height: var(--space-6);
+  min-width: var(--space-6);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab[aria-pressed="true"] .badge {
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .tab:hover:not([aria-pressed="true"]) {
