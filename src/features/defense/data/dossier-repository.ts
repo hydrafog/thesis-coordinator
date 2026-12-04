@@ -22,6 +22,11 @@ export class DossierRepository {
                 },
               },
             },
+            submissions: {
+              where: { state: "LOCKED" },
+              select: { id: true },
+              take: 1,
+            },
           },
         },
         items: true,
@@ -51,6 +56,11 @@ export class DossierRepository {
                 },
               },
             },
+            submissions: {
+              where: { state: "LOCKED" },
+              select: { id: true },
+              take: 1,
+            },
           },
         },
       },
@@ -77,6 +87,11 @@ export class DossierRepository {
                   select: { id: true, name: true, email: true },
                 },
               },
+            },
+            submissions: {
+              where: { state: "LOCKED" },
+              select: { id: true },
+              take: 1,
             },
           },
         },
@@ -170,6 +185,16 @@ export class DossierRepository {
         fileKey,
       },
     });
+  }
+
+  async syncDossierItem(
+    thesisId: string,
+    type: DossierItemType,
+    status: ItemStatus,
+    fileKey?: string | null,
+  ) {
+    const dossier = await this.createOrGet(thesisId);
+    return this.updateItemStatus(dossier.id, type, status, fileKey);
   }
 }
 

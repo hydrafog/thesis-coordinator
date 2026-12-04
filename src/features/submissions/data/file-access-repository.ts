@@ -115,5 +115,47 @@ export async function findFileAccessContext(
     };
   }
 
+  const minutes = await prisma.defenseMinutes.findFirst({
+    where: { pdfKey: fileKey },
+    select: {
+      pdfKey: true,
+      gradingSession: {
+        select: {
+          defenseSlot: {
+            select: {
+              committee: {
+                select: {
+                  members: { select: { userId: true } },
+                },
+              },
+              thesis: {
+                select: {
+                  student: { select: { userId: true } },
+                  coordinator: { select: { userId: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (minutes) {
+    const slot = minutes.gradingSession.defenseSlot;
+    const memberUserIds = [
+      slot.thesis?.student.userId,
+      slot.thesis?.coordinator?.userId,
+      ...(slot.committee?.members.map((m) => m.userId) ?? []),
+    ].filter((id): id is string => Boolean(id));
+    const fileName =
+      minutes.pdfKey.split("/").pop() || "official-defense-minutes.pdf";
+    return {
+      fileName,
+      mimeType: "application/pdf",
+      memberUserIds,
+      staffAllowed: true,
+    };
+  }
+
   return null;
 }

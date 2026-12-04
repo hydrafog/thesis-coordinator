@@ -1,5 +1,6 @@
 import React from "react";
 import { createHash } from "crypto";
+import { SimplePdfBuilder } from "./simple-pdf";
 import { DefenseMinutesDomain } from "@/features/grading/domain/minutes";
 
 export interface DefenseMinutesProps {
@@ -307,32 +308,39 @@ export async function generateDefenseMinutesDocument(
   checksum: string;
   pdfKey: string;
 }> {
-  const content = [
-    "ACADEMIC DEFENSE MINUTES",
-    `Candidate: ${data.studentName}`,
-    `Study Group: ${data.studyGroup}`,
-    `Thesis Title: ${data.thesisTitle}`,
-    `Coordinator: ${data.coordinatorName}`,
-    `Committee: ${data.committeeName}`,
-    `Date: ${data.defenseDate.toISOString()}`,
-    `Room: ${data.room}`,
-    "",
-    "SCORES:",
-    ...data.scores.map(
-      (s) =>
-        `- ${s.memberName} (${s.role}): ${s.score.toFixed(2)} [${s.criterion}]`,
-    ),
-    "",
-    `FINAL AVERAGE: ${data.finalAverage.toFixed(2)} / 10.00`,
-    `STATUS: FINALIZED`,
-  ].join("\n");
+  const builder = new SimplePdfBuilder()
+    .addHeader(
+      "OFFICIAL DEFENSE MINUTES",
+      "Faculty of Computer Science - Bachelor Thesis Examination Board",
+    )
+    .addField("Candidate", data.studentName)
+    .addField("Study Group", data.studyGroup)
+    .addField("Thesis Title", data.thesisTitle)
+    .addField("Supervisor", data.coordinatorName)
+    .addField("Committee", data.committeeName)
+    .addField("Defense Date", data.defenseDate.toISOString().slice(0, 10))
+    .addField("Room", data.room)
+    .addHeading("Evaluation Scores");
 
-  const buffer = Buffer.from(content, "utf-8");
+  for (const score of data.scores) {
+    builder.addLine(
+      `${score.memberName} (${score.role}) - ${score.criterion}: ${score.score.toFixed(2)} / 10.00`,
+    );
+  }
+
+  builder
+    .addHeading("Final Decision")
+    .addField("Final Computed Grade", `${data.finalAverage.toFixed(2)} / 10.00`)
+    .addField("Status", "FINALIZED")
+    .addField("Generated (UTC)", new Date().toISOString());
+
+  const buffer = builder.build();
   const checksum = createHash("sha256").update(buffer).digest("hex");
   const studentSlug = data.studentName
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-");
-  const pdfKey = `minutes/defense-minutes-${studentSlug}-${checksum.slice(0, 8)}.pdf`;
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const pdfKey = `minutes/defense-minutes-${studentSlug || "candidate"}-${checksum.slice(0, 8)}.pdf`;
 
   return {
     buffer,

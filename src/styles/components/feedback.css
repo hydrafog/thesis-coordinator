@@ -116,3 +116,114 @@
   background: var(--tone-warning-bg);
   color: var(--tone-warning-fg);
 }
+
+.feedback--success {
+  background: var(--tone-success-bg);
+  color: var(--tone-success-fg);
+}
+
+.feedback--info {
+  background: var(--tone-info-bg);
+  color: var(--tone-info-fg);
+}
+
+.toast-stack {
+  position: fixed;
+  inset-block-end: var(--space-6);
+  inset-inline-end: var(--space-6);
+  z-index: var(--z-toast);
+  display: grid;
+  gap: var(--space-2);
+  width: min(calc(100vw - var(--space-8)), 22rem);
+  pointer-events: none;
+}
+
+.toast__item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-inline-start-width: 3px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-description);
+  animation: motion-toast-enter var(--motion-toast-enter-duration)
+    var(--motion-toast-enter-ease);
+}
+
+.toast__item[data-tone="success"] {
+  border-inline-start-color: var(--tone-success);
+}
+
+.toast__item[data-tone="error"] {
+  border-inline-start-color: var(--tone-danger);
+}
+
+.toast__item[data-tone="info"] {
+  border-inline-start-color: var(--accent);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+.stepper__step {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  border: var(--border-width) solid var(--color-line);
+}
+
+.stepper__step[data-state="active"] {
+  border-color: var(--accent);
+  background: var(--color-accent-tint);
+}
+
+.stepper__step[data-state="done"] {
+  border-color: var(--tone-success);
+}
+
+.skeleton {
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton--line {
+  height: 1rem;
+  width: 60%;
+}
+
+.skeleton--title {
+  height: 1.5rem;
+  width: 40%;
+}
+
+.skeleton--block {
+  height: 7rem;
+  width: 100%;
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
