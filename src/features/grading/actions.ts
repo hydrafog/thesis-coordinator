@@ -1,7 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { gradingRepository } from "./data/grading-repository";
+import { ThesisStatus } from "@prisma/client";
+import { requireUser } from "@/core/auth/guards";
+import { prisma } from "@/core/db/prisma";
+import { publishEvent } from "@/core/events/bus";
+import { EVENT_CHANNELS, REALTIME_EVENTS } from "@/core/events/channels";
+import { errorContext, logger } from "@/core/logging/logger";
+import { generateDefenseMinutesDocument } from "@/core/pdf/minutes";
+import { putObject } from "@/core/storage/minio";
+import {
+  canActorCloseSession,
+  canActorSubmitGrade,
+  gradingRepository,
+} from "./data/grading-repository";
 import { minutesRepository } from "./data/minutes-repository";
 import { validateGradeValue } from "./domain/grade";
 import {
@@ -9,7 +21,6 @@ import {
   canCloseGradingSession,
   GradingState,
 } from "./domain/grading-session";
-import { generateDefenseMinutesDocument } from "@/core/pdf/minutes";
 
 export async function submitGradeAction(params: {
   gradingSessionId: string;
@@ -19,27 +30,42 @@ export async function submitGradeAction(params: {
   weight?: number;
   comments?: string;
 }) {
-  const validation = validateGradeValue(params.value);
-  if (!validation.valid) {
-    return { success: false, error: validation.error };
-  }
-
-  const session = await gradingRepository.findSessionById(
-    params.gradingSessionId,
-  );
-  if (!session) {
-    return { success: false, error: "Grading session not found." };
-  }
-
-  if (session.state === GradingState.CLOSED) {
-    return {
-      success: false,
-      error: "Grading session is closed. Grades are locked.",
-    };
-  }
-
   try {
-    const grade = await gradingRepository.upsertGrade(params);
+    const actor = await requireUser();
+
+    const validation = validateGradeValue(params.value);
+    if (!validation.valid) {
+      return { success: false, error: validation.error };
+    }
+
+    const session = await gradingRepository.findSessionById(
+      params.gradingSessionId,
+    );
+    if (!session) {
+      return { success: false, error: "Grading session not found." };
+    }
+
+    if (session.state === GradingState.CLOSED) {
+      return {
+        success: false,
+        error: "Grading session is closed. Grades are locked.",
+      };
+    }
+
+    const committeeMembers = session.defenseSlot?.committee?.members ?? [];
+    const authCheck = canActorSubmitGrade(
+      actor.id,
+      params.memberId,
+      committeeMembers,
+    );
+    if (!authCheck.allowed) {
+      return { success: false, error: authCheck.reason ?? "Forbidden." };
+    }
+
+    const grade = await gradingRepository.upsertGrade({
+      ...params,
+      memberId: actor.id,
+    });
     const updatedSession = await gradingRepository.findSessionById(
       params.gradingSessionId,
     );
@@ -50,8 +76,25 @@ export async function submitGradeAction(params: {
       })),
     );
 
-    revalidatePath("/(coordinator)/gradebook");
-    revalidatePath("/(student)/results");
+    const payload = {
+      gradingSessionId: session.id,
+      defenseSlotId: session.defenseSlotId,
+    };
+    await publishEvent({
+      channel: EVENT_CHANNELS.defense(session.defenseSlotId),
+      event: REALTIME_EVENTS.GRADEBOOK_UPDATED,
+      payload,
+    });
+    if (session.defenseSlot?.committeeId) {
+      await publishEvent({
+        channel: EVENT_CHANNELS.committee(session.defenseSlot.committeeId),
+        event: REALTIME_EVENTS.GRADEBOOK_UPDATED,
+        payload,
+      });
+    }
+
+    revalidatePath("/gradebook");
+    revalidatePath("/results");
     return { success: true, grade, liveMean };
   } catch (error) {
     return {
@@ -63,6 +106,8 @@ export async function submitGradeAction(params: {
 
 export async function closeGradingSessionAction(gradingSessionId: string) {
   try {
+    const actor = await requireUser();
+
     const session = await gradingRepository.findSessionById(gradingSessionId);
     if (!session) {
       return { success: false, error: "Grading session not found." };
@@ -73,6 +118,11 @@ export async function closeGradingSessionAction(gradingSessionId: string) {
     }
 
     const committeeMembers = session.defenseSlot?.committee?.members ?? [];
+    const authCheck = canActorCloseSession(actor, committeeMembers);
+    if (!authCheck.allowed) {
+      return { success: false, error: authCheck.reason ?? "Forbidden." };
+    }
+
     const expectedMemberIds = committeeMembers.map((m) => m.userId);
 
     const closeCheck = canCloseGradingSession(
@@ -123,16 +173,26 @@ export async function closeGradingSessionAction(gradingSessionId: string) {
     const doc = await generateDefenseMinutesDocument({
       gradingSessionId: session.id,
       studentName: studentUser?.name ?? studentUser?.email ?? "Candidate",
-      studyGroup: "Faculty of Computer Science",
+      studyGroup:
+        session.defenseSlot?.thesis?.student?.studyGroup ?? "Unassigned",
       thesisTitle: session.defenseSlot?.thesis?.title ?? "Bachelor Thesis",
       coordinatorName: coordinatorUser?.name ?? "Supervisor",
       committeeName:
         session.defenseSlot?.committee?.name ?? "Examination Committee",
       defenseDate: session.defenseSlot?.date ?? new Date(),
-      room: session.defenseSlot?.room ?? "B204",
+      room: session.defenseSlot?.room ?? "Unassigned",
       scores,
       finalAverage: average,
     });
+
+    try {
+      await putObject(doc.pdfKey, doc.buffer, "application/pdf");
+    } catch (uploadError) {
+      logger.warn("failed to store defense minutes pdf in object storage", {
+        pdfKey: doc.pdfKey,
+        ...errorContext(uploadError),
+      });
+    }
 
     const minutes = await minutesRepository.saveMinutes({
       gradingSessionId: session.id,
@@ -140,8 +200,33 @@ export async function closeGradingSessionAction(gradingSessionId: string) {
       checksum: doc.checksum,
     });
 
-    revalidatePath("/(coordinator)/gradebook");
-    revalidatePath("/(student)/results");
+    if (session.defenseSlot?.thesisId) {
+      await prisma.thesis.update({
+        where: { id: session.defenseSlot.thesisId },
+        data: { status: ThesisStatus.DEFENDED },
+      });
+    }
+
+    const payload = {
+      gradingSessionId: session.id,
+      defenseSlotId: session.defenseSlotId,
+      finalAverage: average,
+    };
+    await publishEvent({
+      channel: EVENT_CHANNELS.defense(session.defenseSlotId),
+      event: REALTIME_EVENTS.GRADEBOOK_CLOSED,
+      payload,
+    });
+    if (session.defenseSlot?.committeeId) {
+      await publishEvent({
+        channel: EVENT_CHANNELS.committee(session.defenseSlot.committeeId),
+        event: REALTIME_EVENTS.GRADEBOOK_CLOSED,
+        payload,
+      });
+    }
+
+    revalidatePath("/gradebook");
+    revalidatePath("/results");
     return {
       success: true,
       session: closed,

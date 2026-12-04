@@ -1,4 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { UserRole } from "@prisma/client";
+
+vi.mock("@/core/db/prisma", () => ({ prisma: {} }));
 import {
   validateGradeValue,
   GRADE_MIN,
@@ -9,6 +12,12 @@ import {
   canCloseGradingSession,
   GradingState,
 } from "../../../src/features/grading/domain/grading-session";
+import {
+  canActorCloseSession,
+  canActorSubmitGrade,
+  isCommitteeMember,
+  type CommitteeMemberRef,
+} from "../../../src/features/grading/data/grading-repository";
 import { generateDefenseMinutesDocument } from "../../../src/core/pdf/minutes";
 
 describe("Live Grading & Defense Minutes Domain", () => {
@@ -155,5 +164,60 @@ describe("Live Grading & Defense Minutes Domain", () => {
     expect(doc.buffer).toBeInstanceOf(Buffer);
     expect(doc.checksum).toHaveLength(64);
     expect(doc.pdfKey).toContain("clara-oswald");
+  });
+
+  it("enforces committee membership and self-only grade submission", () => {
+    const members: CommitteeMemberRef[] = [
+      { userId: "prof-president", role: "PRESIDENT" },
+      { userId: "prof-member", role: "MEMBER" },
+    ];
+
+    expect(isCommitteeMember(members, "prof-member")).toBe(true);
+    expect(isCommitteeMember(members, "outsider")).toBe(false);
+
+    expect(canActorSubmitGrade("outsider", "outsider", members).allowed).toBe(
+      false,
+    );
+    expect(
+      canActorSubmitGrade("prof-member", "prof-president", members).allowed,
+    ).toBe(false);
+    expect(
+      canActorSubmitGrade("prof-member", "prof-member", members).allowed,
+    ).toBe(true);
+  });
+
+  it("restricts closing a grading session to the committee president", () => {
+    const members: CommitteeMemberRef[] = [
+      { userId: "prof-president", role: "PRESIDENT" },
+      { userId: "prof-member", role: "MEMBER" },
+    ];
+
+    expect(
+      canActorCloseSession(
+        { id: "prof-president", roles: [UserRole.COORDINATOR] },
+        members,
+      ).allowed,
+    ).toBe(true);
+
+    expect(
+      canActorCloseSession(
+        { id: "prof-member", roles: [UserRole.COMMITTEE_PRESIDENT] },
+        members,
+      ).allowed,
+    ).toBe(true);
+
+    expect(
+      canActorCloseSession(
+        { id: "prof-member", roles: [UserRole.COORDINATOR] },
+        members,
+      ).allowed,
+    ).toBe(false);
+
+    expect(
+      canActorCloseSession(
+        { id: "outsider", roles: [UserRole.COMMITTEE_PRESIDENT] },
+        members,
+      ).allowed,
+    ).toBe(false);
   });
 });

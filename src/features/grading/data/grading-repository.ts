@@ -1,5 +1,60 @@
 import { prisma } from "@/core/db/prisma";
-import { GradingState } from "@prisma/client";
+import { GradingState, UserRole } from "@prisma/client";
+
+export interface CommitteeMemberRef {
+  userId: string;
+  role: "PRESIDENT" | "MEMBER";
+}
+
+export function isCommitteeMember(
+  members: ReadonlyArray<CommitteeMemberRef>,
+  userId: string,
+): boolean {
+  return members.some((member) => member.userId === userId);
+}
+
+export function canActorSubmitGrade(
+  actorId: string,
+  targetMemberId: string,
+  members: ReadonlyArray<CommitteeMemberRef>,
+): { allowed: boolean; reason?: string } {
+  if (!isCommitteeMember(members, actorId)) {
+    return {
+      allowed: false,
+      reason: "Only assigned committee members can submit grades.",
+    };
+  }
+  if (actorId !== targetMemberId) {
+    return {
+      allowed: false,
+      reason: "Committee members can only submit their own grade.",
+    };
+  }
+  return { allowed: true };
+}
+
+export function canActorCloseSession(
+  actor: { id: string; roles: ReadonlyArray<UserRole> },
+  members: ReadonlyArray<CommitteeMemberRef>,
+): { allowed: boolean; reason?: string } {
+  const membership = members.find((member) => member.userId === actor.id);
+  if (!membership) {
+    return {
+      allowed: false,
+      reason: "Only a member of this committee can close the grading session.",
+    };
+  }
+  if (
+    membership.role === "PRESIDENT" ||
+    actor.roles.includes(UserRole.COMMITTEE_PRESIDENT)
+  ) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    reason: "Only the committee president can close the grading session.",
+  };
+}
 
 export class GradingRepository {
   async findSessionBySlotId(defenseSlotId: string) {
@@ -170,6 +225,20 @@ export class GradingRepository {
         value: params.value,
         weight,
         comments: params.comments,
+      },
+    });
+  }
+
+  async findSessionSummariesBySlotIds(slotIds: string[]) {
+    if (slotIds.length === 0) {
+      return [];
+    }
+    return prisma.gradingSession.findMany({
+      where: { defenseSlotId: { in: slotIds } },
+      select: {
+        defenseSlotId: true,
+        state: true,
+        _count: { select: { grades: true } },
       },
     });
   }

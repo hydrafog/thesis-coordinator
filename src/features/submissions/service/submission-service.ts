@@ -1,10 +1,17 @@
-import { UserRole } from "@prisma/client";
+import {
+  DossierItemType,
+  ItemStatus,
+  ThesisStatus,
+  UserRole,
+} from "@prisma/client";
 import { z } from "zod";
 import type { SessionUser } from "@/core/auth/session";
 import { getMaxUploadBytes } from "@/core/config/app-config";
+import { prisma } from "@/core/db/prisma";
 import { extractPdfText } from "@/core/documents/pdf-text";
 import { DomainError } from "@/core/errors/domain-error";
 import { errorContext, logger } from "@/core/logging/logger";
+import { dossierRepository } from "@/features/defense/data/dossier-repository";
 import { idSchema, parseInput } from "@/lib/validation/schemas";
 import { discardFile, storeFile } from "../data/storage-client";
 import {
@@ -172,7 +179,8 @@ export async function lockSubmission(
     );
   }
   const detail = await submissionRepository.findById(submissionId);
-  const latest = detail?.fileVersions[0]?.version ?? null;
+  const latestVersion = detail?.fileVersions[0] ?? null;
+  const latest = latestVersion?.version ?? null;
   if (!detail || latest === null) {
     throw new DomainError("validation_failed", "There is no version to lock.");
   }
@@ -183,6 +191,16 @@ export async function lockSubmission(
     );
   }
   await submissionRepository.transition(submissionId, "LOCK", actor.id, null);
+  await dossierRepository.syncDossierItem(
+    access.id,
+    DossierItemType.FINAL_THESIS,
+    ItemStatus.COMPLETE,
+    latestVersion?.fileKey ?? null,
+  );
+  await prisma.thesis.update({
+    where: { id: access.id },
+    data: { status: ThesisStatus.SUBMITTED },
+  });
 }
 
 const reasonSchema = z

@@ -6,11 +6,14 @@ import { getMaxUploadBytes } from "@/core/config/app-config";
 import { EmptyState } from "@/core/ui/empty-state";
 import { Icon } from "@/core/ui/icon";
 import { Panel } from "@/core/ui/panel";
-import { StatusBadge } from "@/core/ui/status-badge";
+import { StatusBadge, type StatusKey } from "@/core/ui/status-badge";
 import { ChapterAnnotator } from "@/features/review/presentation/chapter-annotator";
 import { SimilarityReport } from "@/features/review/presentation/similarity-report";
 import { SupervisorReportForm } from "@/features/review/presentation/supervisor-report-form";
-import { loadReviewWorkspace } from "@/features/review/service/review-service";
+import {
+  loadReviewWorkspace,
+  type ReviewActionBadge,
+} from "@/features/review/service/review-service";
 import { LockControl } from "@/features/submissions/presentation/lock-control";
 import { VersionList } from "@/features/submissions/presentation/version-list";
 import { formatDateTime } from "@/lib/utils/date";
@@ -20,6 +23,13 @@ export const dynamic = "force-dynamic";
 interface PageProps {
   searchParams?: Promise<{ thesisId?: string }>;
 }
+
+const ACTION_BADGE_STATUS: Record<ReviewActionBadge, StatusKey> = {
+  "Report Done": "complete",
+  "Ready to Lock": "approved",
+  "Similarity Pending": "needs-work",
+  "Needs Review": "submitted",
+};
 
 export default async function ReviewPage({ searchParams }: PageProps) {
   const user = await getSessionUser();
@@ -41,6 +51,58 @@ export default async function ReviewPage({ searchParams }: PageProps) {
     ? selected.submissions.filter((s) => s.reviewState === "changes-requested")
         .length
     : 0;
+
+  const primarySubmission = selected
+    ? (selected.submissions.find((s) => s.state === "LOCKED") ??
+      selected.submissions[0] ??
+      null)
+    : null;
+
+  const isLatestApproved =
+    primarySubmission !== null && primarySubmission.reviewState === "approved";
+  const isSimilarityAccepted =
+    primarySubmission !== null &&
+    primarySubmission.latestVersion !== null &&
+    primarySubmission.similarity !== null &&
+    primarySubmission.similarity.state === "COMPLETED" &&
+    primarySubmission.similarity.inputVersion ===
+      primarySubmission.latestVersion &&
+    primarySubmission.similarity.resolution === "ACCEPTED";
+  const isFinalLocked = selected
+    ? selected.submissions.some((s) => s.state === "LOCKED")
+    : false;
+
+  const readinessSteps = [
+    {
+      key: "approve",
+      title: "1. Approve latest version",
+      description:
+        "Review the student's draft and submit an approving decision.",
+      done: isLatestApproved,
+      href: "#review-decision",
+      cta: "Review draft",
+    },
+    {
+      key: "similarity",
+      title: "2. Accept similarity check",
+      description:
+        "Run the plagiarism similarity check on the PDF draft and accept the result.",
+      done: isSimilarityAccepted,
+      href: "#similarity-section",
+      cta: "Check similarity",
+    },
+    {
+      key: "lock",
+      title: "3. Lock final submission",
+      description:
+        "Lock the approved draft as the final thesis version for defense.",
+      done: isFinalLocked,
+      href: "#lock-section",
+      cta: "Lock submission",
+    },
+  ];
+
+  const remainingSteps = readinessSteps.filter((step) => !step.done).length;
 
   return (
     <div className="workspace">
@@ -77,38 +139,47 @@ export default async function ReviewPage({ searchParams }: PageProps) {
 
               <VersionList
                 submissions={selected.submissions}
-                renderActions={(submission) => (
-                  <div className="stack">
-                    {submission.state !== "LOCKED" &&
-                      submission.latestVersion !== null && (
-                        <details className="disclosure">
-                          <summary className="disclosure__summary">
-                            Review version {submission.latestVersion}
-                          </summary>
-                          <div className="disclosure__body">
+                renderActions={(submission) => {
+                  const isPrimary = primarySubmission?.id === submission.id;
+                  return (
+                    <div className="stack">
+                      {submission.state !== "LOCKED" &&
+                        submission.latestVersion !== null && (
+                          <div id={isPrimary ? "review-decision" : undefined}>
                             <ChapterAnnotator
                               submissionId={submission.id}
                               version={submission.latestVersion}
                             />
                           </div>
-                        </details>
+                        )}
+                      {submission.latestVersion !== null && (
+                        <div id={isPrimary ? "similarity-section" : undefined}>
+                          <SimilarityReport
+                            submissionId={submission.id}
+                            latestVersion={submission.latestVersion}
+                            isPdf={
+                              submission.versions[0]?.mimeType ===
+                              "application/pdf"
+                            }
+                            report={submission.similarity}
+                          />
+                        </div>
                       )}
-                    {submission.latestVersion !== null && (
-                      <SimilarityReport
-                        submissionId={submission.id}
-                        latestVersion={submission.latestVersion}
-                        isPdf={
-                          submission.versions[0]?.mimeType === "application/pdf"
-                        }
-                        report={submission.similarity}
-                      />
-                    )}
-                    {submission.state !== "LOCKED" &&
-                      submission.reviewState === "approved" && (
-                        <LockControl submissionId={submission.id} />
+                      {submission.state !== "LOCKED" && (
+                        <div id={isPrimary ? "lock-section" : undefined}>
+                          {submission.reviewState === "approved" ? (
+                            <LockControl submissionId={submission.id} />
+                          ) : (
+                            <p className="muted">
+                              Approve the latest version before locking it as
+                              the final submission.
+                            </p>
+                          )}
+                        </div>
                       )}
-                  </div>
-                )}
+                    </div>
+                  );
+                }}
               />
             </section>
 
@@ -128,7 +199,7 @@ export default async function ReviewPage({ searchParams }: PageProps) {
                       ? "Submitted"
                       : selected.blockers.length === 0
                         ? "Ready to upload"
-                        : `${selected.blockers.length} prerequisite${selected.blockers.length === 1 ? "" : "s"} remaining`
+                        : `${remainingSteps} step${remainingSteps === 1 ? "" : "s"} remaining`
                   }
                 />
               </div>
@@ -154,20 +225,35 @@ export default async function ReviewPage({ searchParams }: PageProps) {
                 </div>
               )}
 
-              {selected.blockers.length > 0 ? (
-                <div className="records">
-                  {selected.blockers.map((blocker) => (
-                    <div key={blocker} className="record">
-                      <div className="record__main">
-                        <span className="person__name">{blocker}</span>
-                      </div>
-                      <div className="record__end">
-                        <StatusBadge status="pending" label="Required" />
-                      </div>
+              <ol className="records" aria-label="Supervisor report readiness">
+                {readinessSteps.map((step) => (
+                  <li key={step.key} className="record">
+                    <div className="record__main">
+                      <span className="person__name">{step.title}</span>
+                      <span className="person__sub">{step.description}</span>
                     </div>
-                  ))}
-                </div>
-              ) : (
+                    <div className="record__end">
+                      {step.done ? (
+                        <StatusBadge status="complete" label="Done" />
+                      ) : (
+                        <>
+                          <StatusBadge status="pending" label="Required" />
+                          {primarySubmission && (
+                            <a
+                              className="btn btn--sm btn--outline"
+                              href={step.href}
+                            >
+                              {step.cta}
+                            </a>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              {selected.blockers.length === 0 && (
                 <SupervisorReportForm
                   thesisId={selected.thesisId}
                   maxBytes={getMaxUploadBytes()}
@@ -230,9 +316,10 @@ export default async function ReviewPage({ searchParams }: PageProps) {
                       <span className="person__sub">{thesis.title}</span>
                     </Link>
                     <div className="record__end">
-                      {isCurrent && (
-                        <StatusBadge status="submitted" label="Viewing" />
-                      )}
+                      <StatusBadge
+                        status={ACTION_BADGE_STATUS[thesis.actionBadge]}
+                        label={thesis.actionBadge}
+                      />
                       <Link
                         className="btn btn--ghost btn--icon btn--sm"
                         href="/coordinator/messages"
