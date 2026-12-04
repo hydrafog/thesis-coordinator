@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/core/ui/button";
+import { useToast } from "@/core/ui/toast";
 import { createReviewAction } from "../actions";
 import { MAX_ANNOTATIONS, REVIEW_DECISIONS } from "../domain/review";
 
@@ -30,6 +31,7 @@ export function ChapterAnnotator({
   version,
 }: ChapterAnnotatorProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [decision, setDecision] =
     useState<(typeof REVIEW_DECISIONS)[number]>("CHANGES_REQUESTED");
   const [comments, setComments] = useState("");
@@ -72,10 +74,15 @@ export function ChapterAnnotator({
     setBusy(false);
     if (!result.success) {
       setError(result.error);
+      showToast({ tone: "error", message: result.error });
       return;
     }
     setComments("");
     setAnnotations([]);
+    showToast({
+      tone: "success",
+      message: `Review saved for version ${version}.`,
+    });
     router.refresh();
   }
 
@@ -198,7 +205,7 @@ export function ChapterAnnotator({
           disabled={annotations.length >= MAX_ANNOTATIONS}
           onClick={addAnnotation}
         >
-          Add annotation
+          + Add Chapter Annotation
         </Button>
         <Button type="submit" variant="primary" disabled={busy}>
           {busy ? "Saving..." : "Save review"}

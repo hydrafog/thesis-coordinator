@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/core/ui/button";
+import { useToast } from "@/core/ui/toast";
 
 export interface SupervisorReportFormProps {
   thesisId: string;
@@ -14,6 +15,7 @@ export function SupervisorReportForm({
   maxBytes,
 }: SupervisorReportFormProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,6 +49,10 @@ export function SupervisorReportForm({
         return;
       }
       form.reset();
+      showToast({
+        tone: "success",
+        message: "Supervisor report submitted.",
+      });
       router.refresh();
     } finally {
       setBusy(false);

@@ -20,13 +20,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/core/ui/table";
+import { useToast } from "@/core/ui/toast";
 import type { ProposalView } from "@/features/proposals/domain/proposal";
 import { proposalStateToBadge } from "@/features/proposals/domain/proposal-state";
 import { DecisionPanel } from "@/features/proposals/presentation/decision-panel";
 import { formatDateTime } from "@/lib/utils/date";
 import { dispatchRemindersAction } from "../actions";
 import type { SupervisedThesisOption } from "../domain/assignment";
-import type { MilestoneView } from "../domain/milestone";
+import {
+  classifyMilestoneUrgency,
+  type MilestoneView,
+} from "../domain/milestone";
 import { DeadlineForm } from "./deadline-form";
 import { MilestoneList } from "./milestone-list";
 
@@ -36,17 +40,21 @@ export interface StudentTableProps {
   supervisedTheses: SupervisedThesisOption[];
   quota: number;
   acceptedCount: number;
+  latestDraftStates?: Record<string, string>;
 }
 
-const FILTERS = [
-  { key: "ALL", label: "All" },
-  { key: "SUBMITTED", label: "Submitted" },
-  { key: "APPROVED", label: "Supervised" },
-  { key: "CHANGES_REQUESTED", label: "Changes requested" },
-  { key: "REJECTED", label: "Rejected" },
-] as const;
+type SectionTab = "pending" | "supervised" | "milestones";
+type MilestoneFilter = "ALL" | "overdue" | "due-soon" | "upcoming";
 
-type FilterKey = (typeof FILTERS)[number]["key"];
+const MILESTONE_FILTERS: ReadonlyArray<{
+  key: MilestoneFilter;
+  label: string;
+}> = [
+  { key: "ALL", label: "All" },
+  { key: "overdue", label: "Overdue" },
+  { key: "due-soon", label: "Due Soon" },
+  { key: "upcoming", label: "Upcoming" },
+];
 
 const ACTIVITY_LABELS: Record<string, string> = {
   SUBMITTED: "submitted a topic",
@@ -69,147 +77,202 @@ export function StudentTable({
   supervisedTheses,
   quota,
   acceptedCount,
+  latestDraftStates,
 }: StudentTableProps) {
   const router = useRouter();
-  const [filter, setFilter] = useState<FilterKey>("ALL");
+  const { showToast } = useToast();
+
+  const pendingProposals = useMemo(
+    () =>
+      proposals.filter(
+        (p) => p.state === "SUBMITTED" || p.state === "CHANGES_REQUESTED",
+      ),
+    [proposals],
+  );
+
+  const supervisedProposals = useMemo(
+    () => proposals.filter((p) => p.state === "APPROVED"),
+    [proposals],
+  );
+
+  const [activeTab, setActiveTab] = useState<SectionTab>(
+    pendingProposals.length > 0 ? "pending" : "supervised",
+  );
   const [query, setQuery] = useState("");
+  const [milestoneFilter, setMilestoneFilter] =
+    useState<MilestoneFilter>("ALL");
   const [selectedProposal, setSelectedProposal] = useState<ProposalView | null>(
     null,
   );
   const [addOpen, setAddOpen] = useState(false);
-  const [reminderStatus, setReminderStatus] = useState<string | null>(null);
+  const [defaultThesisId, setDefaultThesisId] = useState<string | undefined>(
+    undefined,
+  );
   const [isPending, startTransition] = useTransition();
 
-  const awaitingCount = proposals.filter(
-    (p) => p.state === "SUBMITTED" || p.state === "CHANGES_REQUESTED",
-  ).length;
+  const awaitingCount = pendingProposals.length;
   const openPlaces = Math.max(0, quota - acceptedCount);
 
-  const visible = useMemo(() => {
+  const filteredPending = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return proposals.filter((proposal) => {
-      if (filter !== "ALL" && proposal.state !== filter) {
-        return false;
-      }
-      if (!q) {
-        return true;
-      }
-      return (
+    if (!q) return pendingProposals;
+    return pendingProposals.filter(
+      (proposal) =>
         proposal.studentName.toLowerCase().includes(q) ||
         proposal.title.toLowerCase().includes(q) ||
-        proposal.studyGroup.toLowerCase().includes(q)
+        proposal.studyGroup.toLowerCase().includes(q),
+    );
+  }, [pendingProposals, query]);
+
+  const filteredSupervised = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return supervisedProposals;
+    return supervisedProposals.filter(
+      (proposal) =>
+        proposal.studentName.toLowerCase().includes(q) ||
+        proposal.title.toLowerCase().includes(q) ||
+        proposal.studyGroup.toLowerCase().includes(q),
+    );
+  }, [supervisedProposals, query]);
+
+  const nextMilestoneByThesis = useMemo(() => {
+    const map = new Map<string, MilestoneView>();
+    const pending = milestones
+      .filter((m) => m.state === "PENDING")
+      .sort(
+        (a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime(),
       );
-    });
-  }, [proposals, filter, query]);
+    for (const item of pending) {
+      if (!map.has(item.thesisId)) {
+        map.set(item.thesisId, item);
+      }
+    }
+    return map;
+  }, [milestones]);
+
+  const filteredMilestones = useMemo(() => {
+    if (milestoneFilter === "ALL") return milestones;
+    return milestones.filter(
+      (m) => classifyMilestoneUrgency(m.dueAt, m.state) === milestoneFilter,
+    );
+  }, [milestones, milestoneFilter]);
 
   const upcomingMilestones = useMemo(
     () => milestones.filter((m) => m.state === "PENDING").slice(0, 5),
     [milestones],
   );
 
+  function openDeadlineDialog(thesisId?: string) {
+    setDefaultThesisId(thesisId);
+    setAddOpen(true);
+  }
+
   function handleDispatchReminders() {
-    setReminderStatus(null);
     startTransition(async () => {
       const result = await dispatchRemindersAction();
       if (!result.success) {
-        setReminderStatus(result.error);
+        showToast({ tone: "error", message: result.error });
         return;
       }
-      setReminderStatus(
-        `Scanned ${result.scanned} due milestone(s): sent ${result.sent}, skipped ${result.skipped}.`,
-      );
+      showToast({
+        tone: "success",
+        message: `Scanned ${result.scanned} due milestone(s): sent ${result.sent}, skipped ${result.skipped}.`,
+      });
     });
   }
 
   return (
     <div className="stack">
-      <div className="tabs" role="group" aria-label="Filter students">
-        {FILTERS.map((entry) => (
-          <button
-            key={entry.key}
-            className="tab"
-            type="button"
-            aria-pressed={filter === entry.key}
-            onClick={() => setFilter(entry.key)}
-          >
-            {entry.label}
-          </button>
-        ))}
+      <div className="tabs" role="group" aria-label="Supervision sections">
+        <button
+          className="tab"
+          type="button"
+          aria-pressed={activeTab === "pending"}
+          onClick={() => setActiveTab("pending")}
+        >
+          <span>Pending Proposals</span>{" "}
+          <StatusBadge
+            status={awaitingCount > 0 ? "submitted" : "pending"}
+            label={String(awaitingCount)}
+          />
+        </button>
+        <button
+          className="tab"
+          type="button"
+          aria-pressed={activeTab === "supervised"}
+          onClick={() => setActiveTab("supervised")}
+        >
+          <span>Supervised Students</span>{" "}
+          <StatusBadge
+            status="approved"
+            label={String(supervisedProposals.length)}
+          />
+        </button>
+        <button
+          className="tab"
+          type="button"
+          aria-pressed={activeTab === "milestones"}
+          onClick={() => setActiveTab("milestones")}
+        >
+          <span>All Milestones &amp; Reminders</span>{" "}
+          <StatusBadge status="pending" label={String(milestones.length)} />
+        </button>
       </div>
 
       <div className="workspace">
         <div className="workspace__main">
-          <section className="card">
-            <div className="metrics">
-              <Metric label="Awaiting decision" value={awaitingCount} />
-              <Metric
-                label="Supervised"
-                value={acceptedCount}
-                unit={`of ${quota}`}
-                meter={<PlacesMeter used={acceptedCount} max={quota} />}
-              />
-              <Metric label="Open places" value={openPlaces} />
-            </div>
-
-            <div className="split">
-              <div className="section__head">
-                <h2 className="section__label">Students</h2>
-                <span className="section__count">
-                  {visible.length}{" "}
-                  {visible.length === 1 ? "student" : "students"}
-                </span>
-              </div>
-
-              <div className="search" role="search">
-                <label className="sr-only" htmlFor="students-search">
-                  Search students or topics
-                </label>
-                <input
-                  id="students-search"
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search by student, group, or topic..."
-                  autoComplete="off"
+          {activeTab === "pending" && (
+            <section className="card">
+              <div className="metrics">
+                <Metric label="Awaiting decision" value={awaitingCount} />
+                <Metric
+                  label="Supervised"
+                  value={acceptedCount}
+                  unit={`of ${quota}`}
+                  meter={<PlacesMeter used={acceptedCount} max={quota} />}
                 />
+                <Metric label="Open places" value={openPlaces} />
               </div>
-            </div>
 
-            {visible.length === 0 ? (
-              <EmptyState
-                title="No students match this filter"
-                text="Select another filter tab or clear the search query."
-              />
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead scope="col">Student</TableHead>
-                    <TableHead scope="col">Topic</TableHead>
-                    <TableHead scope="col">Status</TableHead>
-                    <TableHead scope="col" numeric>
-                      Milestones
-                    </TableHead>
-                    <TableHead scope="col">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visible.map((proposal) => {
-                    const progress =
-                      proposal.state === "APPROVED" &&
-                      proposal.milestoneTotal > 0
-                        ? `${proposal.milestoneCompleted} of ${proposal.milestoneTotal}`
-                        : "—";
+              <div className="split">
+                <div className="section__head">
+                  <h2 className="section__label">Pending proposals</h2>
+                  <span className="section__count">
+                    {filteredPending.length}{" "}
+                    {filteredPending.length === 1 ? "proposal" : "proposals"}
+                  </span>
+                </div>
 
-                    return (
-                      <TableRow key={proposal.id}>
-                        <TableCell>
-                          <div>
-                            <strong>{proposal.studentName}</strong>
-                            <div className="muted">{proposal.studyGroup}</div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="table__topic">
+                <div className="search" role="search">
+                  <label className="sr-only" htmlFor="pending-search">
+                    Search pending proposals
+                  </label>
+                  <input
+                    id="pending-search"
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search by student, group, or topic..."
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+
+              {filteredPending.length === 0 ? (
+                <EmptyState
+                  title="No pending proposals"
+                  text={
+                    query.trim()
+                      ? "Clear the search query to see all pending proposals."
+                      : "New student topic proposals awaiting your decision will appear here."
+                  }
+                />
+              ) : (
+                <div className="records">
+                  {filteredPending.map((proposal) => (
+                    <article key={proposal.id} className="review">
+                      <div className="review__head">
+                        <div className="person__copy">
                           <button
                             type="button"
                             className="table__topic-btn"
@@ -218,98 +281,254 @@ export function StudentTable({
                           >
                             {proposal.title}
                           </button>
-                        </TableCell>
-                        <TableCell>
+                          <span className="person__sub">
+                            {proposal.studentName} · Group {proposal.studyGroup}{" "}
+                            · Revision #{proposal.revision} · Updated{" "}
+                            {formatDateTime(proposal.updatedAt)}
+                          </span>
+                        </div>
+                        <div className="record__end">
                           <StatusBadge
                             status={proposalStateToBadge(proposal.state)}
                           />
-                        </TableCell>
-                        <TableCell numeric>{progress}</TableCell>
-                        <TableCell>
-                          <div className="table__actions">
-                            <Button
-                              size="sm"
-                              variant="outline"
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSelectedProposal(proposal)}
+                          >
+                            Details
+                          </Button>
+                        </div>
+                      </div>
+
+                      {proposal.lastDecision?.reason && (
+                        <p className="feedback feedback--info">
+                          Previous note (rev #{proposal.lastDecision.revision}):{" "}
+                          {proposal.lastDecision.reason}
+                        </p>
+                      )}
+
+                      <div className="cluster">
+                        <DecisionPanel
+                          proposal={proposal}
+                          compact={false}
+                          onDecided={() => {
+                            showToast({
+                              tone: "success",
+                              message: "Proposal decision saved.",
+                            });
+                            router.refresh();
+                          }}
+                        />
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeTab === "supervised" && (
+            <section className="card">
+              <div className="split">
+                <div className="section__head">
+                  <h2 className="section__label">Supervised students</h2>
+                  <span className="section__count">
+                    {filteredSupervised.length}{" "}
+                    {filteredSupervised.length === 1 ? "student" : "students"}
+                  </span>
+                </div>
+
+                <div className="search" role="search">
+                  <label className="sr-only" htmlFor="supervised-search">
+                    Search supervised students
+                  </label>
+                  <input
+                    id="supervised-search"
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search by student, group, or topic..."
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+
+              {filteredSupervised.length === 0 ? (
+                <EmptyState
+                  title="No supervised students"
+                  text={
+                    query.trim()
+                      ? "Clear the search query to see all supervised students."
+                      : "Approve a pending proposal to start supervising a student."
+                  }
+                />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">Student</TableHead>
+                      <TableHead scope="col">Thesis Title</TableHead>
+                      <TableHead scope="col">Status</TableHead>
+                      {latestDraftStates && (
+                        <TableHead scope="col">Latest Draft</TableHead>
+                      )}
+                      <TableHead scope="col">Next Milestone</TableHead>
+                      <TableHead scope="col">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredSupervised.map((proposal) => {
+                      const nextMilestone = nextMilestoneByThesis.get(
+                        proposal.thesisId,
+                      );
+                      const draftState =
+                        latestDraftStates?.[proposal.thesisId] ?? null;
+
+                      return (
+                        <TableRow key={proposal.id}>
+                          <TableCell>
+                            <div>
+                              <strong>{proposal.studentName}</strong>
+                              <div className="muted">{proposal.studyGroup}</div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="table__topic">
+                            <button
+                              type="button"
+                              className="table__topic-btn"
+                              title="Inspect thesis proposal details"
                               onClick={() => setSelectedProposal(proposal)}
                             >
-                              Details
-                            </Button>
-                            {proposal.state === "SUBMITTED" ||
-                            proposal.state === "CHANGES_REQUESTED" ? (
-                              <DecisionPanel
-                                proposal={proposal}
-                                onDecided={() => router.refresh()}
-                              />
-                            ) : proposal.state === "APPROVED" ? (
-                              <>
-                                <Link
-                                  className="btn btn--primary btn--sm"
-                                  href={`/review?thesisId=${proposal.thesisId}`}
-                                >
-                                  Read drafts
-                                </Link>
-                                <Link
-                                  className="btn btn--ghost btn--sm"
-                                  href="/coordinator/messages"
-                                >
-                                  Chat
-                                </Link>
-                              </>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </section>
+                              {proposal.title}
+                            </button>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              status={proposalStateToBadge(proposal.state)}
+                              label="Supervised"
+                            />
+                          </TableCell>
+                          {latestDraftStates && (
+                            <TableCell>
+                              {draftState ? (
+                                <StatusBadge status={draftState} />
+                              ) : (
+                                <span className="muted">No drafts</span>
+                              )}
+                            </TableCell>
+                          )}
+                          <TableCell>
+                            {nextMilestone ? (
+                              <div className="cluster">
+                                <DateChip date={nextMilestone.dueAt} />
+                                <span className="muted">
+                                  {nextMilestone.title}
+                                </span>
+                              </div>
+                            ) : proposal.milestoneTotal > 0 ? (
+                              <span className="muted">
+                                {proposal.milestoneCompleted}/
+                                {proposal.milestoneTotal} done
+                              </span>
+                            ) : (
+                              <span className="muted">None scheduled</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="table__actions">
+                              <Link
+                                className="btn btn--primary btn--sm"
+                                href={`/review?thesisId=${proposal.thesisId}`}
+                              >
+                                Review
+                              </Link>
+                              <Link
+                                className="btn btn--outline btn--sm"
+                                href="/coordinator/messages"
+                              >
+                                Message
+                              </Link>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  openDeadlineDialog(proposal.thesisId)
+                                }
+                              >
+                                + Deadline
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </section>
+          )}
 
-          <section className="card">
-            <div className="section__head">
-              <div>
-                <h2 className="section__label">Milestones</h2>
-                <span className="section__count">
-                  {milestones.length} scheduled
-                </span>
-              </div>
-              <div className="cluster">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={isPending}
-                  icon={<Icon name="notification-line" small />}
-                  onClick={handleDispatchReminders}
-                >
-                  {isPending ? "Sending..." : "Send due reminders"}
-                </Button>
-                {supervisedTheses.length > 0 && (
+          {activeTab === "milestones" && (
+            <section className="card">
+              <div className="section__head">
+                <div>
+                  <h2 className="section__label">
+                    All milestones &amp; reminders
+                  </h2>
+                  <span className="section__count">
+                    {filteredMilestones.length} of {milestones.length} scheduled
+                  </span>
+                </div>
+                <div className="cluster">
                   <Button
                     size="sm"
-                    variant="primary"
-                    icon={<Icon name="add-line" small />}
-                    onClick={() => setAddOpen(true)}
+                    variant="outline"
+                    disabled={isPending}
+                    icon={<Icon name="notification-line" small />}
+                    onClick={handleDispatchReminders}
                   >
-                    Add milestone
+                    {isPending ? "Sending..." : "Send Due Reminders"}
                   </Button>
-                )}
+                  {supervisedTheses.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      icon={<Icon name="add-line" small />}
+                      onClick={() => openDeadlineDialog(undefined)}
+                    >
+                      + Add Milestone
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {reminderStatus && (
-              <p role="status" className="muted">
-                {reminderStatus}
-              </p>
-            )}
+              <div
+                className="tabs"
+                role="group"
+                aria-label="Filter milestones by urgency"
+              >
+                {MILESTONE_FILTERS.map((entry) => (
+                  <button
+                    key={entry.key}
+                    className="tab"
+                    type="button"
+                    aria-pressed={milestoneFilter === entry.key}
+                    onClick={() => setMilestoneFilter(entry.key)}
+                  >
+                    {entry.label}
+                  </button>
+                ))}
+              </div>
 
-            <MilestoneList
-              milestones={milestones}
-              canToggle
-              canDelete
-              showStudent
-            />
-          </section>
+              <MilestoneList
+                milestones={filteredMilestones}
+                canToggle
+                canDelete
+                showStudent
+              />
+            </section>
+          )}
         </div>
 
         <aside className="workspace__rail">
@@ -439,6 +658,10 @@ export function StudentTable({
                   compact={false}
                   onDecided={() => {
                     setSelectedProposal(null);
+                    showToast({
+                      tone: "success",
+                      message: "Proposal decision saved.",
+                    });
                     router.refresh();
                   }}
                 />
@@ -461,10 +684,16 @@ export function StudentTable({
         title="Schedule supervision milestone"
       >
         <DeadlineForm
+          key={defaultThesisId ?? "all"}
           theses={supervisedTheses}
+          defaultThesisId={defaultThesisId}
           onCancel={() => setAddOpen(false)}
           onSuccess={() => {
             setAddOpen(false);
+            showToast({
+              tone: "success",
+              message: "Milestone scheduled.",
+            });
             router.refresh();
           }}
         />

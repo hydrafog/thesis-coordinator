@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/core/ui/button";
 import { StatusBadge } from "@/core/ui/status-badge";
+import { useToast } from "@/core/ui/toast";
 import type { SimilarityView } from "@/features/submissions/service/submission-view";
 import { resolveSimilarityAction, runSimilarityAction } from "../actions";
 
@@ -21,6 +22,7 @@ export function SimilarityReport({
   report,
 }: SimilarityReportProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [resolution, setResolution] = useState<"ACCEPTED" | "REJECTED">(
     "ACCEPTED",
   );
@@ -28,17 +30,29 @@ export function SimilarityReport({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  if (!isPdf) {
+    return (
+      <p className="feedback feedback--info">
+        Similarity checks apply to PDF drafts only.
+      </p>
+    );
+  }
+
   async function perform(
     work: () => Promise<{ success: boolean; error?: string }>,
+    successMessage: string,
   ) {
     setBusy(true);
     setError(null);
     const result = await work();
     setBusy(false);
     if (!result.success) {
-      setError(result.error ?? "The request failed.");
+      const msg = result.error ?? "The request failed.";
+      setError(msg);
+      showToast({ tone: "error", message: msg });
       return;
     }
+    showToast({ tone: "success", message: successMessage });
     router.refresh();
   }
 
@@ -138,11 +152,15 @@ export function SimilarityReport({
               variant="primary"
               disabled={busy}
               onClick={() =>
-                perform(() =>
-                  resolveSimilarityAction(submissionId, {
-                    resolution,
-                    notes: notes.trim() === "" ? null : notes,
-                  }),
+                perform(
+                  () =>
+                    resolveSimilarityAction(submissionId, {
+                      resolution,
+                      notes: notes.trim() === "" ? null : notes,
+                    }),
+                  resolution === "ACCEPTED"
+                    ? "Similarity result accepted."
+                    : "Similarity decision saved.",
                 )
               }
             >
@@ -160,16 +178,16 @@ export function SimilarityReport({
       <div>
         <Button
           size="sm"
-          disabled={busy || !isPdf}
-          onClick={() => perform(() => runSimilarityAction(submissionId))}
+          disabled={busy}
+          onClick={() =>
+            perform(
+              () => runSimilarityAction(submissionId),
+              "Similarity check completed.",
+            )
+          }
         >
           {report ? "Run again" : "Run similarity check"}
         </Button>
-        {!isPdf && (
-          <p className="chat__composer-note">
-            Only PDF versions can be checked.
-          </p>
-        )}
       </div>
     </div>
   );

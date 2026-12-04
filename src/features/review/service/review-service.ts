@@ -1,8 +1,11 @@
+import { DossierItemType, ItemStatus } from "@prisma/client";
 import type { SessionUser } from "@/core/auth/session";
+import { prisma } from "@/core/db/prisma";
 import { DomainError, isDomainError } from "@/core/errors/domain-error";
 import { errorContext, logger } from "@/core/logging/logger";
 import { createDownloadUrl } from "@/core/storage/signed-url";
 import { getMaxUploadBytes } from "@/core/config/app-config";
+import { dossierRepository } from "@/features/defense/data/dossier-repository";
 import { parseInput } from "@/lib/validation/schemas";
 import {
   discardFile,
@@ -13,7 +16,10 @@ import {
   type ThesisAccess,
 } from "@/features/submissions/data/submission-repository";
 import { validateUpload } from "@/features/submissions/domain/attachment";
-import { SubmissionState } from "@/features/submissions/domain/submission";
+import {
+  deriveReviewState,
+  SubmissionState,
+} from "@/features/submissions/domain/submission";
 import { listSubmissionViews } from "@/features/submissions/service/submission-service";
 import type { SubmissionView } from "@/features/submissions/service/submission-view";
 import { reviewRepository } from "../data/review-repository";
@@ -129,7 +135,7 @@ export async function resolveSimilarity(
   rawInput: unknown,
 ): Promise<void> {
   const input = parseInput(resolutionSchema, rawInput);
-  await requireSupervisor(actor, submissionId);
+  const access = await requireSupervisor(actor, submissionId);
   if (input.resolution === "REJECTED" && !input.notes) {
     throw new DomainError(
       "validation_failed",
@@ -146,6 +152,13 @@ export async function resolveSimilarity(
     throw new DomainError(
       "invalid_transition",
       "Run a completed similarity check before resolving it.",
+    );
+  }
+  if (input.resolution === "ACCEPTED") {
+    await dossierRepository.syncDossierItem(
+      access.id,
+      DossierItemType.SIMILARITY_REPORT,
+      ItemStatus.COMPLETE,
     );
   }
 }
@@ -205,6 +218,12 @@ export async function submitSupervisorReport(
       summary,
       file: stored,
     });
+    await dossierRepository.syncDossierItem(
+      thesisId,
+      DossierItemType.COORDINATOR_REPORT,
+      ItemStatus.COMPLETE,
+      stored.fileKey,
+    );
     if (previousKey) {
       await discardFile(previousKey);
     }
@@ -214,8 +233,16 @@ export async function submitSupervisorReport(
   }
 }
 
+export type ReviewActionBadge =
+  "Needs Review" | "Similarity Pending" | "Ready to Lock" | "Report Done";
+
 export interface ReviewWorkspace {
-  theses: Array<{ id: string; title: string; studentName: string }>;
+  theses: Array<{
+    id: string;
+    title: string;
+    studentName: string;
+    actionBadge: ReviewActionBadge;
+  }>;
   selected: {
     thesisId: string;
     submissions: SubmissionView[];
@@ -228,15 +255,96 @@ export interface ReviewWorkspace {
   } | null;
 }
 
+function deriveThesisActionBadge(thesis: {
+  supervisorReport: { id: string } | null;
+  submissions: Array<{
+    state: SubmissionState;
+    fileVersions: Array<{ version: number; mimeType: string }>;
+    reviews: Array<{
+      version: number;
+      decision: "APPROVED" | "CHANGES_REQUESTED" | "REJECTED";
+      createdAt: Date;
+    }>;
+    similarityReport: {
+      state: string;
+      inputVersion: number;
+      resolution: string | null;
+    } | null;
+  }>;
+}): ReviewActionBadge {
+  if (thesis.supervisorReport) {
+    return "Report Done";
+  }
+
+  const locked = thesis.submissions.find(
+    (s) => s.state === SubmissionState.LOCKED,
+  );
+  const candidate = locked ?? thesis.submissions[0] ?? null;
+  if (!candidate || candidate.fileVersions.length === 0) {
+    return "Needs Review";
+  }
+
+  const latest = candidate.fileVersions[0];
+  const reviewState = deriveReviewState(latest.version, candidate.reviews);
+  const similarityAccepted =
+    candidate.similarityReport !== null &&
+    candidate.similarityReport.state === "COMPLETED" &&
+    candidate.similarityReport.inputVersion === latest.version &&
+    candidate.similarityReport.resolution === "ACCEPTED";
+
+  if (reviewState !== "approved") {
+    return "Needs Review";
+  }
+  if (latest.mimeType === "application/pdf" && !similarityAccepted) {
+    return "Similarity Pending";
+  }
+  if (candidate.state !== SubmissionState.LOCKED) {
+    return "Ready to Lock";
+  }
+  return "Needs Review";
+}
+
 export async function loadReviewWorkspace(
   actor: SessionUser,
   requestedThesisId: string | null,
 ): Promise<ReviewWorkspace> {
-  const supervised = await submissionRepository.listSupervisedTheses(actor.id);
+  const supervised = await prisma.thesis.findMany({
+    where: { coordinator: { userId: actor.id } },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      title: true,
+      student: { select: { user: { select: { name: true, email: true } } } },
+      supervisorReport: { select: { id: true } },
+      submissions: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          state: true,
+          fileVersions: {
+            orderBy: { version: "desc" },
+            take: 1,
+            select: { version: true, mimeType: true },
+          },
+          reviews: {
+            orderBy: { createdAt: "desc" },
+            select: { version: true, decision: true, createdAt: true },
+          },
+          similarityReport: {
+            select: {
+              state: true,
+              inputVersion: true,
+              resolution: true,
+            },
+          },
+        },
+      },
+    },
+  });
   const theses = supervised.map((thesis) => ({
     id: thesis.id,
     title: thesis.title,
     studentName: thesis.student.user.name ?? thesis.student.user.email,
+    actionBadge: deriveThesisActionBadge(thesis),
   }));
   const current =
     theses.find((thesis) => thesis.id === requestedThesisId) ??
