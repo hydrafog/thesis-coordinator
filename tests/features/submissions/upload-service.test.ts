@@ -14,6 +14,16 @@ vi.mock("@/features/submissions/data/submission-repository", () => ({
   },
 }));
 vi.mock("@/core/documents/pdf-text", () => ({ extractPdfText: vi.fn() }));
+vi.mock("@/core/db/prisma", () => ({
+  prisma: {
+    thesis: { update: vi.fn() },
+  },
+}));
+vi.mock("@/features/defense/data/dossier-repository", () => ({
+  dossierRepository: {
+    syncDossierItem: vi.fn(),
+  },
+}));
 
 import { storeFile } from "@/features/submissions/data/storage-client";
 import { submissionRepository } from "@/features/submissions/data/submission-repository";
