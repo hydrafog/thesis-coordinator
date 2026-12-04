@@ -138,7 +138,7 @@ export default async function SupervisionPage() {
         <section className="card">
           <div className="section__head">
             <div className="cluster">
-              <h2 className="section__label">Versions and feedback</h2>
+              <h2 className="section__label">Versions & feedback</h2>
               <span className="section__count">
                 {workspace.submissions.length}{" "}
                 {workspace.submissions.length === 1 ? "draft" : "drafts"}
@@ -168,7 +168,7 @@ export default async function SupervisionPage() {
       </main>
 
       <aside className="workspace__rail">
-        <Panel id="thesis-supervisor" title="Supervisor">
+        <Panel id="thesis-supervisor" title="Coordinator">
           <div className="record">
             <div className="record__main">
               <Person

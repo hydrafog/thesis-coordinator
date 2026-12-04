@@ -188,14 +188,14 @@ async function CoordinatorOverview({ userId }: { userId: string }) {
         <section className="card">
           <div className="metrics">
             <Metric
-              label="Supervised"
+              label="Supervised students"
               value={used}
               unit={`of ${quota}`}
               meter={<PlacesMeter used={used} max={quota} />}
             />
-            <Metric label="Awaiting decision" value={pending.length} />
+            <Metric label="Pending decisions" value={pending.length} />
             <Metric
-              label="Drafts to review"
+              label="Drafts awaiting review"
               value={draftsAwaitingReview.length}
             />
           </div>
@@ -250,7 +250,7 @@ async function CoordinatorOverview({ userId }: { userId: string }) {
 
           <section className="section">
             <div className="section__head">
-              <h2 className="section__label">Needs a decision</h2>
+              <h2 className="section__label">Pending proposals</h2>
               <Link className="btn btn--ghost btn--sm" href="/students">
                 Open students
               </Link>
@@ -343,7 +343,7 @@ async function CoordinatorOverview({ userId }: { userId: string }) {
               ))}
             </div>
           )}
-          <p className="muted-block">Your scheduled slots: {slots.length}</p>
+          <p className="muted-block">Scheduled slots: {slots.length}</p>
         </Panel>
       </aside>
     </div>
@@ -463,7 +463,7 @@ async function StudentOverview({ userId }: { userId: string }) {
         <section className="card" aria-labelledby="student-path-heading">
           <div className="section__head">
             <h2 className="section__label" id="student-path-heading">
-              Your path
+              Thesis progress
             </h2>
             <Link className="btn btn--primary" href={nextAction.href}>
               {nextAction.label}
@@ -515,7 +515,7 @@ async function StudentOverview({ userId }: { userId: string }) {
       </main>
 
       <aside className="workspace__rail">
-        <Panel id="supervisor" title="Supervisor">
+        <Panel id="supervisor" title="Coordinator">
           {topic ? (
             <div className="record">
               <div className="record__main">
@@ -649,8 +649,8 @@ async function StaffOverview() {
 
           {submittedDossiers.length === 0 ? (
             <EmptyState
-              title="No dossiers awaiting verification"
-              text="Submitted student defense dossiers appear here for secretary verification."
+              title="None pending"
+              text="Submitted dossiers appear here for verification."
             />
           ) : (
             <div className="records">
@@ -752,7 +752,7 @@ async function StaffOverview() {
       </main>
 
       <aside className="workspace__rail">
-        <Panel id="staff-actions" title="Quick links">
+        <Panel id="staff-actions" title="Common actions">
           <div className="records">
             <Link className="btn btn--outline btn--sm" href="/dossiers">
               Verify dossiers ({submittedDossierCount})
@@ -905,11 +905,9 @@ async function CommitteeOverview({ userId }: { userId: string }) {
       </main>
 
       <aside className="workspace__rail">
-        <Panel id="committee-memberships" title="Your committees">
+        <Panel id="committee-memberships" title="Committees">
           {memberships.length === 0 ? (
-            <p className="muted-block">
-              You are not assigned to a defense committee yet.
-            </p>
+            <p className="muted-block">No committee assignments yet.</p>
           ) : (
             <div className="records">
               {memberships.map((membership) => (

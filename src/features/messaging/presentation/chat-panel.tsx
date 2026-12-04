@@ -273,7 +273,7 @@ export function ChatPanel({
             id={`message-${conversationId}`}
             rows={1}
             maxLength={MAX_MESSAGE_LENGTH}
-            placeholder={`Message ${counterpartName}`}
+            placeholder="Write a message"
             value={text}
             onChange={handleTextChange}
             onKeyDown={(event) => {

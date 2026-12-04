@@ -20,7 +20,7 @@ function studentView(state) {
     ? `<p class="grades__result">${esc(averageGrade(record.values))}</p><p class="muted">Final grade out of 10</p>`
     : `<p class="muted-block">No published grade yet.</p>`;
   const evaluation = `<div class="kv"><div class="kv__row"><span class="kv__key">Status</span><span>${record.closed ? badge("approved") : badge("pending")}</span></div><div class="kv__row"><span class="kv__key">Calculation</span><span class="kv__value">Three-member average</span></div></div>`;
-  return `<div class="workspace"><section class="card workspace__main">${sectionHeading("Defense result")}${result}</section><aside class="workspace__rail">${panel({ id: "my-grade-status", title: "Evaluation", collapsed: false, body: evaluation })}</aside></div>`;
+  return `<div class="workspace"><section class="card workspace__main">${sectionHeading("Defense outcome")}${result}</section><aside class="workspace__rail">${panel({ id: "my-grade-status", title: "Evaluation", collapsed: false, body: evaluation })}</aside></div>`;
 }
 
 export function renderGradebook({ state, collapsed, ui }) {

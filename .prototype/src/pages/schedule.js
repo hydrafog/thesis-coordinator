@@ -82,5 +82,5 @@ export function renderSchedule({ state, collapsed, ui }) {
     state.role === ROLES.coordinator
       ? `${coordinatorRail}${panel({ id: "schedule-format", title: "Session format", collapsed: collapsed.includes("schedule-format"), body: `<div class="kv"><div class="kv__row"><span class="kv__key">Presentation</span><span class="kv__value">20 min</span></div><div class="kv__row"><span class="kv__key">Published slots</span><span class="kv__value num">${state.slots.length}</span></div></div>` })}`
       : studentRail;
-  return `<div class="workspace"><section class="card workspace__main">${sectionHeading(state.role === ROLES.coordinator ? "Defense schedule" : "My defense", `<span class="section__count">${slots.length} ${slots.length === 1 ? "session" : "sessions"}</span>`)}<div class="agenda">${agenda}</div></section><aside class="workspace__rail">${rail}</aside></div>`;
+  return `<div class="workspace"><section class="card workspace__main">${sectionHeading(state.role === ROLES.coordinator ? "Defense schedule" : "Defense summary", `<span class="section__count">${slots.length} ${slots.length === 1 ? "session" : "sessions"}</span>`)}<div class="agenda">${agenda}</div></section><aside class="workspace__rail">${rail}</aside></div>`;
 }

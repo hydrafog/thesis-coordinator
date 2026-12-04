@@ -33,9 +33,9 @@ Server; `force-dynamic`. `getSessionUser`→`/sign-in`; redirect `defaultHomePat
 ## `/overview` — `(coordinator)/overview/page.tsx` · all authenticated roles
 Server; `force-dynamic`. `getSessionUser`. Branches on `COORDINATOR`.
 
-**Coordinator branch (`CoordinatorOverview`)**: `findIdentityProfile`, `listCoordinatorProposals`, `listMilestonesForCoordinator`, `prisma.defenseSlot.findMany(take 4, orderBy date,startTime)`. Renders `workspace` > `main.card`: `Metric`×3 (Supervised + `PlacesMeter`, Awaiting decision, Open milestones); "Needs a decision" list (`Person`, `StatusBadge`, `Icon`, `Link`→/students; `EmptyState`); "Next milestones" (`DateChip`, `EmptyState`); rail `Panel#defenses`. quota default 6, used 0.
+**Coordinator branch (`CoordinatorOverview`)**: `findIdentityProfile`, `listCoordinatorProposals`, `listMilestonesForCoordinator`, `prisma.defenseSlot.findMany(take 4, orderBy date,startTime)`. Renders `workspace` > `main.card`: `Metric`×3 (Supervised students + `PlacesMeter`, Pending decisions, Drafts awaiting review); "Pending proposals" list (`Person`, `StatusBadge`, `Icon`, `Link`→/students; `EmptyState`); "Next milestones" (`DateChip`, `EmptyState`); rail `Panel#defenses`. quota default 6, used 0.
 
-**Student branch (`StudentOverview`)**: `listStudentProposals`, pick active topic (APPROVED|SUBMITTED|CHANGES_REQUESTED ?? first), `listMilestonesForThesis`, `findAssignmentForThesis`, `prisma.defenseSlot.findUnique`. Renders topic card (`StatusBadge`, Assignment PDF link, `Link`s, 3-step "Your path" with `StatusBadge`, `Person`), rail `Panel#supervisor`, `Panel#deadlines`. No feature components.
+**Student branch (`StudentOverview`)**: `listStudentProposals`, pick active topic (APPROVED|SUBMITTED|CHANGES_REQUESTED ?? first), `listMilestonesForThesis`, `findAssignmentForThesis`, `prisma.defenseSlot.findUnique`. Renders topic card (`StatusBadge`, Assignment PDF link, `Link`s, 3-step "Thesis progress" with `StatusBadge`, `Person`), rail `Panel#supervisor`, `Panel#deadlines`. No feature components.
 
 ---
 
@@ -50,7 +50,7 @@ Server; `force-dynamic`. `getSessionUser`. `Promise.all(listCoordinatorDirectory
 Server; `force-dynamic`. `getSessionUser`. `loadStudentWorkspace(user)`, `getMaxUploadBytes()`, then `Promise.all(listMilestonesForThesis, findAssignmentForThesis, prisma.thesis.findUnique(...coordinator, proposals take 1))`. **No-thesis:** `main.card > EmptyState` + `/proposals` link. Otherwise `workspace`:
 - `main.card` Topic (`StatusBadge`, title, kv Description/Objectives/Technologies; **Milestones** `MilestoneList` `canToggle`, count) 
 - `main.card` Upload new draft (`UploadForm` `thesisId`,`milestones`,`maxBytes`,`submissionId=null`)
-- `main.card` Versions and feedback (`VersionList` `submissions`, `renderActions` → per non-locked `UploadForm` `submissionId` in `<details>`; `version-list` server)
+- `main.card` Versions & feedback (`VersionList` `submissions`, `renderActions` → per non-locked `UploadForm` `submissionId` in `<details>`; `version-list` server)
 - rail `Panel#thesis-supervisor` (`Person`, `/messages` link) + `Panel#thesis-files` (Final thesis, Milestones counts, Signed Assignment PDF link, `/defense` link)
 
 `POST /api/submissions` used by `UploadForm`. `Core UI`: `EmptyState`,`Panel`,`Person`,`StatusBadge`,`Icon`,`Link`.
@@ -60,7 +60,7 @@ Server (not `force-dynamic`). `getSessionUser`. `searchParams.c`. **Components:*
 
 ### `/defense` — `(student)/defense/page.tsx`
 Server; `force-dynamic`. `getSessionUser`. `prisma.studentProfile.findUnique(...theses orderBy createdAt desc, proposals take1, milestones, submissions LOCKED take1, defenseSlot.committee, defenseFile.items)`. `workspace`:
-- `main.card` My defense (`ScheduleBoard` `isAdmin=false`, 1 slot or empty)
+- `main.card` Defense summary (`ScheduleBoard` `isAdmin=false`, 1 slot or empty)
 - `main.card` Defense dossier (`StatusBadge`, `DossierChecklist` `isAdmin=false`)
 - rail `Panel#schedule-readiness` "Defense readiness" kv (Topic `StatusBadge`, Milestones, Final thesis file, Dossier)
 
@@ -68,7 +68,7 @@ Server; `force-dynamic`. `getSessionUser`. `prisma.studentProfile.findUnique(...
 
 ### `/results` — `(student)/results/page.tsx`
 Server; `force-dynamic`. `getSessionUser`. `prisma.studentProfile.findUnique(...defenseSlot.committee, gradingSession.grades, gradingSession.minutes)`. `workspace`:
-- `main.card` Defense result (`StatusBadge` Finalized/Pending; final average `finalAverage.toFixed(2)` + "Final grade out of 10", else `EmptyState`)
+- `main.card` Defense outcome (`StatusBadge` Finalized/Pending; final average `finalAverage.toFixed(2)` + "Final grade out of 10", else `EmptyState`)
 - rail `Panel#my-grade-status` "Evaluation" kv (Status, Thesis, Committee, Defense date, Calculation "Committee average")
 
 No feature components. Final shown only when `state==="CLOSED"`.
@@ -85,7 +85,7 @@ Server; `force-dynamic`. Requires `COORDINATOR|ADMINISTRATOR`. `Promise.all(find
 ### `/review` — `(coordinator)/review/page.tsx`
 Server; `force-dynamic`. Requires `COORDINATOR`. `searchParams.thesisId`. `loadReviewWorkspace(user, thesisId)`. `getMaxUploadBytes`. `workspace`:
 - `main.card` selected thesis (`VersionList` `submissions`, `renderActions` → `ChapterAnnotator` (`submissionId`,`version`, in `<details>`, not when locked/no version); `SimilarityReport` (`submissionId`,`latestVersion`,`isPdf`,`report`); `LockControl` `submissionId` when `state!="LOCKED" && reviewState=="approved"`; `EmptyState` no selected)
-- `main.card` Supervisor report (`StatusBadge`, record, download link, `SupervisorReportForm` `thesisId`,`maxBytes` when no blockers; blocker list)
+- `main.card` Coordinator report (`StatusBadge`, record, download link, `SupervisorReportForm` `thesisId`,`maxBytes` when no blockers; blocker list)
 - rail `Panel#review-summary`, `Panel#review-students`
 
 Actions: `createReviewAction`,`runSimilarityAction`,`resolveSimilarityAction`,`lockSubmissionAction`, `POST /api/supervisor-reports`. `Core UI`: `EmptyState`,`Icon`,`Panel`,`StatusBadge`,`Link`. `formatDateTime`. Similarity shown for any version incl. ZIP flag `isPdf`, but check requires PDF.

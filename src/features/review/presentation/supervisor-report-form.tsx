@@ -51,7 +51,7 @@ export function SupervisorReportForm({
       form.reset();
       showToast({
         tone: "success",
-        message: "Supervisor report submitted.",
+        message: "Coordinator report submitted.",
       });
       router.refresh();
     } finally {
@@ -64,7 +64,7 @@ export function SupervisorReportForm({
       <input type="hidden" name="thesisId" value={thesisId} />
       <div className="field">
         <label className="field__label" htmlFor={`report-file-${thesisId}`}>
-          Supervisor report (PDF)
+          Coordinator report (PDF)
         </label>
         <input
           className="input"

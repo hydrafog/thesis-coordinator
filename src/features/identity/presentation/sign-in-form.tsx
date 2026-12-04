@@ -69,20 +69,17 @@ export function SignInForm({
         <div className="auth-card__head">
           <div className="auth-card__title-row">
             <h1 className="card__title" id="sign-in-heading">
-              Thesis Coordinator
+              Sign in
             </h1>
             <StatusBadge status="submitted" label={allowedDomains.join(", ")} />
           </div>
-          <p className="card__lead">
-            Sign in with your university account to manage bachelor thesis
-            proposals, supervision, and defenses.
-          </p>
+          <p className="card__lead">Use an institutional account or email.</p>
         </div>
 
         <div className="section">
           <div className="section__head">
-            <h2 className="section__label">Institutional sign-in</h2>
-            <span className="section__count">University SSO</span>
+            <h2 className="section__label">Institutional account</h2>
+            <span className="section__count">Single sign-on</span>
           </div>
 
           {googleEnabled ? (
@@ -92,12 +89,12 @@ export function SignInForm({
               disabled={pending}
               onClick={handleGoogleSignIn}
             >
-              Continue with University Google Account
+              Google Workspace
             </Button>
           ) : (
             <p className="feedback feedback--info">
-              University Google OAuth is not configured in this environment. Use
-              the development credentials below to evaluate the platform.
+              Institutional sign-in is not configured here. Use a demo account
+              below.
             </p>
           )}
           <p className="muted">
@@ -118,7 +115,7 @@ export function SignInForm({
           >
             <div className="section__head">
               <h2 className="section__label" id="demo-sign-in-heading">
-                Development demo credentials
+                Demo accounts
               </h2>
               <StatusBadge status="draft" label="Local evaluation" />
             </div>
@@ -142,7 +139,7 @@ export function SignInForm({
                         setError(null);
                       }}
                     >
-                      {roleLabel}
+                      Sign in as {roleLabel.toLowerCase()}
                     </Button>
                   );
                 })}
@@ -151,7 +148,7 @@ export function SignInForm({
 
             <div className="field">
               <label className="field__label" htmlFor="signin-email">
-                University email
+                Email
               </label>
               <input
                 id="signin-email"
@@ -195,7 +192,7 @@ export function SignInForm({
               className="btn--block"
               disabled={pending}
             >
-              {pending ? "Signing in..." : "Sign in with demo credentials"}
+              {pending ? "Signing in..." : "Sign in"}
             </Button>
           </form>
         </section>

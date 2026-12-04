@@ -90,7 +90,7 @@ export default async function AdminSchedulePage() {
               ))}
             </div>
           ) : (
-            <p className="muted-block">No committees assigned.</p>
+            <p className="muted-block">Not assigned.</p>
           )}
         </Panel>
 

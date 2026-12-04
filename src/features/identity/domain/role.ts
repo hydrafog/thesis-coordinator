@@ -75,7 +75,7 @@ export function navigationForRoles(roles: UserRole[]): NavGroup[] {
         { href: "/proposals", label: "Coordinators", icon: "users-line" },
         {
           href: "/supervision",
-          label: "My thesis",
+          label: "Thesis",
           icon: "document-2-line",
         },
         { href: "/messages", label: "Messages", icon: "chat-1-line" },
@@ -103,7 +103,7 @@ export function navigationForRoles(roles: UserRole[]): NavGroup[] {
         },
         {
           href: "/coordinator/schedule",
-          label: "Schedule",
+          label: "Defense schedule",
           icon: "calendar-line",
         },
       ],
@@ -130,8 +130,16 @@ export function navigationForRoles(roles: UserRole[]): NavGroup[] {
           label: "Defense schedule",
           icon: "calendar-line",
         },
-        { href: "/dossiers", label: "Dossiers", icon: "document-2-line" },
-        { href: "/reports", label: "Reports", icon: "clipboard-line" },
+        {
+          href: "/dossiers",
+          label: "Defense dossiers",
+          icon: "document-2-line",
+        },
+        {
+          href: "/reports",
+          label: "Reports & audit log",
+          icon: "clipboard-line",
+        },
       ],
     });
   }

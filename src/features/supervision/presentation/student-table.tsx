@@ -190,7 +190,7 @@ export function StudentTable({
           aria-pressed={activeTab === "pending"}
           onClick={() => setActiveTab("pending")}
         >
-          <span>Pending Proposals</span>
+          <span>Pending proposals</span>
           <StatusBadge
             status={awaitingCount > 0 ? "submitted" : "pending"}
             label={String(awaitingCount)}
@@ -202,7 +202,7 @@ export function StudentTable({
           aria-pressed={activeTab === "supervised"}
           onClick={() => setActiveTab("supervised")}
         >
-          <span>Supervised Students</span>
+          <span>Active students</span>
           <StatusBadge
             status="approved"
             label={String(supervisedProposals.length)}
@@ -332,7 +332,7 @@ export function StudentTable({
             <section className="card">
               <div className="split">
                 <div className="section__head">
-                  <h2 className="section__label">Supervised students</h2>
+                  <h2 className="section__label">Active students</h2>
                   <span className="section__count">
                     {filteredSupervised.length}{" "}
                     {filteredSupervised.length === 1 ? "student" : "students"}
@@ -341,7 +341,7 @@ export function StudentTable({
 
                 <div className="search" role="search">
                   <label className="sr-only" htmlFor="supervised-search">
-                    Search supervised students
+                    Search active students
                   </label>
                   <input
                     id="supervised-search"
@@ -532,7 +532,7 @@ export function StudentTable({
         </div>
 
         <aside className="workspace__rail">
-          <Panel id="student-activity" title="Activity">
+          <Panel id="student-activity" title="Recent activity">
             {proposals.length === 0 ? (
               <p className="muted-block">No student activity yet.</p>
             ) : (

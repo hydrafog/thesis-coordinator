@@ -104,7 +104,7 @@ export default async function StudentResultsPage() {
       <main className="workspace__main" id="main">
         <section className="card">
           <div className="section__head">
-            <h2 className="section__label">Defense result</h2>
+            <h2 className="section__label">Defense outcome</h2>
             <StatusBadge
               status={isFinalized ? "approved" : "pending"}
               label={isFinalized ? "Finalized" : "Pending"}
@@ -136,7 +136,7 @@ export default async function StudentResultsPage() {
                   <div className="kv__row">
                     <span className="kv__key">Committee</span>
                     <span className="kv__value">
-                      {slot?.committee?.name ?? "Not recorded"}
+                      {slot?.committee?.name ?? "n/a"}
                     </span>
                   </div>
                 </div>
@@ -207,7 +207,7 @@ export default async function StudentResultsPage() {
             <div className="kv__row">
               <span className="kv__key">Committee</span>
               <span className="kv__value">
-                {slot?.committee?.name ?? "Not assigned"}
+                {slot?.committee?.name ?? "n/a"}
               </span>
             </div>
             <div className="kv__row">

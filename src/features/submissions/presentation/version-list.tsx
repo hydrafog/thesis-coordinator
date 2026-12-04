@@ -77,7 +77,7 @@ export function VersionList({ submissions, renderActions }: VersionListProps) {
   if (submissions.length === 0) {
     return (
       <EmptyState
-        title="No drafts yet"
+        title="No drafts submitted."
         text="Uploaded drafts and their versions appear here."
       />
     );

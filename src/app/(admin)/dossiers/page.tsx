@@ -64,7 +64,7 @@ export default async function AdminDossiersPage() {
       </main>
 
       <aside className="workspace__rail">
-        <Panel id="dossier-summary" title="Dossier summary">
+        <Panel id="dossier-summary" title="Submitted dossiers">
           <div className="kv">
             <div className="kv__row">
               <span className="kv__key">Total</span>

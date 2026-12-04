@@ -25,6 +25,7 @@
     "export:docs": "python3 scripts/export/export-docs.py",
     "export:docs:pdf": "python3 scripts/export/export-docs-pdf.py",
     "export:code": "python3 scripts/export/export-code.py",
+    "export:screens": "node scripts/export/export-screens-grid.mjs",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.mjs",

@@ -185,7 +185,7 @@ export default async function ReviewPage({ searchParams }: PageProps) {
 
             <section className="card">
               <div className="section__head">
-                <h2 className="section__label">Supervisor report</h2>
+                <h2 className="section__label">Coordinator report</h2>
                 <StatusBadge
                   status={
                     selected.report
@@ -225,7 +225,7 @@ export default async function ReviewPage({ searchParams }: PageProps) {
                 </div>
               )}
 
-              <ol className="records" aria-label="Supervisor report readiness">
+              <ol className="records" aria-label="Coordinator report readiness">
                 {readinessSteps.map((step) => (
                   <li key={step.key} className="record">
                     <div className="record__main">
@@ -283,7 +283,7 @@ export default async function ReviewPage({ searchParams }: PageProps) {
                 <span className="kv__value num">{needsRevisionCount}</span>
               </div>
               <div className="kv__row">
-                <span className="kv__key">Supervisor report</span>
+                <span className="kv__key">Coordinator report</span>
                 <span className="kv__value">
                   <StatusBadge
                     status={selected.report ? "complete" : "pending"}

@@ -279,11 +279,11 @@ export function DossierChecklist({
   if (dossiers.length === 0) {
     return (
       <EmptyState
-        title={isAdmin ? "No dossiers submitted" : "No defense dossier yet"}
+        title={isAdmin ? "No dossiers submitted." : "No files uploaded."}
         text={
           isAdmin
-            ? "Dossiers will appear here when students submit their thesis documents for defense review."
-            : "Your defense dossier checklist will appear here once your thesis documents are submitted for verification."
+            ? "Student dossiers appear here after upload."
+            : "Upload the final thesis and supporting files."
         }
       />
     );

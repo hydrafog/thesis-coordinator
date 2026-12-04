@@ -155,7 +155,7 @@ export default async function GradebookPage({ searchParams }: PageProps) {
               text={
                 isStaff && !showAll
                   ? "You are not assigned to any committee slots. Switch to All committees to inspect other sessions."
-                  : "Defense slots and committees must be scheduled before opening the gradebook."
+                  : "Date, committee, and grades appear after scheduling."
               }
               action={
                 isStaff && !showAll ? (
@@ -172,7 +172,7 @@ export default async function GradebookPage({ searchParams }: PageProps) {
             <>
               {memberRows.length === 0 ? (
                 <EmptyState
-                  title="No committee assigned"
+                  title="No committee assigned."
                   text="Assign an examination committee to this defense slot before recording grades."
                 />
               ) : (

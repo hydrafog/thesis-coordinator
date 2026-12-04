@@ -81,16 +81,14 @@ export default async function AdminReportsPage() {
         <Metric label="In progress" value={inProgressCount} />
         <Metric label="Submitted" value={submittedCount} />
         <Metric label="Verified dossiers" value={verifiedDossiersCount} />
-        <Metric label="Scheduled slots" value={scheduledSlotsCount} />
+        <Metric label="Scheduled defenses" value={scheduledSlotsCount} />
         <Metric label="Defended" value={defendedCount} />
       </div>
 
       <section className="card">
         <div className="section__head">
-          <h2 className="section__label">Institutional exports</h2>
-          <span className="section__count">
-            Grouped by committee &amp; date
-          </span>
+          <h2 className="section__label">Exports</h2>
+          <span className="section__count">Comma-separated values (CSV)</span>
         </div>
 
         <div className="records">
@@ -107,7 +105,7 @@ export default async function AdminReportsPage() {
                 href="/api/reports/schedule?format=csv"
                 className="btn btn--outline btn--sm"
               >
-                Download CSV
+                Export schedule (CSV)
               </a>
               <a
                 href="/api/reports/schedule?format=pdf"
@@ -131,7 +129,7 @@ export default async function AdminReportsPage() {
                 href="/api/reports/grades?format=csv"
                 className="btn btn--outline btn--sm"
               >
-                Download CSV
+                Export grades (CSV)
               </a>
               <a
                 href="/api/reports/grades?format=pdf"
@@ -146,7 +144,7 @@ export default async function AdminReportsPage() {
 
       <section className="card">
         <div className="section__head">
-          <h2 className="section__label">Audit trail</h2>
+          <h2 className="section__label">Audit log</h2>
           <span className="section__count">
             Latest {auditViews.length} recorded events
           </span>

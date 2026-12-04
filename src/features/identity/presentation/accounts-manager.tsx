@@ -150,7 +150,6 @@ export function AccountsManager({ accounts }: AccountsManagerProps) {
 
       <section className="card">
         <div className="section__head">
-          <h2 className="section__label">University accounts</h2>
           <span className="section__count">
             {filteredAccounts.length} of {accounts.length} registered
           </span>

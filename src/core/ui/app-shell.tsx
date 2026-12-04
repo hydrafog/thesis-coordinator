@@ -31,59 +31,78 @@ export interface AppShellProps {
 }
 
 const ROUTE_TITLES: Record<string, string> = {
-  "/overview": "Overview",
   "/onboarding": "Profile & settings",
   "/proposals": "Coordinators & proposals",
-  "/supervision": "My thesis",
-  "/messages": "Messages",
+  "/supervision": "Thesis supervision",
+  "/messages": "Student messages",
   "/defense": "Defense file",
-  "/results": "Results",
+  "/results": "Defense results",
   "/students": "Students & proposals",
   "/review": "Draft review",
-  "/coordinator/messages": "Messages",
-  "/coordinator/schedule": "Defense schedule",
+  "/coordinator/messages": "Coordinator messages",
+  "/coordinator/schedule": "Coordinator defense schedule",
   "/gradebook": "Gradebook",
   "/accounts": "Accounts",
   "/committees": "Committees",
-  "/admin/schedule": "Defense schedule",
+  "/admin/schedule": "Administrator defense schedule",
   "/dossiers": "Defense dossiers",
-  "/reports": "Reports",
+  "/reports": "Reports & audit log",
 };
 
 const ROUTE_SUBTITLES: Record<string, string> = {
-  "/overview":
-    "See your current status, pending items, and the next action to take.",
-  "/onboarding":
-    "Complete your academic profile and personalize appearance settings.",
-  "/proposals":
-    "Browse available supervisors, submit a topic proposal, or revise feedback.",
-  "/supervision":
-    "Track thesis milestones, upload draft versions, and review supervisor feedback.",
-  "/messages": "Exchange private supervision messages and files.",
-  "/defense":
-    "Complete your defense dossier, submit for verification, and track your slot.",
-  "/results":
-    "Follow committee grading progress and view your finalized defense grade.",
-  "/students":
-    "Decide topic proposals, monitor supervised students, and manage milestones.",
-  "/review":
-    "Review latest student drafts, run similarity checks, and lock approved theses.",
-  "/coordinator/messages":
-    "Message your supervised students and share supervision files.",
-  "/coordinator/schedule":
-    "Inspect upcoming defense slots for your students and committees.",
-  "/gradebook":
-    "Enter committee scores, monitor live averages, and finalize defense minutes.",
-  "/accounts": "Search users, verify email status, and manage role access.",
-  "/committees":
-    "Create examination committees, assign presidents, and manage membership.",
-  "/admin/schedule":
-    "Schedule 20-minute defense slots for verified theses and resolve conflicts.",
-  "/dossiers":
-    "Verify submitted defense dossiers, inspect documents, or return for corrections.",
-  "/reports":
-    "Monitor thesis pipeline metrics, export official lists, and inspect audit logs.",
+  "/onboarding": "Update profile, security, and display preferences.",
+  "/proposals": "Select a coordinator and submit a thesis proposal.",
+  "/supervision": "Manage thesis drafts, milestones, and coordinator feedback.",
+  "/messages": "Direct messages with thesis coordinators.",
+  "/defense": "Complete checklist items and upload the final defense dossier.",
+  "/results": "Final grades and defense outcome.",
+  "/students": "Review proposals and track student progress.",
+  "/review": "Evaluate submitted drafts and record revision feedback.",
+  "/coordinator/messages": "Direct messages with students and coordinators.",
+  "/coordinator/schedule": "Track defense dates and assigned committees.",
+  "/gradebook": "Review committee grades and confirm defense outcomes.",
+  "/accounts": "Update user roles, status, and access.",
+  "/committees": "Create defense committees and assign members.",
+  "/admin/schedule": "Schedule thesis defenses across coordinators.",
+  "/dossiers": "Review dossiers and record defense decisions.",
+  "/reports": "Export defense reports and inspect the audit log.",
 };
+
+const ROLE_OVERVIEWS: Record<string, { title: string; subtitle: string }> = {
+  Student: {
+    title: "Student overview",
+    subtitle: "Track thesis topic, coordinator, and milestones.",
+  },
+  Coordinator: {
+    title: "Coordinator overview",
+    subtitle:
+      "Track supervised students, draft reviews, and pending decisions.",
+  },
+  Administrator: {
+    title: "Administrator overview",
+    subtitle:
+      "Track pending verifications, dossiers, and unscheduled defenses.",
+  },
+  Secretary: {
+    title: "Administrator overview",
+    subtitle:
+      "Track pending verifications, dossiers, and unscheduled defenses.",
+  },
+};
+
+function resolveHeading(pathname: string, roleLabel: string) {
+  if (pathname === "/overview") {
+    const overview = ROLE_OVERVIEWS[roleLabel] ?? {
+      title: "Committee overview",
+      subtitle: "Track assigned defenses and open grading sessions.",
+    };
+    return overview;
+  }
+  return {
+    title: ROUTE_TITLES[pathname] ?? "Thesis Coordinator",
+    subtitle: ROUTE_SUBTITLES[pathname],
+  };
+}
 
 export function AppShell({
   userName,
@@ -104,8 +123,7 @@ export function AppShell({
     };
   }, [navOpen]);
 
-  const title = ROUTE_TITLES[pathname] ?? "Thesis Coordinator";
-  const subtitle = ROUTE_SUBTITLES[pathname];
+  const { title, subtitle } = resolveHeading(pathname, roleLabel);
 
   return (
     <ToastProvider>

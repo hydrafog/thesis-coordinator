@@ -214,7 +214,7 @@ export async function submitNewProposal(
     if (!studentProfile) {
       throw new DomainError(
         "validation_failed",
-        "Complete your student profile (study group) in Profile & settings before submitting a proposal.",
+        "Complete the student profile (study group) in Profile & settings before submitting a proposal.",
       );
     }
 

@@ -152,7 +152,7 @@ export default async function StudentDefensePage() {
 
         <section className="card">
           <div className="section__head">
-            <h2 className="section__label">My defense</h2>
+            <h2 className="section__label">Defense summary</h2>
             <span className="section__count">
               {slotViews.length}{" "}
               {slotViews.length === 1 ? "session" : "sessions"}

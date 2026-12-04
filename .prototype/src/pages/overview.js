@@ -73,7 +73,7 @@ function coordinatorOverview(state, collapsed) {
       unit: `of ${quota}`,
       meter: placesMeter(used, quota),
     },
-  )}${metric({ label: "Awaiting decision", value: pending.length })}${metric({ label: "Open milestones", value: due.length })}</div><section class="section">${sectionHeading("Needs a decision")}${decisions}</section><section class="section">${sectionHeading("Next milestones")}${milestones}</section></section></div><aside class="workspace__rail">${panel({ id: "defenses", title: "Defenses", collapsed: collapsed.includes("defenses"), body: `${defenses}<p class="muted-block">Published slots: ${esc(state.slots.length)}</p>` })}</aside></div>`;
+  )}${metric({ label: "Pending decisions", value: pending.length })}${metric({ label: "Open milestones", value: due.length })}</div><section class="section">${sectionHeading("Pending proposals")}${decisions}</section><section class="section">${sectionHeading("Next milestones")}${milestones}</section></section></div><aside class="workspace__rail">${panel({ id: "defenses", title: "Defenses", collapsed: collapsed.includes("defenses"), body: `${defenses}<p class="muted-block">Published slots: ${esc(state.slots.length)}</p>` })}</aside></div>`;
 }
 
 function studentOverview(state, collapsed) {
@@ -112,7 +112,7 @@ function studentOverview(state, collapsed) {
   ];
   const callToAction = !topic
     ? button({
-        label: "Browse coordinators",
+        label: "Available coordinators",
         action: "go",
         id: "coordinators",
         variant: "btn--primary",
@@ -149,7 +149,7 @@ function studentOverview(state, collapsed) {
   const supervisor = topic
     ? `<div class="record"><div class="record__main">${person(topic.coordinator, coordinatorByName(state, topic.coordinator)?.research ?? "")}</div>${approved ? button({ label: "Open chat", action: "go", id: "chat", variant: "btn--sm" }) : ""}</div>`
     : railEmpty("Choose a coordinator to get started.");
-  return `<div class="workspace"><div class="workspace__main"><section class="card"><div class="split">${badge(topic ? topic.status : "draft")}</div><h2 class="card__title">${esc(topic ? topic.title : "Choose a coordinator")}</h2><p class="card__lead">${esc(topic ? topic.description : "Find a supervisor and submit your proposal.")}</p><div class="cluster">${callToAction}</div><section class="section">${sectionHeading("Your path")}${path}</section></section></div><aside class="workspace__rail">${panel({ id: "supervisor", title: "Supervisor", collapsed: collapsed.includes("supervisor"), body: supervisor })}${panel({ id: "deadlines", title: "Deadlines", collapsed: collapsed.includes("deadlines"), body: deadlines })}</aside></div>`;
+  return `<div class="workspace"><div class="workspace__main"><section class="card"><div class="split">${badge(topic ? topic.status : "draft")}</div><h2 class="card__title">${esc(topic ? topic.title : "Choose a coordinator")}</h2><p class="card__lead">${esc(topic ? topic.description : "Find a supervisor and submit your proposal.")}</p><div class="cluster">${callToAction}</div><section class="section">${sectionHeading("Thesis progress")}${path}</section></section></div><aside class="workspace__rail">${panel({ id: "supervisor", title: "Coordinator", collapsed: collapsed.includes("supervisor"), body: supervisor })}${panel({ id: "deadlines", title: "Deadlines", collapsed: collapsed.includes("deadlines"), body: deadlines })}</aside></div>`;
 }
 
 export function renderOverview({ state, collapsed }) {

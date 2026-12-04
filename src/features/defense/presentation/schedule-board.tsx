@@ -198,11 +198,11 @@ export function ScheduleBoard({
   if (slots.length === 0) {
     return (
       <EmptyState
-        title={isAdmin ? "No defense slots scheduled" : "No defense sessions"}
+        title={isAdmin ? "No defense slots scheduled" : "Not scheduled."}
         text={
           isAdmin
             ? "Create 20-minute defense slots and assign candidates once their dossiers are verified."
-            : "No defense slot is published yet."
+            : "Dates are set by the administrator."
         }
       />
     );
@@ -316,7 +316,7 @@ export function ScheduleBoard({
                           </span>
                         )}
                         <span className="person__sub">
-                          {slot.committeeName || "No committee"}, Room{" "}
+                          {slot.committeeName || "Not assigned."}, Room{" "}
                           {slot.room}
                         </span>
                       </div>

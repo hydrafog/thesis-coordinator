@@ -179,7 +179,7 @@ export function CoordinatorDirectory({
       <section className="card">
         <div className="section__head">
           <h2 className="section__label">
-            {activeProposal ? "Your proposal" : "Proposal history"}
+            {activeProposal ? "Proposal" : "Proposal history"}
           </h2>
           <span className="section__count">{proposals.length} total</span>
         </div>
@@ -370,7 +370,7 @@ export function CoordinatorDirectory({
             {proposalSection}
             <Panel
               id="browse-coordinators"
-              title="Browse coordinators"
+              title="Available coordinators"
               defaultCollapsed
             >
               {directoryControlsAndList}
@@ -380,7 +380,7 @@ export function CoordinatorDirectory({
           <>
             <section className="card">
               <div className="section__head">
-                <h2 className="section__label">Supervisors</h2>
+                <h2 className="section__label">Available coordinators</h2>
                 <span className="section__count">{filtered.length} shown</span>
               </div>
               {directoryControlsAndList}
@@ -393,7 +393,7 @@ export function CoordinatorDirectory({
       <aside className="workspace__rail">
         <Panel
           id="directory-status"
-          title={activeProposal ? "Your proposal" : "Availability"}
+          title={activeProposal ? "Proposal" : "Availability"}
         >
           {activeProposal ? (
             <div className="stack">

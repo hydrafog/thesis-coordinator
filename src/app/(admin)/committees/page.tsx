@@ -56,7 +56,7 @@ export default async function CommitteesPage() {
       <main className="workspace__main" id="main">
         <section className="card">
           <div className="section__head">
-            <h2 className="section__label">Defense committees</h2>
+            <h2 className="section__label">Active committees</h2>
             <CommitteeControls users={users} />
           </div>
 

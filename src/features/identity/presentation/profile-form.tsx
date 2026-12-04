@@ -340,7 +340,7 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
 
         <Panel
           id="appearance-settings"
-          title="Appearance & display"
+          title="Appearance & accessibility"
           defaultCollapsed
         >
           <AppearanceSettings />
@@ -348,7 +348,7 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
       </main>
 
       <aside className="workspace__rail">
-        <Panel id="account-summary" title="Account details">
+        <Panel id="account-summary" title="Account security">
           <div className="kv">
             <div className="kv__row">
               <span className="kv__key">Email</span>

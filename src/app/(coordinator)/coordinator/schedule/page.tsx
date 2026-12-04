@@ -85,7 +85,9 @@ export default async function CoordinatorSchedulePage() {
               ))}
             </div>
           ) : (
-            <p className="muted-block">No committees assigned.</p>
+            <p className="muted-block">
+              Not assigned. Committees are assigned by the administrator.
+            </p>
           )}
         </Panel>
 
