@@ -7,16 +7,23 @@
   <p><strong>Bachelor thesis supervision and defense management</strong></p>
 
   <p>
-    <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-black.svg" alt="Next.js"></a>
-    <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-blue.svg" alt="PostgreSQL"></a>
-    <a href="https://www.gnu.org/licenses/agpl-3.0.html"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
-    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-6-blue.svg" alt="TypeScript"></a>
+    <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-df3422?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js"></a>
+    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-6-df3422?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
+    <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-df3422?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
+    <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/pnpm-10.34.7-df3422?style=flat-square&logo=pnpm&logoColor=white" alt="pnpm"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0--only-df3422?style=flat-square" alt="License: AGPL-3.0-only"></a>
   </p>
 </div>
 
 Thesis Coordinator consolidates topic proposals, draft reviews, similarity checks, defense scheduling, and committee grading into a single workflow for students, supervisors, committees, and faculty administrators, replacing scattered email threads and manual spreadsheets.
 
-## Documentation
+<h3 id="documentation">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/heading-documentation-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/heading-documentation-light.svg">
+    <img src="assets/heading-documentation-light.svg" alt="Documentation" width="100%">
+  </picture>
+</h3>
 
 <details>
 <summary><strong>Getting Started</strong></summary>
@@ -100,6 +107,24 @@ Thesis Coordinator consolidates topic proposals, draft reviews, similarity check
 
 </details>
 
-## License
+<h3 id="screenshots">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/heading-screenshots-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/heading-screenshots-light.svg">
+    <img src="assets/heading-screenshots-light.svg" alt="Screenshots" width="100%">
+  </picture>
+</h3>
 
-All project source code, APIs, and scripts are licensed under the [GNU Affero General Public License v3.0](LICENSE).
+<p align="center">
+  <img src="assets/screens-grid.png" alt="Grid of Thesis Coordinator screens across roles" width="100%">
+</p>
+
+<h3 id="license">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/heading-license-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/heading-license-light.svg">
+    <img src="assets/heading-license-light.svg" alt="License" width="100%">
+  </picture>
+</h3>
+
+All project source code, protocols, and scripts are licensed under the [AGPL-3.0-only](LICENSE).

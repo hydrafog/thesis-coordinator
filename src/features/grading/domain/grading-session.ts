@@ -1,5 +1,6 @@
 import { GradingState } from "@prisma/client";
-import { GradeDomain, validateGradeValue } from "./grade";
+import { validateGradeValue } from "./grade";
+import type { GradeDomain } from "./grade";
 
 export { GradingState };
 

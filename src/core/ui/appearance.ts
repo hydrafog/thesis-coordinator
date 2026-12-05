@@ -70,13 +70,15 @@ export function normalizeAppearance(raw: unknown): AppearanceState {
 
   const record = raw as Record<string, unknown>;
   return {
-    themeMode: isThemeMode(record.themeMode)
-      ? record.themeMode
+    themeMode: isThemeMode(record["themeMode"])
+      ? record["themeMode"]
       : DEFAULT_APPEARANCE.themeMode,
-    accent: isAccentPalette(record.accent)
-      ? record.accent
+    accent: isAccentPalette(record["accent"])
+      ? record["accent"]
       : DEFAULT_APPEARANCE.accent,
-    zoom: isZoomPreset(record.zoom) ? record.zoom : DEFAULT_APPEARANCE.zoom,
+    zoom: isZoomPreset(record["zoom"])
+      ? record["zoom"]
+      : DEFAULT_APPEARANCE.zoom,
   };
 }
 
@@ -115,9 +117,9 @@ export function readAppearance(): AppearanceState {
 export function applyAppearance(appearance: AppearanceState): AppearanceState {
   const normalized = normalizeAppearance(appearance);
   if (typeof document !== "undefined" && document.documentElement) {
-    document.documentElement.dataset.themeMode = normalized.themeMode;
-    document.documentElement.dataset.accent = normalized.accent;
-    document.documentElement.dataset.zoom = normalized.zoom;
+    document.documentElement.dataset["themeMode"] = normalized.themeMode;
+    document.documentElement.dataset["accent"] = normalized.accent;
+    document.documentElement.dataset["zoom"] = normalized.zoom;
   }
   return normalized;
 }

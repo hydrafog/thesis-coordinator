@@ -1,5 +1,6 @@
 import { errorContext, logger } from "../logging/logger";
-import { DomainError, DomainErrorCode, isDomainError } from "./domain-error";
+import { DomainError, isDomainError } from "./domain-error";
+import type { DomainErrorCode } from "./domain-error";
 
 export type ActionFailure = {
   success: false;

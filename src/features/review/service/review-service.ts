@@ -285,6 +285,9 @@ function deriveThesisActionBadge(thesis: {
   }
 
   const latest = candidate.fileVersions[0];
+  if (!latest) {
+    return "Needs Review";
+  }
   const reviewState = deriveReviewState(latest.version, candidate.reviews);
   const similarityAccepted =
     candidate.similarityReport !== null &&

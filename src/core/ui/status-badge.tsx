@@ -31,7 +31,7 @@ export const STATUS_MAP: Record<StatusKey, StatusMeta> = {
 };
 
 export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  status: StatusKey | string;
+  status: string;
   tone?: Tone;
   label?: string;
 }

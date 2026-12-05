@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUTPUT = ROOT / "exports" / "source-code.md"
+DEFAULT_OUTPUT = ROOT / "out" / "source-code.md"
 SOURCE_DIRECTORIES = ("src", "scripts")
 ROOT_FILES = (
     "package.json",

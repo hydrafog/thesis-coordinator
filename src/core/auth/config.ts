@@ -184,15 +184,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
         const candidateRoles = (user as { roles?: UserRole[] }).roles;
         if (Array.isArray(candidateRoles)) {
-          token.roles = candidateRoles;
+          token["roles"] = candidateRoles;
         }
       }
-      if (token.sub && !Array.isArray(token.roles)) {
+      if (token.sub && !Array.isArray(token["roles"])) {
         const account = await prisma.user.findUnique({
           where: { id: token.sub },
           select: { status: true, roles: { select: { role: true } } },
         });
-        token.roles =
+        token["roles"] =
           account && account.status === AccountStatus.ACTIVE
             ? account.roles.map((entry) => entry.role)
             : [];

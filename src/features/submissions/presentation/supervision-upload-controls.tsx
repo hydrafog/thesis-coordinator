@@ -21,7 +21,7 @@ export function NewDraftButton({
   return (
     <>
       <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
-        + New Draft
+        New Draft
       </Button>
 
       <Dialog

@@ -37,6 +37,27 @@
   color: var(--tone-info-fg);
 }
 
+:where(
+    .record,
+    .milestone,
+    .review,
+    .metric,
+    .empty,
+    .table-wrap,
+    .bubble,
+    .chat__details,
+    .directory__item,
+    .agenda__entry,
+    .grades__row,
+    .chat__thread[aria-current="page"],
+    .chat__thread[aria-pressed="true"],
+    .nav-link[aria-current="page"]
+  )
+  :where(.badge[data-tone="neutral"], .badge[data-tone="info"]) {
+  background: var(--color-surface);
+  color: var(--color-text-soft);
+}
+
 .empty {
   display: grid;
   gap: var(--space-2);
@@ -84,12 +105,15 @@
   height: var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--color-line-subtle);
   transition: background-color var(--motion-duration-short)
     var(--motion-ease-out-subtle);
 }
 
 .places__mark[data-filled="true"] {
   background: var(--accent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--accent) 55%, var(--tone-white));
 }
 
 .error-page {
@@ -145,10 +169,10 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   color: var(--color-text);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-inline-start-width: 3px;
+  border: 0;
+  border-inline-start: 3px solid transparent;
   border-radius: var(--radius-md);
   font-size: var(--text-description);
   animation: motion-toast-enter var(--motion-toast-enter-duration)

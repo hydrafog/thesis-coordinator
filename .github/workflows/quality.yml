@@ -1,16 +1,32 @@
-name: Quality
+name: Quality Gate
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".agents/artifacts/**"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".agents/artifacts/**"
+  merge_group:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
-  repository:
-    name: Repository checks
+  quality:
+    name: Quality checks
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -18,21 +34,40 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.34.7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: pnpm
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 10.12.1
-
-      - name: Enable pnpm cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: pnpm
+      - name: Validate commit messages
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+          else
+            range="HEAD~1..HEAD"
+          fi
+          while IFS= read -r sha; do
+            [ -n "$sha" ] || continue
+            author_email="$(git log -n 1 --format=%ae "$sha")"
+            if [ "$author_email" = "49699333+dependabot[bot]@users.noreply.github.com" ]; then
+              continue
+            fi
+            tmp="$(mktemp)"
+            git log -n 1 --format=%B "$sha" > "$tmp"
+            python3 scripts/validation/validate_commit_message.py "$tmp"
+            rm -f "$tmp"
+          done < <(git rev-list --no-merges "$range")
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -41,31 +76,97 @@ jobs:
         run: pnpm db:generate
 
       - name: Validate repository invariants
-        run: python scripts/validation/validate-repository.py
+        run: python3 scripts/validation/validate_repository.py
 
       - name: Scan for credentials
-        run: python scripts/validation/validate-secrets.py
+        run: python3 scripts/validation/validate_secrets.py
 
       - name: Validate source policy
-        run: python scripts/validation/validate-source-policy.py
+        run: python3 scripts/validation/validate_source_policy.py
 
-      - name: Check whitespace errors
-        run: git diff --check "${{ github.event.pull_request.base.sha || github.event.before }}" "${{ github.sha }}"
+      - name: Check shell scripts
+        run: bash scripts/validation/validate_shell.sh
 
-      - name: Check project formatting
+      - name: Check docs
+        run: bash scripts/validation/validate_docs.sh
+
+      - name: Check whitespace
+        run: bash scripts/validation/validate_whitespace.sh
+
+      - name: Check .env.example parity
+        run: python3 scripts/validation/validate_env_parity.py
+
+      - name: Check docs links
+        run: python3 scripts/validation/validate_doc_links.py
+
+      - name: Check size caps
+        run: python3 scripts/validation/validate_size_cap.py
+
+      - name: Check module boundaries
+        run: python3 scripts/validation/validate_boundary.py
+
+      - name: Check SPDX license allowlist
+        run: python3 scripts/validation/validate_licenses.py
+
+      - name: Dependency vulnerability audit
+        run: pnpm audit --audit-level=high
+
+      - name: Check formatting
         run: scripts/project/project-check.sh format
 
-      - name: Lint project
+      - name: Lint
         run: scripts/project/project-check.sh lint
 
-      - name: Type-check project
+      - name: Type-check
         run: scripts/project/project-check.sh typecheck
 
-      - name: Test project
+      - name: Test
         run: scripts/project/project-check.sh test
 
-      - name: Build project
+      - name: Build
         run: scripts/project/project-check.sh build
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    if: github.event_name == 'merge_group' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.34.7
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run e2e
+        run: pnpm test:e2e
+
+  sast:
+    name: Static application security testing
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v3
 
   nix:
     name: Nix flake checks
@@ -73,9 +174,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
-
       - name: Check flake
         run: nix flake check --no-build

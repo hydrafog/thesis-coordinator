@@ -41,7 +41,7 @@ function readPayload(
     data.messageIds.every((id) => typeof id === "string") &&
     typeof data.readAt === "string"
   ) {
-    return { messageIds: data.messageIds as string[], readAt: data.readAt };
+    return { messageIds: data.messageIds, readAt: data.readAt };
   }
   return null;
 }

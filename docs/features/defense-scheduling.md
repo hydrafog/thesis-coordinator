@@ -28,7 +28,7 @@ flowchart TD
 
 - `createCommitteeAction(name, members)`; `deleteCommitteeAction` (**unused**); `scheduleDefenseSlotAction({thesisId?,committeeId?,date,startTime,room,status?})`; `reorderDefenseSlotsAction(orderedIds)`; `deleteDefenseSlotAction(id)`.
 - Page local `CommitteeControls` (`createCommitteeAction`, president + 2 distinct members); `SlotScheduleControls` + `SlotEditor`.
-- `revalidatePath`. `SlotScheduleControls` `+ Add 20-min Slot`. `ScheduleBoard` admin move up/down + delete (`window.confirm`).
+- `revalidatePath`. `SlotScheduleControls` `Add 20-min Slot`. `ScheduleBoard` admin move up/down + delete (`window.confirm`).
 
 ## Roles
 

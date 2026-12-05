@@ -126,7 +126,7 @@ describe("Live Grading & Defense Minutes Domain", () => {
   });
 
   it("generates defense minutes buffer with valid SHA-256 checksum and pdfKey", async () => {
-    const doc = await generateDefenseMinutesDocument({
+    const doc = generateDefenseMinutesDocument({
       gradingSessionId: "sess-1",
       studentName: "Clara Oswald",
       studyGroup: "CS-401",

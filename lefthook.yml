@@ -10,11 +10,13 @@ pre-commit:
     whitespace:
       run: git diff --cached --check
     repository:
-      run: python3 scripts/validation/validate-repository.py
+      run: python3 scripts/validation/validate_repository.py
     staged-security:
-      run: python3 scripts/validation/validate-secrets.py --cached
+      run: python3 scripts/validation/validate_secrets.py --cached
     source-policy:
-      run: python3 scripts/validation/validate-source-policy.py
+      run: python3 scripts/validation/validate_source_policy.py
+    shell:
+      run: bash scripts/validation/validate_shell.sh
     formatter:
       glob: "**/*.{js,jsx,ts,tsx,json,css,scss,yml,yaml}"
       run: scripts/project/project-check.sh format
@@ -29,11 +31,21 @@ pre-push:
   parallel: false
   commands:
     repository:
-      run: python3 scripts/validation/validate-repository.py
+      run: python3 scripts/validation/validate_repository.py
     security:
-      run: python3 scripts/validation/validate-secrets.py
+      run: python3 scripts/validation/validate_secrets.py
     source-policy:
-      run: python3 scripts/validation/validate-source-policy.py
+      run: python3 scripts/validation/validate_source_policy.py
+    shell:
+      run: bash scripts/validation/validate_shell.sh
+    docs:
+      run: bash scripts/validation/validate_docs.sh
+    whitespace:
+      run: bash scripts/validation/validate_whitespace.sh
+    env-parity:
+      run: python3 scripts/validation/validate_env_parity.py
+    doc-link:
+      run: python3 scripts/validation/validate_doc_links.py
     nix:
       run: nix flake check --no-build
     formatter:
@@ -42,6 +54,12 @@ pre-push:
       run: scripts/project/project-check.sh lint
     typecheck:
       run: scripts/project/project-check.sh typecheck
+    size-cap:
+      run: python3 scripts/validation/validate_size_cap.py
+    boundary:
+      run: python3 scripts/validation/validate_boundary.py
+    licenses:
+      run: python3 scripts/validation/validate_licenses.py
     tests:
       run: scripts/project/project-check.sh test
     build:
@@ -50,4 +68,4 @@ pre-push:
 commit-msg:
   commands:
     format:
-      run: python3 scripts/validation/validate-commit-message.py {1}
+      run: python3 scripts/validation/validate_commit_message.py {1}

@@ -8,6 +8,8 @@ import subprocess
 import sys
 
 
+BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz", ".woff", ".woff2", ".ttf", ".eot"}
+
 PATTERNS = (
     (r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", "private key"),
     (r"\bAKIA[0-9A-Z]{16}\b", "AWS access key"),
@@ -47,8 +49,8 @@ def lines_to_scan(cached: bool) -> list[str]:
     for raw_path in result.stdout.split(b"\0"):
         if raw_path:
             path = Path(raw_path.decode())
-            if path.exists():
-                lines.extend(path.read_text(encoding="utf-8").splitlines())
+            if path.exists() and path.suffix.lower() not in BINARY_SUFFIXES:
+                lines.extend(path.read_text(encoding="utf-8", errors="ignore").splitlines())
     return lines
 
 

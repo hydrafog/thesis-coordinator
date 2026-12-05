@@ -89,7 +89,7 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
     if (size > MAX_BODY_BYTES) {
       throw new Error("payload too large");
     }
-    chunks.push(buffer);
+    chunks.push(Buffer.from(buffer));
   }
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }

@@ -121,7 +121,7 @@ export class SimplePdfBuilder {
 
     const chunks: string[] = ["%PDF-1.4\n"];
     const offsets: number[] = [0];
-    let currentLength = Buffer.byteLength(chunks[0], "utf8");
+    let currentLength = Buffer.byteLength(chunks[0] ?? "", "utf8");
 
     for (const object of allObjects) {
       offsets.push(currentLength);

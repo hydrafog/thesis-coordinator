@@ -356,29 +356,6 @@ body {
   display: none;
 }
 
-.toast {
-  position: fixed;
-  inset-block-end: var(--space-6);
-  inset-inline-end: var(--space-6);
-  z-index: var(--z-toast);
-  max-width: var(--rail-width);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-radius: var(--radius-md);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.toast:not([hidden]) {
-  animation: motion-toast-enter var(--motion-toast-enter-duration)
-    var(--motion-toast-enter-ease);
-}
-
-.toast.toast--leaving {
-  animation: motion-toast-exit var(--motion-toast-exit-duration)
-    var(--motion-toast-exit-ease) forwards;
-}
-
 @media (max-width: 900px) {
   .app {
     grid-template-columns: minmax(0, 1fr);

@@ -1,7 +1,7 @@
 import React from "react";
 import { createHash } from "crypto";
 import { SimplePdfBuilder } from "./simple-pdf";
-import { DefenseMinutesDomain } from "@/features/grading/domain/minutes";
+import type { DefenseMinutesDomain } from "@/features/grading/domain/minutes";
 
 export interface DefenseMinutesProps {
   data: DefenseMinutesDomain;
@@ -298,16 +298,16 @@ export const DefenseMinutesDocument: React.FC<DefenseMinutesProps> = ({
   );
 };
 
-export async function generateDefenseMinutesDocument(
+export function generateDefenseMinutesDocument(
   data: Omit<
     DefenseMinutesDomain,
     "id" | "pdfKey" | "checksum" | "createdAt" | "status"
   >,
-): Promise<{
+): {
   buffer: Buffer;
   checksum: string;
   pdfKey: string;
-}> {
+} {
   const builder = new SimplePdfBuilder()
     .addHeader(
       "OFFICIAL DEFENSE MINUTES",

@@ -479,7 +479,7 @@ export function DossierChecklist({
                       variant="outline"
                       disabled={loading || busyItemId !== null}
                       onClick={() =>
-                        handleOpenUnlock(dossier.lockedSubmissionId!)
+                        handleOpenUnlock(dossier.lockedSubmissionId ?? "")
                       }
                     >
                       Unlock / Supersede Final Submission

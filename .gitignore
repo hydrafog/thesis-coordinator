@@ -11,6 +11,8 @@ coverage/
 .env.*
 !.env.example
 *.pem
+*.key
+*.cert
 
 # Local services and tooling
 postgres-data/
@@ -23,3 +25,12 @@ exports/
 AGENTS.md
 .agents/artifacts/
 __pycache__/
+*.pyc
+
+# Editor and OS files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+Thumbs.db

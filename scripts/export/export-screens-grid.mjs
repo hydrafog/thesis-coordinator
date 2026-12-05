@@ -15,7 +15,10 @@ const { chromium } = require("@playwright/test");
 function parseArgs(argv) {
   const args = {
     baseUrl: process.env.BASE_URL ?? "http://localhost:3000",
-    output: path.join(REPO_ROOT, process.env.OUTPUT ?? "screens-grid.png"),
+    output: path.join(
+      REPO_ROOT,
+      process.env.OUTPUT ?? "assets/screens-grid.png",
+    ),
     cols: Number(process.env.GRID_COLS ?? 4),
     tileWidth: Number(process.env.TILE_WIDTH ?? 1280),
   };
@@ -42,7 +45,7 @@ function parseArgs(argv) {
           "",
           "Options:",
           "  --base-url <url>     App URL (default: http://localhost:3000)",
-          "  --output <path>      Output PNG path (default: screens-grid.png)",
+          "  --output <path>      Output PNG path (default: assets/screens-grid.png)",
           "  --cols <n>           Grid columns (default: 4)",
           "  --tile-width <px>    Width of each tile in px (default: 1280)",
         ].join("\n"),
@@ -68,7 +71,6 @@ function findChromiumExecutable() {
         return resolved;
       }
     } catch {
-      // try next candidate
     }
   }
   return undefined;

@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 SUBJECT_PATTERN = re.compile(
-    r"^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test): .+"
+    r"^(build|chore|ci|docs|feat|fix|refactor|test): .+"
 )
 TRAILER_PATTERN = re.compile(r"^Co-authored-by: .+ <[^>]+>$")
 MAX_SUBJECT_LENGTH = 80
@@ -26,7 +26,7 @@ def main(message_path: str) -> int:
     if not SUBJECT_PATTERN.fullmatch(subject):
         print(
             "commit subject must use a supported prefix: "
-            "build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test",
+            "build|chore|ci|docs|feat|fix|refactor|test",
             file=sys.stderr,
         )
         return 1
@@ -45,5 +45,5 @@ def main(message_path: str) -> int:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        raise SystemExit("usage: validate-commit-message.py <commit-message-file>")
+        raise SystemExit("usage: validate_commit_message.py <commit-message-file>")
     raise SystemExit(main(sys.argv[1]))

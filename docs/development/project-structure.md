@@ -103,6 +103,6 @@ src/styles/
 - `prisma/schema.prisma`, `prisma/seed.mjs`
 - `scripts/export/` (docs + code exporters), `scripts/project/`, `scripts/validation/`
 - `tests/core`, `tests/features` (Vitest); `lefthook.yml`; `.github/workflows/quality.yml`, `.github/dependabot.yml`
-- `Dockerfile`, `docker-compose.yml`, `flake.nix`, `.envrc`, `.direnv`, `dist/`, `exports/`
+- `Dockerfile`, `docker-compose.yml`, `flake.nix`, `.envrc`, `.direnv`, `dist/`, `out/`, `exports/`
 
 See [Architecture](../architecture/index.md), [Pages](pages.md), and [Design](design.md).

@@ -165,8 +165,6 @@ export class SubmissionRepository {
         if (!existing) {
           throw new DomainError("not_found", "Submission not found.");
         }
-        // Touching the row serializes concurrent uploads and rejects a lock
-        // that committed after the service-level pre-check.
         const touched = await tx.submission.updateMany({
           where: { id: existing.id, state: { not: SubmissionState.LOCKED } },
           data: { updatedAt: new Date() },

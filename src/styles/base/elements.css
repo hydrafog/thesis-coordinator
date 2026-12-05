@@ -108,8 +108,7 @@ a {
 
   .dialog[open],
   .dialog.dialog--leaving,
-  .toast,
-  .toast.toast--leaving,
+  .toast__item,
   .view > *,
   .bubble-row,
   .sidebar,
@@ -132,7 +131,7 @@ a {
   .badge,
   .card,
   .dialog,
-  .toast,
+  .toast__item,
   .input,
   .select,
   .textarea,
@@ -156,7 +155,7 @@ a {
     opacity: 0.85 !important;
   }
 
-  .toast {
+  .toast__item {
     background: var(--color-surface) !important;
   }
 }

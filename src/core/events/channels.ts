@@ -38,7 +38,12 @@ export function parseChannel(name: unknown): ParsedChannel | null {
   if (!match) {
     return null;
   }
-  return { kind: match[1] as ChannelKind, id: match[2] };
+  const kind = match[1];
+  const id = match[2];
+  if (!kind || !id) {
+    return null;
+  }
+  return { kind: kind as ChannelKind, id };
 }
 
 export function isRealtimeEvent(name: unknown): name is RealtimeEventName {

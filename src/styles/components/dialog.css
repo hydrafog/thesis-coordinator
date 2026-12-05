@@ -56,8 +56,13 @@
 }
 
 .dialog__actions {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  justify-content: end;
   gap: var(--space-2);
-  flex-wrap: wrap;
+}
+
+.dialog__actions > .btn {
+  width: 100%;
 }

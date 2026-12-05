@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUTPUT = ROOT / "exports" / "documentation.md"
+DEFAULT_OUTPUT = ROOT / "out" / "documentation.md"
 
 
 def export(output: Path) -> None:

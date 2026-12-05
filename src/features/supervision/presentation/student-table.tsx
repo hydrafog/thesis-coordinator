@@ -7,7 +7,6 @@ import { Button } from "@/core/ui/button";
 import { DateChip } from "@/core/ui/date-chip";
 import { Dialog, DialogActions } from "@/core/ui/dialog";
 import { EmptyState } from "@/core/ui/empty-state";
-import { Icon } from "@/core/ui/icon";
 import { Metric } from "@/core/ui/metric";
 import { Panel } from "@/core/ui/panel";
 import { PlacesMeter } from "@/core/ui/progress";
@@ -456,7 +455,7 @@ export function StudentTable({
                                   openDeadlineDialog(proposal.thesisId)
                                 }
                               >
-                                + Deadline
+                                Deadline
                               </Button>
                             </div>
                           </TableCell>
@@ -485,7 +484,6 @@ export function StudentTable({
                     size="sm"
                     variant="outline"
                     disabled={isPending}
-                    icon={<Icon name="notification-line" small />}
                     onClick={handleDispatchReminders}
                   >
                     {isPending ? "Sending..." : "Send Due Reminders"}
@@ -494,10 +492,9 @@ export function StudentTable({
                     <Button
                       size="sm"
                       variant="primary"
-                      icon={<Icon name="add-line" small />}
                       onClick={() => openDeadlineDialog(undefined)}
                     >
-                      + Add Milestone
+                      Add Milestone
                     </Button>
                   )}
                 </div>

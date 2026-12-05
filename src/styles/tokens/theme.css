@@ -44,6 +44,8 @@
   --tone-warning-fg: var(--tone-warning);
   --tone-danger-fg: #f07a6c;
   --tone-info-fg: var(--night-800);
+
+  --accent-tint-fg: var(--night-800);
 }
 
 :root,
@@ -89,6 +91,12 @@
     in srgb,
     var(--accent) 22%,
     transparent
+  );
+  --accent-tint-fg: var(--accent-deep);
+  --tone-danger-bg-strong: color-mix(
+    in srgb,
+    var(--tone-danger) 22%,
+    var(--color-surface)
   );
 
   --tone-success-bg: color-mix(

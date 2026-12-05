@@ -70,7 +70,7 @@ function resolveActiveRole(
       return match.key;
     }
   }
-  return tabs[0].key;
+  return tabs[0]?.key ?? "student";
 }
 
 function RoleTabs({

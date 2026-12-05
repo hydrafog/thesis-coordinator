@@ -3,7 +3,7 @@ import { generateDefenseMinutesDocument } from "@/core/pdf/minutes";
 
 describe("generateDefenseMinutesDocument", () => {
   it("generates a valid PDF-1.4 document using actual study group and room", async () => {
-    const result = await generateDefenseMinutesDocument({
+    const result = generateDefenseMinutesDocument({
       gradingSessionId: "session-1",
       studentName: "Elena Popescu",
       studyGroup: "341C2",

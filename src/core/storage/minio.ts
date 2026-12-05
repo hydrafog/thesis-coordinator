@@ -61,7 +61,13 @@ export async function getObjectBuffer(key: string): Promise<Buffer> {
   const stream = await getObject(key);
   const chunks: Buffer[] = [];
   for await (const chunk of stream) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    if (Buffer.isBuffer(chunk)) {
+      chunks.push(chunk);
+    } else if (typeof chunk === "string") {
+      chunks.push(Buffer.from(chunk));
+    } else {
+      chunks.push(Buffer.from(chunk as Uint8Array));
+    }
   }
   return Buffer.concat(chunks);
 }

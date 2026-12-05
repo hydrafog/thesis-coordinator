@@ -4,7 +4,7 @@
   "private": true,
   "description": "Bachelor thesis supervision and defense management",
   "license": "AGPL-3.0-only",
-  "packageManager": "pnpm@10.12.1",
+  "packageManager": "pnpm@10.34.7",
   "engines": {
     "node": ">=22.0.0",
     "pnpm": ">=10.12.1"
@@ -19,12 +19,12 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests tests",
+    "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "export:docs": "python3 scripts/export/export-docs.py",
-    "export:docs:pdf": "python3 scripts/export/export-docs-pdf.py",
-    "export:code": "python3 scripts/export/export-code.py",
+    "export:docs": "python3 scripts/export/export_docs.py",
+    "export:docs:pdf": "python3 scripts/export/export_docs_pdf.py",
+    "export:code": "python3 scripts/export/export_code.py",
     "export:screens": "node scripts/export/export-screens-grid.mjs",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
@@ -64,6 +64,8 @@
     "prettier": "^3.10.1",
     "prisma": "^6.7.0",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "eslint-plugin-import": "^2.32.0",
     "vitest": "^3.1.2"
   }
 }

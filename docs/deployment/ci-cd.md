@@ -4,7 +4,7 @@
 
 ## Pipeline
 
-Repository validation → secret scanning → source-policy checks → format check → lint → typecheck → tests → build → Nix check. Package scripts (`format:check`, `lint`, `typecheck`, `test`, `build`, `events:build`, `db:generate`) define the JavaScript checks. Scripts in `scripts/validation/` (`validate-repository.py`, `validate-secrets.py`, `validate-source-policy.py`, `validate-commit-message.py`) and `nix flake check`.
+Repository validation → secret scanning → source-policy checks → format check → lint → typecheck → tests → build → Nix check. Package scripts (`format:check`, `lint`, `typecheck`, `test`, `build`, `events:build`, `db:generate`) define the JavaScript checks. Scripts in `scripts/validation/` (`validate_repository.py`, `validate_secrets.py`, `validate_source_policy.py`, `validate_commit_message.py`) and `nix flake check`.
 
 ```mermaid
 flowchart LR

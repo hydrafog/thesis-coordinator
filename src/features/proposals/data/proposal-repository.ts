@@ -24,18 +24,18 @@ function parseDecisionAudit(
     return null;
   }
   const record = metadata as Record<string, unknown>;
-  const result = typeof record.result === "string" ? record.result : "";
+  const result = typeof record["result"] === "string" ? record["result"] : "";
   if (!result) {
     return null;
   }
   return {
     actorId,
     decidedAt:
-      typeof record.decidedAt === "string"
-        ? record.decidedAt
+      typeof record["decidedAt"] === "string"
+        ? record["decidedAt"]
         : createdAt.toISOString(),
-    reason: typeof record.reason === "string" ? record.reason : null,
-    revision: typeof record.revision === "number" ? record.revision : 1,
+    reason: typeof record["reason"] === "string" ? record["reason"] : null,
+    revision: typeof record["revision"] === "number" ? record["revision"] : 1,
     result,
   };
 }

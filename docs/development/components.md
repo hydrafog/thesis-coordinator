@@ -138,7 +138,7 @@ Every React component, its file, server/client, props, children, and triggered a
 `dossier-checklist.tsx`. `dossiers:DossierView[]`, `isAdmin=false`. `EmptyState`,`Person`,`StatusBadge`,`Button`,`Dialog`. item toggle, verify, return `Dialog` + `textarea#return-feedback`. `verifyDossierAction`,`returnDossierAction`,`updateDossierItemStatusAction`. `canVerifyDossier`. `MANDATORY_DOSSIER_TYPES`.
 
 ### Local page components
-`src/app/(admin)/committees/committee-controls.tsx` `CommitteeControls{users}` `"use client"` `Button`,`Dialog`,`createCommitteeAction`. `src/app/(admin)/admin/schedule/schedule-controls.tsx` `SlotScheduleControls{committees,verifiedTheses}` `"use client"` `Button`,`SlotEditor`,`+ Add 20-min Slot`. **Not** in `src/features/defense/presentation`.
+`src/app/(admin)/committees/committee-controls.tsx` `CommitteeControls{users}` `"use client"` `Button`,`Dialog`,`createCommitteeAction`. `src/app/(admin)/admin/schedule/schedule-controls.tsx` `SlotScheduleControls{committees,verifiedTheses}` `"use client"` `Button`,`SlotEditor`,`Add 20-min Slot`. **Not** in `src/features/defense/presentation`.
 
 ## `grading`
 

@@ -160,13 +160,13 @@ export function CommitteeControls({ users }: CommitteeControlsProps) {
                 variant="outline"
                 onClick={handleAddMemberRow}
               >
-                + Add Member
+                Add Member
               </Button>
             </div>
 
             {memberIds.length === 0 ? (
               <p className="person__sub">
-                A committee requires at least a president. Use &ldquo;+ Add
+                A committee requires at least a president. Use &ldquo;Add
                 Member&rdquo; to include additional evaluators.
               </p>
             ) : (

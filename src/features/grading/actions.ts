@@ -170,7 +170,7 @@ export async function closeGradingSessionAction(gradingSessionId: string) {
     const studentUser = session.defenseSlot?.thesis?.student?.user;
     const coordinatorUser = session.defenseSlot?.thesis?.coordinator?.user;
 
-    const doc = await generateDefenseMinutesDocument({
+    const doc = generateDefenseMinutesDocument({
       gradingSessionId: session.id,
       studentName: studentUser?.name ?? studentUser?.email ?? "Candidate",
       studyGroup:

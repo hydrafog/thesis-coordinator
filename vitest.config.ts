@@ -5,5 +5,16 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  test: { environment: "node" },
+  test: {
+    environment: "node",
+    dir: "tests",
+    exclude: [
+      "**/node_modules/**",
+      "**/.direnv/**",
+      "**/.next/**",
+      "**/dist/**",
+      "**/.agents/**",
+      "**/out/**",
+    ],
+  },
 });

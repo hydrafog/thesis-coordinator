@@ -16,10 +16,10 @@ See [Project structure](project-structure.md), [Pages](pages.md) · [Component c
 
 ## Tooling
 
-- **Lefthook** (`lefthook.yml`): pre-commit `git diff --check`, repository + secret + source-policy validation, Prettier, ESLint, typecheck; pre-push + Nix check + tests + build; `commit-msg` `validate-commit-message.py` (supported prefix, ≤80-char subject, no body; co-author trailer allowed).
+- **Lefthook** (`lefthook.yml`): pre-commit `git diff --check`, repository + secret + source-policy validation, Prettier, ESLint, typecheck; pre-push + Nix check + tests + build; `commit-msg` `validate_commit_message.py` (supported prefix, ≤80-char subject, no body; co-author trailer allowed).
 - **CI** `.github/workflows/quality.yml`; **Dependabot** `.github/dependabot.yml`.
 - **Scripts**: `scripts/project/project-check.sh`, `scripts/validation/validate-{repository,secrets,source-policy,commit-message}.py`, `scripts/export/` (`export:docs`, `export:docs:pdf`, `export:code`).
-- **Docs export**: `pnpm export:docs` / `pnpm export:docs:pdf` (Typst → `exports/`; `scripts/export/requirements-docs.txt`).
+- **Docs export**: `pnpm export:docs` / `pnpm export:docs:pdf` (Typst → `out/`; `scripts/export/requirements-docs.txt`).
 
 ## Database
 

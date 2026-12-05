@@ -205,7 +205,7 @@ export function ChapterAnnotator({
           disabled={annotations.length >= MAX_ANNOTATIONS}
           onClick={addAnnotation}
         >
-          + Add Chapter Annotation
+          Add Chapter Annotation
         </Button>
         <Button type="submit" variant="primary" disabled={busy}>
           {busy ? "Saving..." : "Save review"}

@@ -92,25 +92,25 @@ export function DecisionPanel({
           variant={compact ? "ghost" : "primary"}
           size="sm"
           iconOnly={compact}
-          icon={<Icon name="check-circle-line" small />}
+          icon={compact ? <Icon name="check-circle-line" small /> : undefined}
           data-decision="approved"
           onClick={() => openDialog("APPROVED")}
         />
         <Button
           label="Request changes"
-          variant={compact ? "ghost" : "outline"}
+          variant={compact ? "ghost" : "secondary"}
           size="sm"
           iconOnly={compact}
-          icon={<Icon name="chat-1-line" small />}
+          icon={compact ? <Icon name="chat-1-line" small /> : undefined}
           data-decision="changes-requested"
           onClick={() => openDialog("CHANGES_REQUESTED")}
         />
         <Button
           label="Reject"
-          variant={compact ? "ghost" : "danger"}
+          variant={compact ? "ghost" : "soft-danger"}
           size="sm"
           iconOnly={compact}
-          icon={<Icon name="close-line" small />}
+          icon={compact ? <Icon name="close-line" small /> : undefined}
           data-decision="rejected"
           onClick={() => openDialog("REJECTED")}
         />

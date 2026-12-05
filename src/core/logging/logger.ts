@@ -11,7 +11,6 @@ function write(level: LogLevel, message: string, context?: object): void {
   stream.write(`${line}\n`);
 }
 
-// Callers pass identifiers and codes only; never file contents or tokens.
 export const logger = {
   info: (message: string, context?: object) => write("info", message, context),
   warn: (message: string, context?: object) => write("warn", message, context),

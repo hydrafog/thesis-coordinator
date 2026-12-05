@@ -34,7 +34,7 @@ See [Configuration](configuration.md). Required at call time: `AUTH_SECRET`, `DA
 
 ```bash
 python3 -m pip install -r scripts/export/requirements-docs.txt
-pnpm export:docs        # exports/documentation...
+pnpm export:docs        # out/documentation...
 pnpm export:docs:pdf    # Typst PDF; `-- --typst-only`
 ```
 

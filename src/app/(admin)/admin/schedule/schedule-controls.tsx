@@ -18,7 +18,7 @@ export function SlotScheduleControls({
   return (
     <>
       <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
-        + Add 20-min Slot
+        Add 20-min Slot
       </Button>
       <SlotEditor
         isOpen={open}

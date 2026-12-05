@@ -22,7 +22,10 @@ export async function POST(request: Request) {
     const message = await sendMessage({
       actor,
       conversationId,
-      content: String(form.get("content") ?? ""),
+      content: (() => {
+        const raw = form.get("content");
+        return typeof raw === "string" ? raw : "";
+      })(),
       file: file && file.size > 0 ? file : null,
     });
     return Response.json({ message }, { status: 201 });

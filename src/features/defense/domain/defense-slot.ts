@@ -18,7 +18,9 @@ export interface DefenseSlotDomain {
 }
 
 export function parseTimeToMinutes(time: string): number {
-  const [hours, minutes] = time.split(":").map((v) => parseInt(v, 10));
+  const parts = time.split(":");
+  const hours = parseInt(parts[0] ?? "", 10);
+  const minutes = parseInt(parts[1] ?? "", 10);
   if (
     isNaN(hours) ||
     isNaN(minutes) ||

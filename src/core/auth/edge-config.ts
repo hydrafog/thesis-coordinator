@@ -16,14 +16,14 @@ export const edgeAuthConfig: NextAuthConfig = {
         }
         const candidateRoles = (user as { roles?: UserRole[] }).roles;
         if (Array.isArray(candidateRoles)) {
-          token.roles = candidateRoles;
+          token["roles"] = candidateRoles;
         }
       }
       return token;
     },
     session({ session, token }) {
-      const roles = Array.isArray(token.roles)
-        ? (token.roles as UserRole[])
+      const roles = Array.isArray(token["roles"])
+        ? (token["roles"] as UserRole[])
         : [];
       return {
         ...session,
