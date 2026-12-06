@@ -86,7 +86,7 @@ function AgendaEntry({
       </div>
 
       <div className="record__end">
-        <span className="agenda__duration">{slot.durationMinutes} min</span>
+        <span className="mono muted">{slot.durationMinutes} min</span>
         <StatusBadge status={badge.status} label={badge.label} />
         {isAdmin && (
           <AgendaAdminControls

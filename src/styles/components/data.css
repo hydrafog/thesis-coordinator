@@ -264,6 +264,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.grades__result--small {
+  font-size: var(--text-title);
+}
+
 .form-grid {
   display: grid;
   gap: var(--space-5);

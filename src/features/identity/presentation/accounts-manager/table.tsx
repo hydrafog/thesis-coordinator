@@ -40,7 +40,7 @@ function AccountRow({
         <Person name={account.name} sub={account.email} />
       </TableCell>
       <TableCell>
-        <div className="chips">
+        <div className="cluster">
           {account.roles.map((role) => (
             <StatusBadge
               key={role}

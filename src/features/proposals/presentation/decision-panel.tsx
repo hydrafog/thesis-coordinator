@@ -32,7 +32,11 @@ export function DecisionPanel({
 
   return (
     <>
-      <DecisionButtons compact={compact} onOpen={panel.openDialog} />
+      <DecisionButtons
+        compact={compact}
+        canRequestChanges={proposal.state !== "CHANGES_REQUESTED"}
+        onOpen={panel.openDialog}
+      />
 
       <Dialog
         open={panel.activeDecision !== null}

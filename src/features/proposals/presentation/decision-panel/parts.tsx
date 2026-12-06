@@ -9,13 +9,15 @@ import type { DecisionMeta, DecisionType } from "./meta";
 
 export function DecisionButtons({
   compact,
+  canRequestChanges = true,
   onOpen,
 }: {
   compact: boolean;
+  canRequestChanges?: boolean;
   onOpen: (decision: DecisionType) => void;
 }) {
   return (
-    <div className="table__actions">
+    <div className="cluster">
       <Button
         label="Approve"
         variant={compact ? "ghost" : "primary"}
@@ -25,15 +27,17 @@ export function DecisionButtons({
         data-decision="approved"
         onClick={() => onOpen("APPROVED")}
       />
-      <Button
-        label="Ask for edits"
-        variant={compact ? "ghost" : "secondary"}
-        size="sm"
-        iconOnly={compact}
-        icon={compact ? <Icon name="chat-1-line" small /> : undefined}
-        data-decision="changes-requested"
-        onClick={() => onOpen("CHANGES_REQUESTED")}
-      />
+      {canRequestChanges && (
+        <Button
+          label="Ask for edits"
+          variant={compact ? "ghost" : "secondary"}
+          size="sm"
+          iconOnly={compact}
+          icon={compact ? <Icon name="chat-1-line" small /> : undefined}
+          data-decision="changes-requested"
+          onClick={() => onOpen("CHANGES_REQUESTED")}
+        />
+      )}
       <Button
         label="Reject"
         variant={compact ? "ghost" : "soft-danger"}
