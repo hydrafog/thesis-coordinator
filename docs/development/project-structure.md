@@ -1,8 +1,10 @@
 # Project structure
 
-Feature-sliced Next.js 16 App Router repository. `src/core` holds shared infrastructure independent of features; `src/features/<name>` owns domain rules, repositories, services, presentation, and server actions; `src/app` holds thin routes and API handlers; `src/styles` holds the modular Thesara custom CSS design system; `assets/` stores organized brand, banner, font, and screenshot assets.
+Thesara is a feature-sliced Next.js 16 App Router repository. Shared infrastructure lives under `src/core`, vertical feature slices live under `src/features`, thin routes and route-scoped `_page/` helpers live under `src/app`, modular CSS lives under `src/styles`, and organized brand, banner, font, and screenshot assets live under `assets/`.
 
 ## Top-level tree
+
+The layout below shows the primary directories at the repository root.
 
 ```text
 .
@@ -12,14 +14,14 @@ Feature-sliced Next.js 16 App Router repository. `src/core` holds shared infrast
 │   ├── banners/              # README light/dark section banner SVGs
 │   ├── brand/                # Thesara crest + light/dark README hero SVGs
 │   ├── fonts/                # Local .woff2 fonts (Darker Grotesque, IBM Plex Sans, Red Hat Display, Space Grotesk)
-│   └── screenshots/          # Light and dark application screen grids
-├── docs/                     # Repository documentation (MkDocs/Typst compatible)
+│   └── screenshots/          # Transparent light and dark application screen grids
+├── docs/                     # Repository documentation
 ├── prisma/                   # schema.prisma + seed.mjs (no migrations/)
 ├── scripts/                  # export/, project/, validation/ scripts
 ├── src/
-│   ├── app/                  # App Router pages, route groups, API handlers
-│   ├── core/                 # Shared infrastructure & UI primitives
-│   ├── features/             # 8 vertical feature slices
+│   ├── app/                  # App Router pages, route groups, _page/ helpers, API handlers
+│   ├── core/                 # Shared infrastructure and UI primitives
+│   ├── features/             # 9 vertical feature slices
 │   ├── lib/                  # Date, format, and Zod helpers
 │   ├── styles/               # Modular Thesara CSS design system
 │   ├── types/                # Global environment typings
@@ -34,81 +36,78 @@ Feature-sliced Next.js 16 App Router repository. `src/core` holds shared infrast
 └── tsconfig*.json
 ```
 
-## `src/app`
+## App Router tree (`src/app`)
 
-Route groups `(auth)`, `(student)`, `(coordinator)`, and `(admin)` share `WorkspaceLayout` without adding URL segments.
+Route groups `(auth)`, `(student)`, `(coordinator)`, and `(admin)` share `WorkspaceLayout`, `loading.tsx`, and `error.tsx` boundaries without altering URLs. Non-trivial pages split data loading and section rendering into sibling `_page/` modules so every file stays at or below 300 lines.
 
 ```text
 src/app/
 ├── layout.tsx                           # Root layout, local fonts, boot script, IconSprite
 ├── page.tsx                             # Role-aware redirect to default home
 ├── (auth)/
+│   ├── error.tsx, loading.tsx
 │   ├── sign-in/page.tsx                 # Public Thesara sign-in
-│   └── onboarding/page.tsx              # Profile, email verification, appearance
+│   └── onboarding/page.tsx              # Profile, email verification, display preferences
 ├── (student)/
-│   ├── layout.tsx                       # WorkspaceLayout
-│   ├── supervision/page.tsx             # My Thesis (Student home)
+│   ├── error.tsx, layout.tsx, loading.tsx
+│   ├── supervision/                     # My Thesis (Student home) + _page/{data,sections}.tsx
 │   ├── proposals/page.tsx               # Find an Advisor
 │   ├── messages/page.tsx                # Student messages
-│   └── defense/page.tsx                 # Defense & Grade
+│   └── defense/                         # Defense & Grade + _page/{data,sections}.tsx
 ├── (coordinator)/
-│   ├── layout.tsx                       # WorkspaceLayout
-│   ├── overview/page.tsx                # Advisor Home
-│   ├── students/page.tsx                # My Students (Requests + Chapter Feedback & Deadlines)
+│   ├── error.tsx, layout.tsx, loading.tsx
+│   ├── overview/                        # Advisor Home + _page/{client-shell,data,sections}.tsx
+│   ├── students/                        # My Students + _page/prompt.tsx
 │   └── coordinator/
 │       ├── messages/page.tsx            # Advisor messages
-│       └── schedule/page.tsx            # Defense (Schedule + Grading tabs)
+│       └── schedule/                    # Defense (Schedule + Grading tabs) + _page/{grading,mapping}.ts
 ├── (admin)/
-│   ├── layout.tsx                       # WorkspaceLayout
+│   ├── error.tsx, layout.tsx, loading.tsx
 │   ├── accounts/page.tsx                # Accounts administration (Admin home)
-│   ├── committees/
-│   │   ├── page.tsx                     # Examination committees
-│   │   └── committee-controls.tsx       # Local client controls
-│   ├── admin/schedule/
-│   │   ├── page.tsx                     # Staff defense schedule
-│   │   └── schedule-controls.tsx        # Local client controls
-│   ├── dossiers/page.tsx                # Defense dossier verification
-│   └── reports/page.tsx                 # Staff placeholder
+│   ├── committees/                      # Committees + committee-controls/ + _page/{data,sections}.tsx
+│   ├── admin/schedule/                  # Admin Schedule + schedule-controls.tsx + _page/{mapping,rail}.tsx
+│   ├── dossiers/                        # Defense Dossiers + _page/view.tsx
+│   └── reports/                         # Reports & Audit Log + _page/{data,sections}.tsx
 └── api/
     ├── auth/[...nextauth]/route.ts
     ├── auth/verify/route.ts
     ├── files/[...key]/route.ts
     ├── messages/route.ts
     ├── reminders/dispatch/route.ts
+    ├── reports/{grades,schedule}/route.ts
     ├── submissions/route.ts
     └── supervisor-reports/route.ts
 ```
 
-## `src/core`
+## Shared infrastructure (`src/core`)
 
-- `auth/`: Auth.js config, edge config, session helpers (`getSessionUser`, `requireUser`, `requireRole`), `domain.ts` (`canAccessPath`, `defaultHomePathForRoles`), `demo-accounts.ts`.
-- `config/`: Typed environment access (`app-config.ts`).
-- `db/`: Prisma singleton (`prisma.ts`) and `runInTransaction`.
-- `errors/`: `DomainError`, `runAction`, `errorResponse`.
-- `events/`: Socket.IO server (`server.ts`), channel authorization (`authorization.ts`), publisher (`publisher.ts`), browser client (`client.ts`).
+Shared modules keep zero imports from `src/features` or `src/app`.
+
+- `auth/`: Auth.js config (`config/`, `config.ts`), edge config, session and role guards (`session.ts`, `guards.ts`, `roles.ts`), `domain.ts`, `demo-accounts.ts`.
+- `config/`: Typed environment configuration (`app-config.ts`).
+- `db/`: Prisma singleton (`prisma.ts`) and transaction helper (`transaction.ts`).
+- `documents/`: PDF text extraction (`pdf-text.ts`).
+- `errors/`: `DomainError`, `runAction`, and HTTP error mapping.
+- `events/`: Socket.IO server (`socket-server/`, `socket-server.ts`, `main.ts`), channel authorization, publisher (`bus.ts`), and browser client (`client.ts`).
 - `logging/`: Structured JSON logger (`logger.ts`).
-- `mail/`: Nodemailer transport and Thesara plain-text email templates (`templates.ts`).
-- `pdf/`: Hand-rolled Assignment PDF builder (`assignment.tsx`) and Defense Minutes generator (`minutes.tsx`).
-- `storage/`: MinIO S3 adapter, HMAC download grants (`signed-url.ts`), upload validation helpers.
-- `ui/`: Thesara primitives (`app-shell.tsx`, `inspector.tsx`, `account-menu.tsx`, `appearance/state.ts`, `appearance/controls.tsx`, `avatar.tsx`, `button.tsx`, `date-chip.tsx`, `dialog.tsx`, `empty-state.tsx`, `icon.tsx`, `metric.tsx`, `panel.tsx`, `person.tsx`, `progress.tsx`, `status-badge.tsx`, `table.tsx`, `index.ts`).
+- `mail/`: Nodemailer transport and Thesara plain-text email templates.
+- `pdf/`: Hand-rolled Assignment PDF (`assignment.tsx`, `simple-pdf.ts`) and Defense Minutes (`minutes/`, `minutes.tsx`).
+- `reports/`: CSV and PDF schedule/grades formatters (`export-formatters.ts`).
+- `storage/`: MinIO S3 adapter, HMAC download grants (`signed-url.ts`), and multipart upload guard (`upload-request.ts`).
+- `ui/`: Modular Thesara primitives (`app-shell/`, `appearance/`, `account-menu/`, `dialog/`, `inspector.tsx`, `avatar.tsx`, `button.tsx`, `date-chip.tsx`, `empty-state.tsx`, `icon.tsx`, `metric.tsx`, `panel.tsx`, `person.tsx`, `progress.tsx`, `route-boundaries.tsx`, `status-badge.tsx`, `table.tsx`, `toast.tsx`, `index.ts`).
 
-## `src/features`
+## Feature slices (`src/features`)
 
-Each slice organizes `domain/`, `data/`, `service/` (when needed), `presentation/`, `actions.ts`, and `index.ts`:
+Each vertical slice organizes `domain/`, `data/`, optional `service/`, modular `presentation/` folders, `actions/` or `actions.ts`, and `index.ts`.
 
-- `identity`: profiles, advisor directory, role navigation (`domain/role.ts`), sign-in, account administration.
-- `proposals`: topic submission, revision, atomic quota-guarded decisions.
-- `supervision`: `StudentThesisView`, `StudentTable`, `StudentDetailInspector`, `StudentFeedbackPanel`, `MilestoneList`, `DeadlineForm`, reminders, assignment PDF storage.
-- `submissions`: versioned PDF/ZIP uploads, `VersionList`, `LockControl`, file authorization.
-- `review`: `ChapterAnnotator`, `SimilarityReport` (`local-shingle-containment`), `SupervisorReportForm`.
-- `messaging`: `MessagesWorkspace`, `ConversationList`, `ChatPanel`, `AttachmentPicker`.
-- `defense`: `DefenseTabs`, `ScheduleBoard`, `SlotEditor`, `DossierChecklist`, committees, conflict checks.
-- `grading`: `GradeEntry`, `LiveAverage`, `SessionControls`, weighted mean, minutes recording.
+- `identity`: Profiles (`profile-form/`), advisor directory (`coordinator-directory/`), role navigation (`domain/role.ts`), sign-in (`sign-in-form/`), workspace shell (`workspace-layout.tsx`), and accounts administration (`accounts-manager/`).
+- `proposals`: Topic submission and revision (`proposal-form/`, `proposal-list.tsx`), atomic quota-guarded decisions (`decision-panel/`, `proposal-repository/`).
+- `supervision`: Student thesis view (`student/thesis-view/`), advisor student roster and feedback (`student/table/`, `student/detail-inspector.tsx`, `student/feedback-panel.tsx`, `student/topbar-triggers.tsx`), milestones (`milestone-list/`, `deadline-form/`), reminders, and assignment PDF storage.
+- `submissions`: Versioned PDF/ZIP uploads (`upload-form/`, `supervision-upload-controls.tsx`, `version-list.tsx`), final locking (`lock-control/`), and file access authorization.
+- `review`: Chapter annotations (`chapter-annotator/`), local shingle similarity (`similarity-report/`), and advisor reports (`supervisor-report-form/`).
+- `messaging`: Supervision inbox and single/multi-thread chat (`messages-workspace.tsx`, `conversation-list.tsx`, `chat-panel/`, `attachment-picker.tsx`).
+- `defense`: Consolidated defense tabs (`defense-tabs/`), schedule board (`schedule-board/`), slot editor (`slot-editor/`), dossier checklist (`dossier-checklist/`), committees, and conflict checks (`actions/`).
+- `grading`: Committee grade entry (`grade-entry/`), weighted mean readout (`live-average.tsx`), session close controls (`session-controls/`), and minutes recording (`actions/`).
+- `reports`: Searchable and filterable staff audit log viewer (`reports-viewer/`).
 
-## Dependency rules
-
-- `src/core` never imports from `src/features` or `src/app`.
-- `src/features/<name>/domain` contains pure logic without Next.js or Prisma dependencies.
-- `src/app` delegates business logic to feature repositories, services, and actions.
-
-See [Architecture](../architecture/index.md), [Pages](pages.md), and [Coding style](coding-style.md).
+See [Architecture](../architecture/index.md), [Pages](pages.md), [Design system](design.md), and [Coding style](coding-style.md).
