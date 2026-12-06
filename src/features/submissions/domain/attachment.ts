@@ -63,20 +63,19 @@ function formatForFileName(fileName: string): UploadFormat | null {
   );
 }
 
-export function validateUpload(
-  candidate: UploadCandidate,
-  options: UploadOptions,
-): UploadFormat {
-  if (candidate.size > options.maxBytes) {
+function assertSizeAccepted(size: number, maxBytes: number): void {
+  if (size > maxBytes) {
     throw new DomainError(
       "upload_too_large",
-      `Files larger than ${Math.floor(options.maxBytes / 1_048_576)} MB are not accepted.`,
+      `Files larger than ${Math.floor(maxBytes / 1_048_576)} MB are not accepted.`,
     );
   }
-  if (candidate.size <= 0) {
+  if (size <= 0) {
     throw new DomainError("validation_failed", "The file is empty.");
   }
-  const name = candidate.fileName;
+}
+
+function assertFileNameValid(name: string): void {
   if (
     name.trim() === "" ||
     name.length > MAX_FILE_NAME_LENGTH ||
@@ -87,8 +86,13 @@ export function validateUpload(
   ) {
     throw new DomainError("invalid_filename", "The file name is not valid.");
   }
-  const allowed = options.formats ?? ALL_UPLOAD_FORMATS;
-  const format = formatForFileName(name);
+}
+
+function resolveAllowedFormat(
+  candidate: UploadCandidate,
+  allowed: UploadFormat[],
+): UploadFormat {
+  const format = formatForFileName(candidate.fileName);
   if (
     !format ||
     !allowed.includes(format) ||
@@ -100,6 +104,15 @@ export function validateUpload(
     );
   }
   return format;
+}
+
+export function validateUpload(
+  candidate: UploadCandidate,
+  options: UploadOptions,
+): UploadFormat {
+  assertSizeAccepted(candidate.size, options.maxBytes);
+  assertFileNameValid(candidate.fileName);
+  return resolveAllowedFormat(candidate, options.formats ?? ALL_UPLOAD_FORMATS);
 }
 
 export function assertContentMatchesFormat(

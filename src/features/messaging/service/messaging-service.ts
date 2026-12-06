@@ -21,7 +21,10 @@ import {
   conversationRepository,
   type ConversationContext,
 } from "../data/conversation-repository";
-import { messageRepository } from "../data/message-repository";
+import {
+  messageRepository,
+  type CreateMessageInput,
+} from "../data/message-repository";
 import {
   assertParticipant,
   previewOf,
@@ -63,13 +66,21 @@ async function requireParticipantIds(
   return participantIds;
 }
 
-async function alertOfflineRecipient(
-  context: ConversationContext | null,
-  messageId: string,
-  conversationId: string,
-  senderId: string,
-  recipientId: string,
-): Promise<void> {
+interface OfflineRecipientAlert {
+  context: ConversationContext | null;
+  messageId: string;
+  conversationId: string;
+  senderId: string;
+  recipientId: string;
+}
+
+async function alertOfflineRecipient({
+  context,
+  messageId,
+  conversationId,
+  senderId,
+  recipientId,
+}: OfflineRecipientAlert): Promise<void> {
   try {
     if (
       !context ||
@@ -111,6 +122,75 @@ export interface SendMessageInput {
   file: File | null;
 }
 
+async function storeMessageAttachment(
+  file: File,
+  conversationId: string,
+): Promise<StoredFileDescriptor> {
+  const format = validateUpload(
+    {
+      fileName: file.name,
+      size: file.size,
+      mimeType: file.type,
+    },
+    { maxBytes: getMaxUploadBytes() },
+  );
+  return storeFile({
+    prefix: `messages/${conversationId}`,
+    fileName: file.name,
+    format,
+    bytes: Buffer.from(await file.arrayBuffer()),
+  });
+}
+
+async function createMessageOrDiscard(
+  input: CreateMessageInput,
+): Promise<StoredMessage> {
+  try {
+    return await messageRepository.create(input);
+  } catch (error) {
+    if (input.attachment) {
+      await discardFile(input.attachment.fileKey);
+    }
+    throw error;
+  }
+}
+
+interface MessageAnnouncement {
+  message: StoredMessage;
+  conversationId: string;
+  participantIds: string[];
+  senderId: string;
+}
+
+async function announceMessage({
+  message,
+  conversationId,
+  participantIds,
+  senderId,
+}: MessageAnnouncement): Promise<void> {
+  const { recipients } = await publishEvent({
+    channel: EVENT_CHANNELS.conversation(conversationId),
+    event: REALTIME_EVENTS.MESSAGE_CREATED,
+    payload: {
+      messageId: message.id,
+      conversationId,
+      senderId,
+    },
+    excludeUserId: senderId,
+  });
+
+  const recipientId = recipientOf(participantIds, senderId);
+  if (recipients === 0 && recipientId) {
+    await alertOfflineRecipient({
+      context: await conversationRepository.findContext(conversationId),
+      messageId: message.id,
+      conversationId,
+      senderId,
+      recipientId,
+    });
+  }
+}
+
 export async function sendMessage(
   input: SendMessageInput,
 ): Promise<MessageView> {
@@ -121,60 +201,23 @@ export async function sendMessage(
   );
   const content = validateMessage(input.content, input.file !== null);
 
-  let stored: StoredFileDescriptor | null = null;
-  if (input.file) {
-    const format = validateUpload(
-      {
-        fileName: input.file.name,
-        size: input.file.size,
-        mimeType: input.file.type,
-      },
-      { maxBytes: getMaxUploadBytes() },
-    );
-    stored = await storeFile({
-      prefix: `messages/${conversationId}`,
-      fileName: input.file.name,
-      format,
-      bytes: Buffer.from(await input.file.arrayBuffer()),
-    });
-  }
+  const stored = input.file
+    ? await storeMessageAttachment(input.file, conversationId)
+    : null;
 
-  let message: StoredMessage;
-  try {
-    message = await messageRepository.create({
-      conversationId,
-      senderId: input.actor.id,
-      content,
-      attachment: stored,
-    });
-  } catch (error) {
-    if (stored) {
-      await discardFile(stored.fileKey);
-    }
-    throw error;
-  }
-
-  const { recipients } = await publishEvent({
-    channel: EVENT_CHANNELS.conversation(conversationId),
-    event: REALTIME_EVENTS.MESSAGE_CREATED,
-    payload: {
-      messageId: message.id,
-      conversationId,
-      senderId: input.actor.id,
-    },
-    excludeUserId: input.actor.id,
+  const message = await createMessageOrDiscard({
+    conversationId,
+    senderId: input.actor.id,
+    content,
+    attachment: stored,
   });
 
-  const recipientId = recipientOf(participantIds, input.actor.id);
-  if (recipients === 0 && recipientId) {
-    await alertOfflineRecipient(
-      await conversationRepository.findContext(conversationId),
-      message.id,
-      conversationId,
-      input.actor.id,
-      recipientId,
-    );
-  }
+  await announceMessage({
+    message,
+    conversationId,
+    participantIds,
+    senderId: input.actor.id,
+  });
 
   return toMessageView(message, input.actor.id);
 }

@@ -1,7 +1,7 @@
 import { prisma } from "@/core/db/prisma";
 import type { FileAccessContext } from "../domain/file-access";
 
-export async function findFileAccessContext(
+async function findVersionContext(
   fileKey: string,
 ): Promise<FileAccessContext | null> {
   const version = await prisma.fileVersion.findUnique({
@@ -32,7 +32,12 @@ export async function findFileAccessContext(
       staffAllowed: true,
     };
   }
+  return null;
+}
 
+async function findReportContext(
+  fileKey: string,
+): Promise<FileAccessContext | null> {
   const report = await prisma.supervisorReport.findUnique({
     where: { fileKey },
     select: {
@@ -57,7 +62,12 @@ export async function findFileAccessContext(
       staffAllowed: true,
     };
   }
+  return null;
+}
 
+async function findAttachmentContext(
+  fileKey: string,
+): Promise<FileAccessContext | null> {
   const attachment = await prisma.attachment.findUnique({
     where: { fileKey },
     select: {
@@ -82,7 +92,12 @@ export async function findFileAccessContext(
       staffAllowed: false,
     };
   }
+  return null;
+}
 
+async function findDossierContext(
+  fileKey: string,
+): Promise<FileAccessContext | null> {
   const dossierItem = await prisma.defenseFileItem.findFirst({
     where: { fileKey },
     select: {
@@ -114,7 +129,12 @@ export async function findFileAccessContext(
       staffAllowed: true,
     };
   }
+  return null;
+}
 
+async function findMinutesContext(
+  fileKey: string,
+): Promise<FileAccessContext | null> {
   const minutes = await prisma.defenseMinutes.findFirst({
     where: { pdfKey: fileKey },
     select: {
@@ -156,6 +176,17 @@ export async function findFileAccessContext(
       staffAllowed: true,
     };
   }
-
   return null;
+}
+
+export async function findFileAccessContext(
+  fileKey: string,
+): Promise<FileAccessContext | null> {
+  return (
+    (await findVersionContext(fileKey)) ??
+    (await findReportContext(fileKey)) ??
+    (await findAttachmentContext(fileKey)) ??
+    (await findDossierContext(fileKey)) ??
+    (await findMinutesContext(fileKey))
+  );
 }

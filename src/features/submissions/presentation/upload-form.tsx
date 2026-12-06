@@ -1,9 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/core/ui/button";
-import { useToast } from "@/core/ui/toast";
+import { useUploadForm } from "./upload-form/use-upload-form";
 
 export interface UploadFormProps {
   thesisId: string;
@@ -13,6 +11,76 @@ export interface UploadFormProps {
   onSuccess?: () => void;
 }
 
+function DraftDetailFields({
+  thesisId,
+  milestones,
+}: Pick<UploadFormProps, "thesisId" | "milestones">) {
+  return (
+    <>
+      <div className="field">
+        <label className="field__label" htmlFor={`title-${thesisId}`}>
+          Draft title
+        </label>
+        <input
+          className="input"
+          id={`title-${thesisId}`}
+          name="title"
+          maxLength={120}
+          required
+        />
+      </div>
+      {milestones.length > 0 && (
+        <div className="field">
+          <label className="field__label" htmlFor={`milestone-${thesisId}`}>
+            Milestone
+          </label>
+          <select
+            className="select"
+            id={`milestone-${thesisId}`}
+            name="milestoneId"
+            defaultValue=""
+          >
+            <option value="">No milestone</option>
+            {milestones.map((milestone) => (
+              <option key={milestone.id} value={milestone.id}>
+                {milestone.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+    </>
+  );
+}
+
+function FileField({
+  thesisId,
+  submissionId,
+  limitMb,
+}: Pick<UploadFormProps, "thesisId" | "submissionId"> & { limitMb: number }) {
+  return (
+    <div className="field">
+      <label
+        className="field__label"
+        htmlFor={`file-${submissionId ?? thesisId}`}
+      >
+        {submissionId ? "New version" : "File"}
+      </label>
+      <input
+        className="input"
+        id={`file-${submissionId ?? thesisId}`}
+        name="file"
+        type="file"
+        accept=".pdf,.zip,application/pdf,application/zip"
+        required
+      />
+      <span className="chat__composer-note">
+        PDF or ZIP, up to {limitMb} MB.
+      </span>
+    </div>
+  );
+}
+
 export function UploadForm({
   thesisId,
   submissionId,
@@ -20,53 +88,10 @@ export function UploadForm({
   maxBytes,
   onSuccess,
 }: UploadFormProps) {
-  const router = useRouter();
-  const { showToast } = useToast();
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const limitMb = Math.floor(maxBytes / 1_048_576);
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const file = data.get("file");
-    if (!(file instanceof File) || file.size === 0) {
-      setError("Choose a PDF or ZIP file.");
-      return;
-    }
-    if (file.size > maxBytes) {
-      setError(`Files larger than ${limitMb} MB are not accepted.`);
-      return;
-    }
-    setError(null);
-    setBusy(true);
-    try {
-      const response = await fetch("/api/submissions", {
-        method: "POST",
-        body: data,
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        const message = body?.error ?? "The upload failed.";
-        setError(message);
-        showToast({ message, tone: "error" });
-        return;
-      }
-      form.reset();
-      showToast({ message: "Draft uploaded", tone: "success" });
-      onSuccess?.();
-      router.refresh();
-    } catch {
-      const message = "Network error while uploading the draft.";
-      setError(message);
-      showToast({ message, tone: "error" });
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { error, busy, limitMb, handleSubmit } = useUploadForm({
+    maxBytes,
+    onSuccess,
+  });
 
   return (
     <form className="form-grid" onSubmit={handleSubmit} noValidate>
@@ -74,60 +99,13 @@ export function UploadForm({
       {submissionId ? (
         <input type="hidden" name="submissionId" value={submissionId} />
       ) : (
-        <>
-          <div className="field">
-            <label className="field__label" htmlFor={`title-${thesisId}`}>
-              Draft title
-            </label>
-            <input
-              className="input"
-              id={`title-${thesisId}`}
-              name="title"
-              maxLength={120}
-              required
-            />
-          </div>
-          {milestones.length > 0 && (
-            <div className="field">
-              <label className="field__label" htmlFor={`milestone-${thesisId}`}>
-                Milestone
-              </label>
-              <select
-                className="select"
-                id={`milestone-${thesisId}`}
-                name="milestoneId"
-                defaultValue=""
-              >
-                <option value="">No milestone</option>
-                {milestones.map((milestone) => (
-                  <option key={milestone.id} value={milestone.id}>
-                    {milestone.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </>
+        <DraftDetailFields thesisId={thesisId} milestones={milestones} />
       )}
-      <div className="field">
-        <label
-          className="field__label"
-          htmlFor={`file-${submissionId ?? thesisId}`}
-        >
-          {submissionId ? "New version" : "File"}
-        </label>
-        <input
-          className="input"
-          id={`file-${submissionId ?? thesisId}`}
-          name="file"
-          type="file"
-          accept=".pdf,.zip,application/pdf,application/zip"
-          required
-        />
-        <span className="chat__composer-note">
-          PDF or ZIP, up to {limitMb} MB.
-        </span>
-      </div>
+      <FileField
+        thesisId={thesisId}
+        submissionId={submissionId}
+        limitMb={limitMb}
+      />
       {error && (
         <p className="feedback feedback--error" role="alert">
           {error}

@@ -65,6 +65,57 @@ export interface AddVersionInput {
   extractedText: string | null;
 }
 
+interface SubmissionWithVersions {
+  submission: Submission;
+  versions: number[];
+}
+
+async function loadExistingSubmission(
+  tx: Prisma.TransactionClient,
+  submissionId: string,
+  thesisId: string,
+): Promise<SubmissionWithVersions> {
+  const existing = await tx.submission.findFirst({
+    where: { id: submissionId, thesisId },
+    select: { id: true },
+  });
+  if (!existing) {
+    throw new DomainError("not_found", "Submission not found.");
+  }
+  const touched = await tx.submission.updateMany({
+    where: { id: existing.id, state: { not: SubmissionState.LOCKED } },
+    data: { updatedAt: new Date() },
+  });
+  if (touched.count === 0) {
+    assertAcceptsUploads(SubmissionState.LOCKED);
+  }
+  const submission = await tx.submission.findUniqueOrThrow({
+    where: { id: existing.id },
+  });
+  const versions = (
+    await tx.fileVersion.findMany({
+      where: { submissionId: submission.id },
+      select: { version: true },
+    })
+  ).map((entry) => entry.version);
+  return { submission, versions };
+}
+
+async function createSubmission(
+  tx: Prisma.TransactionClient,
+  input: AddVersionInput,
+): Promise<SubmissionWithVersions> {
+  const submission = await tx.submission.create({
+    data: {
+      thesisId: input.thesisId,
+      milestoneId: input.milestoneId,
+      title: input.title,
+      notes: input.notes,
+    },
+  });
+  return { submission, versions: [] };
+}
+
 export class SubmissionRepository {
   async findThesisAccess(thesisId: string): Promise<ThesisAccess | null> {
     const thesis = await prisma.thesis.findUnique({
@@ -154,43 +205,9 @@ export class SubmissionRepository {
     input: AddVersionInput,
   ): Promise<{ submission: Submission; fileVersion: FileVersion }> {
     return runInTransaction(async (tx) => {
-      let submission: Submission;
-      let versions: number[] = [];
-
-      if (input.submissionId) {
-        const existing = await tx.submission.findFirst({
-          where: { id: input.submissionId, thesisId: input.thesisId },
-          select: { id: true },
-        });
-        if (!existing) {
-          throw new DomainError("not_found", "Submission not found.");
-        }
-        const touched = await tx.submission.updateMany({
-          where: { id: existing.id, state: { not: SubmissionState.LOCKED } },
-          data: { updatedAt: new Date() },
-        });
-        if (touched.count === 0) {
-          assertAcceptsUploads(SubmissionState.LOCKED);
-        }
-        submission = await tx.submission.findUniqueOrThrow({
-          where: { id: existing.id },
-        });
-        versions = (
-          await tx.fileVersion.findMany({
-            where: { submissionId: submission.id },
-            select: { version: true },
-          })
-        ).map((entry) => entry.version);
-      } else {
-        submission = await tx.submission.create({
-          data: {
-            thesisId: input.thesisId,
-            milestoneId: input.milestoneId,
-            title: input.title,
-            notes: input.notes,
-          },
-        });
-      }
+      const { submission, versions } = input.submissionId
+        ? await loadExistingSubmission(tx, input.submissionId, input.thesisId)
+        : await createSubmission(tx, input);
 
       const fileVersion = await tx.fileVersion.create({
         data: {

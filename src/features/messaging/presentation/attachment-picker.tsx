@@ -13,6 +13,18 @@ export interface AttachmentPickerProps {
   onError: (message: string) => void;
 }
 
+function AttachedFile({ file, onClear }: { file: File; onClear: () => void }) {
+  return (
+    <span className="bubble__file">
+      <Icon name="document-2-line" small />
+      <span>{file.name}</span>
+      <Button size="sm" variant="ghost" onClick={onClear}>
+        Remove
+      </Button>
+    </span>
+  );
+}
+
 export function AttachmentPicker({
   id,
   file,
@@ -57,15 +69,7 @@ export function AttachmentPicker({
         disabled={disabled}
         onChange={handleChange}
       />
-      {file && (
-        <span className="bubble__file">
-          <Icon name="document-2-line" small />
-          <span>{file.name}</span>
-          <Button size="sm" variant="ghost" onClick={clear}>
-            Remove
-          </Button>
-        </span>
-      )}
+      {file && <AttachedFile file={file} onClear={clear} />}
     </>
   );
 }

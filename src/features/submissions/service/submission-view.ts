@@ -66,6 +66,51 @@ function topMatchRatios(metadata: unknown): number[] {
     .filter((ratio): ratio is number => typeof ratio === "number");
 }
 
+type FileVersionRecord = SubmissionDetail["fileVersions"][number];
+type ReviewRecord = SubmissionDetail["reviews"][number];
+type SimilarityRecord = NonNullable<SubmissionDetail["similarityReport"]>;
+
+function toVersionView(file: FileVersionRecord, viewerId: string): VersionView {
+  return {
+    id: file.id,
+    version: file.version,
+    fileName: file.fileName,
+    fileSize: file.fileSize,
+    mimeType: file.mimeType,
+    createdAt: file.createdAt.toISOString(),
+    downloadUrl: createDownloadUrl(file.fileKey, viewerId),
+  };
+}
+
+function toReviewView(review: ReviewRecord): ReviewView {
+  return {
+    id: review.id,
+    version: review.version,
+    decision: review.decision,
+    comments: review.comments,
+    createdAt: review.createdAt.toISOString(),
+    annotations: review.annotations.map((annotation) => ({
+      id: annotation.id,
+      chapter: annotation.chapter,
+      page: annotation.page,
+      quote: annotation.quote,
+      comment: annotation.comment,
+    })),
+  };
+}
+
+function toSimilarityView(report: SimilarityRecord): SimilarityView {
+  return {
+    state: report.state,
+    score: report.score,
+    provider: report.provider,
+    inputVersion: report.inputVersion,
+    resolution: report.resolution,
+    resolutionNotes: report.resolutionNotes,
+    topMatches: topMatchRatios(report.metadata),
+  };
+}
+
 export function toSubmissionView(
   detail: SubmissionDetail,
   viewerId: string,
@@ -82,40 +127,8 @@ export function toSubmissionView(
     milestoneTitle: detail.milestone?.title ?? null,
     reviewState: deriveReviewState(latestVersion, detail.reviews),
     latestVersion,
-    versions: detail.fileVersions.map((file) => ({
-      id: file.id,
-      version: file.version,
-      fileName: file.fileName,
-      fileSize: file.fileSize,
-      mimeType: file.mimeType,
-      createdAt: file.createdAt.toISOString(),
-      downloadUrl: createDownloadUrl(file.fileKey, viewerId),
-    })),
-    reviews: detail.reviews.map((review) => ({
-      id: review.id,
-      version: review.version,
-      decision: review.decision,
-      comments: review.comments,
-      createdAt: review.createdAt.toISOString(),
-      annotations: review.annotations.map((annotation) => ({
-        id: annotation.id,
-        chapter: annotation.chapter,
-        page: annotation.page,
-        quote: annotation.quote,
-        comment: annotation.comment,
-      })),
-    })),
-    similarity:
-      includeSimilarity && report
-        ? {
-            state: report.state,
-            score: report.score,
-            provider: report.provider,
-            inputVersion: report.inputVersion,
-            resolution: report.resolution,
-            resolutionNotes: report.resolutionNotes,
-            topMatches: topMatchRatios(report.metadata),
-          }
-        : null,
+    versions: detail.fileVersions.map((file) => toVersionView(file, viewerId)),
+    reviews: detail.reviews.map(toReviewView),
+    similarity: includeSimilarity && report ? toSimilarityView(report) : null,
   };
 }

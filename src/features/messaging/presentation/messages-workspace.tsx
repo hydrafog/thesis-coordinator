@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { SessionUser } from "@/core/auth/session";
 import { getMaxUploadBytes } from "@/core/config/app-config";
 import { prisma } from "@/core/db/prisma";
+import type { ConversationSummary } from "../domain/conversation";
 import { loadInbox, loadMessages } from "../service/messaging-service";
 import { ChatPanel } from "./chat-panel";
 import {
@@ -15,12 +16,9 @@ export interface MessagesWorkspaceProps {
   requestedId: string | null;
 }
 
-export async function MessagesWorkspace({
-  user,
-  basePath,
-  requestedId,
-}: MessagesWorkspaceProps) {
-  const conversations = await loadInbox(user);
+async function enrichConversations(
+  conversations: ConversationSummary[],
+): Promise<ConversationListItem[]> {
   const metadataRows =
     conversations.length > 0
       ? await prisma.conversation.findMany({
@@ -34,16 +32,43 @@ export async function MessagesWorkspace({
       : [];
   const metadataById = new Map(metadataRows.map((row) => [row.id, row]));
 
-  const enrichedConversations: ConversationListItem[] = conversations.map(
-    (conversation) => {
-      const meta = metadataById.get(conversation.id);
-      return {
-        ...conversation,
-        thesisId: meta?.thesisId ?? null,
-        thesisStatus: meta?.thesis?.status ?? null,
-      };
-    },
+  return conversations.map((conversation) => {
+    const meta = metadataById.get(conversation.id);
+    return {
+      ...conversation,
+      thesisId: meta?.thesisId ?? null,
+      thesisStatus: meta?.thesis?.status ?? null,
+    };
+  });
+}
+
+function MessagesLocked({ basePath }: { basePath: string }) {
+  const isAdvisor = basePath.startsWith("/coordinator");
+  return (
+    <section className="chat--locked">
+      <h2 className="section__label">Messages open after topic approval</h2>
+      <p className="muted-block">
+        {isAdvisor
+          ? "Private messages open automatically once you approve a student topic proposal."
+          : "Once your advisor approves your topic proposal, your private conversation appears here."}
+      </p>
+      <Link
+        className="btn btn--primary"
+        href={isAdvisor ? "/students" : "/supervision"}
+      >
+        {isAdvisor ? "Open My Students" : "Back to My Thesis"}
+      </Link>
+    </section>
   );
+}
+
+export async function MessagesWorkspace({
+  user,
+  basePath,
+  requestedId,
+}: MessagesWorkspaceProps) {
+  const conversations = await loadInbox(user);
+  const enrichedConversations = await enrichConversations(conversations);
 
   const active =
     enrichedConversations.find(
@@ -53,23 +78,7 @@ export async function MessagesWorkspace({
     null;
 
   if (!active) {
-    const isAdvisor = basePath.startsWith("/coordinator");
-    return (
-      <section className="chat--locked">
-        <h2 className="section__label">Messages open after topic approval</h2>
-        <p className="muted-block">
-          {isAdvisor
-            ? "Private messages open automatically once you approve a student topic proposal."
-            : "Once your advisor approves your topic proposal, your private conversation appears here."}
-        </p>
-        <Link
-          className="btn btn--primary"
-          href={isAdvisor ? "/students" : "/supervision"}
-        >
-          {isAdvisor ? "Open My Students" : "Back to My Thesis"}
-        </Link>
-      </section>
-    );
+    return <MessagesLocked basePath={basePath} />;
   }
 
   const messages = await loadMessages(user, active.id);

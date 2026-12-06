@@ -1,154 +1,26 @@
 "use client";
 
-import React, { useMemo } from "react";
-import Link from "next/link";
+import React from "react";
 import { Button } from "@/core/ui/button";
-import { EmptyState } from "@/core/ui/empty-state";
-import { FileIcon, Icon } from "@/core/ui/icon";
-import {
-  PageTopbarTriggers,
-  useInspector,
-  type TopbarTriggerItem,
-} from "@/core/ui/inspector";
-import { Person } from "@/core/ui/person";
+import { Icon } from "@/core/ui/icon";
+import { PageTopbarTriggers, useInspector } from "@/core/ui/inspector";
 import { BrailleBar } from "@/core/ui/progress";
 import { StatusBadge } from "@/core/ui/status-badge";
-import type { SubmissionView } from "@/features/submissions/service/submission-view";
 import type { MilestoneView } from "../domain/milestone";
 import { MilestoneList } from "./milestone-list";
+import type { ThesisInspectorProps } from "./student-thesis-view/inspectors";
+import {
+  useThesisTriggers,
+  useTopicInspector,
+} from "./student-thesis-view/use-inspectors";
 
-export interface StudentThesisViewProps {
+export interface StudentThesisViewProps extends ThesisInspectorProps {
   thesisTitle: string;
-  description: string;
-  objectives?: string | null;
-  technologies?: string | null;
-  advisorName: string;
-  advisorResearch?: string | null;
-  advisorUsed: number;
-  advisorQuota: number;
-  assignmentDownloadUrl?: string | null;
   milestones: MilestoneView[];
-  submissions: SubmissionView[];
   draftsSection: React.ReactNode;
 }
 
-function AssignmentPdfLink({ url }: { url?: string | null }) {
-  if (!url) return null;
-  return (
-    <a className="btn btn--tonal btn--sm" href={url}>
-      <Icon name="download-2-line" small />
-      <span>Signed topic approval (PDF)</span>
-    </a>
-  );
-}
-
-function AdvisorInspectorBody(props: StudentThesisViewProps) {
-  return (
-    <>
-      <Person
-        name={props.advisorName}
-        sub={props.advisorResearch ?? "Thesis advisor"}
-        size="lg"
-      />
-      <div className="kv">
-        <div className="kv__row">
-          <span className="kv__key">Current load</span>
-          <span className="kv__value mono">
-            {props.advisorUsed} of {props.advisorQuota} students
-          </span>
-        </div>
-      </div>
-      <div className="cluster">
-        <Link className="btn btn--primary btn--sm" href="/messages">
-          <Icon name="chat-1-line" small />
-          <span>Open messages</span>
-        </Link>
-        <Link className="btn btn--sm" href="/proposals">
-          Browse advisors
-        </Link>
-      </div>
-    </>
-  );
-}
-
-function TopicInspectorBody(props: StudentThesisViewProps) {
-  return (
-    <>
-      <div className="split">
-        <StatusBadge status="approved" />
-        <span className="mono muted">{props.advisorName}</span>
-      </div>
-      <div className="kv">
-        <div className="kv__row">
-          <span className="kv__key">Description</span>
-          <p className="kv__value kv__value--prose">{props.description}</p>
-        </div>
-        {props.objectives ? (
-          <div className="kv__row">
-            <span className="kv__key">Objectives</span>
-            <p className="kv__value kv__value--prose">{props.objectives}</p>
-          </div>
-        ) : null}
-        {props.technologies ? (
-          <div className="kv__row">
-            <span className="kv__key">Tools or methods</span>
-            <span className="kv__value mono">{props.technologies}</span>
-          </div>
-        ) : null}
-      </div>
-      <AssignmentPdfLink url={props.assignmentDownloadUrl} />
-    </>
-  );
-}
-
-function FilesInspectorBody({
-  submissions,
-  assignmentDownloadUrl,
-}: Pick<StudentThesisViewProps, "submissions" | "assignmentDownloadUrl">) {
-  const files = submissions.flatMap((s) =>
-    s.versions.map((v) => ({ ...v, submissionTitle: s.title })),
-  );
-
-  return (
-    <>
-      <AssignmentPdfLink url={assignmentDownloadUrl} />
-      {files.length === 0 ? (
-        <EmptyState
-          title="No files uploaded yet"
-          text="Upload a thesis draft (PDF or ZIP up to 50 MB) to share it with your advisor."
-        />
-      ) : (
-        <div className="resource-list">
-          {files.map((file) => (
-            <div key={file.id} className="resource-row">
-              <div className="resource-row__top">
-                <div className="resource-row__info">
-                  <FileIcon fileName={file.fileName} small />
-                  <span className="resource-row__name" title={file.fileName}>
-                    {file.fileName}
-                  </span>
-                </div>
-                <a className="btn btn--ghost btn--sm" href={file.downloadUrl}>
-                  <Icon name="download-2-line" small />
-                  <span>Download</span>
-                </a>
-              </div>
-              <div className="meta-pills">
-                <span className="meta-pill">v{file.version}</span>
-                <span className="meta-pill">{file.submissionTitle}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
-export function StudentThesisView(props: StudentThesisViewProps) {
-  const { thesisTitle, advisorName, milestones, submissions, draftsSection } =
-    props;
-  const { toggleInspector } = useInspector();
+function MilestoneProgress({ milestones }: { milestones: MilestoneView[] }) {
   const completedCount = milestones.filter(
     (m) => m.state === "COMPLETED",
   ).length;
@@ -157,93 +29,76 @@ export function StudentThesisView(props: StudentThesisViewProps) {
       ? Math.round((completedCount / milestones.length) * 100)
       : 0;
 
-  const openTopic = useMemo(
-    () => () =>
-      toggleInspector({
-        id: "topic",
-        title: thesisTitle,
-        subtitle: "Topic details",
-        body: <TopicInspectorBody {...props} />,
-      }),
-    [toggleInspector, thesisTitle, props],
+  return (
+    <div className="milestone-bar">
+      <span className="milestone-bar__count">
+        <Icon name="check-circle-line" small />
+        <span>
+          {completedCount} of {milestones.length}
+        </span>
+      </span>
+      <div className="milestone-bar__track">
+        <BrailleBar
+          label="Milestone completion"
+          value={completedCount}
+          max={milestones.length}
+        />
+      </div>
+      <span className="mono muted">{pct}%</span>
+    </div>
   );
+}
 
-  const triggers = useMemo<TopbarTriggerItem[]>(
-    () => [
-      {
-        id: "advisor",
-        label: "Advisor",
-        icon: "user-3-line",
-        onSelect: () =>
-          toggleInspector({
-            id: "advisor",
-            title: advisorName,
-            subtitle: "Thesis advisor",
-            body: <AdvisorInspectorBody {...props} />,
-          }),
-      },
-      {
-        id: "files",
-        label: "Files",
-        icon: "folder-2-line",
-        onSelect: () =>
-          toggleInspector({
-            id: "files",
-            title: "Uploaded files",
-            subtitle: "PDF or ZIP up to 50 MB",
-            body: (
-              <FilesInspectorBody
-                submissions={submissions}
-                assignmentDownloadUrl={props.assignmentDownloadUrl}
-              />
-            ),
-          }),
-      },
-    ],
-    [toggleInspector, advisorName, submissions, props],
+function ThesisCard({
+  thesisTitle,
+  milestones,
+  onOpenTopic,
+}: {
+  thesisTitle: string;
+  milestones: MilestoneView[];
+  onOpenTopic: () => void;
+}) {
+  return (
+    <article className="card">
+      <div className="card__head">
+        <div className="card__identity">
+          <span className="card__icon" aria-hidden="true">
+            <Icon name="book-2-line" />
+          </span>
+          <h2 className="card__title">{thesisTitle}</h2>
+        </div>
+        <div className="cluster">
+          <StatusBadge status="approved" />
+          <Button size="sm" onClick={onOpenTopic}>
+            Topic details
+          </Button>
+        </div>
+      </div>
+
+      {milestones.length > 0 ? (
+        <MilestoneProgress milestones={milestones} />
+      ) : null}
+
+      <MilestoneList milestones={milestones} canToggle variant="tree" />
+    </article>
   );
+}
+
+export function StudentThesisView(props: StudentThesisViewProps) {
+  const { thesisTitle, milestones, draftsSection } = props;
+  const { toggleInspector } = useInspector();
+  const openTopic = useTopicInspector(toggleInspector, props);
+  const triggers = useThesisTriggers(toggleInspector, props);
 
   return (
     <main className="stack" id="main">
       <PageTopbarTriggers items={triggers} />
 
-      <article className="card">
-        <div className="card__head">
-          <div className="card__identity">
-            <span className="card__icon" aria-hidden="true">
-              <Icon name="book-2-line" />
-            </span>
-            <h2 className="card__title">{thesisTitle}</h2>
-          </div>
-          <div className="cluster">
-            <StatusBadge status="approved" />
-            <Button size="sm" onClick={openTopic}>
-              Topic details
-            </Button>
-          </div>
-        </div>
-
-        {milestones.length > 0 ? (
-          <div className="milestone-bar">
-            <span className="milestone-bar__count">
-              <Icon name="check-circle-line" small />
-              <span>
-                {completedCount} of {milestones.length}
-              </span>
-            </span>
-            <div className="milestone-bar__track">
-              <BrailleBar
-                label="Milestone completion"
-                value={completedCount}
-                max={milestones.length}
-              />
-            </div>
-            <span className="mono muted">{pct}%</span>
-          </div>
-        ) : null}
-
-        <MilestoneList milestones={milestones} canToggle variant="tree" />
-      </article>
+      <ThesisCard
+        thesisTitle={thesisTitle}
+        milestones={milestones}
+        onOpenTopic={openTopic}
+      />
 
       {draftsSection}
     </main>

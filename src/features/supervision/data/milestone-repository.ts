@@ -1,15 +1,16 @@
 import { MilestoneState, UserRole } from "@prisma/client";
-import { getAppUrl } from "@/core/config/app-config";
 import { prisma } from "@/core/db/prisma";
 import { DomainError } from "@/core/errors/domain-error";
-import { milestoneReminderNotice } from "@/core/mail/templates";
-import { sendMail } from "@/core/mail/transport";
 import {
   DEFAULT_REMINDER_WINDOW_DAYS,
-  daysUntilDue,
   type CreateMilestoneInput,
   type MilestoneView,
 } from "../domain/milestone";
+import {
+  deliverReminder,
+  findDueMilestones,
+  findRecentlyRemindedIds,
+} from "./milestone-repository/reminders";
 
 export async function listMilestonesForThesis(
   thesisId: string,
@@ -207,42 +208,19 @@ export async function dispatchDueMilestoneReminders(input: {
   const horizon = new Date(now.getTime() + windowDays * 24 * 60 * 60 * 1000);
   const recentCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-  const dueMilestones = await prisma.milestone.findMany({
-    where: {
-      state: MilestoneState.PENDING,
-      dueAt: { lte: horizon },
-      ...(input.coordinatorUserId
-        ? { thesis: { coordinator: { userId: input.coordinatorUserId } } }
-        : {}),
-    },
-    include: {
-      thesis: {
-        include: {
-          student: {
-            include: {
-              user: { select: { id: true, name: true, email: true } },
-            },
-          },
-        },
-      },
-    },
-    orderBy: { dueAt: "asc" },
-  });
+  const dueMilestones = await findDueMilestones(
+    horizon,
+    input.coordinatorUserId,
+  );
 
   if (dueMilestones.length === 0) {
     return { scanned: 0, sent: 0, skipped: 0 };
   }
 
-  const recentAudits = await prisma.auditEvent.findMany({
-    where: {
-      action: "milestone.reminder_sent",
-      targetType: "Milestone",
-      targetId: { in: dueMilestones.map((m) => m.id) },
-      createdAt: { gte: recentCutoff },
-    },
-    select: { targetId: true },
-  });
-  const alreadyReminded = new Set(recentAudits.map((a) => a.targetId));
+  const alreadyReminded = await findRecentlyRemindedIds(
+    dueMilestones.map((m) => m.id),
+    recentCutoff,
+  );
 
   let sent = 0;
   let skipped = 0;
@@ -253,36 +231,8 @@ export async function dispatchDueMilestoneReminders(input: {
       continue;
     }
 
-    const student = milestone.thesis.student.user;
-    const mail = milestoneReminderNotice({
-      recipientName: student.name ?? student.email,
-      thesisTitle: milestone.thesis.title,
-      milestoneTitle: milestone.title,
-      dueDate: milestone.dueAt.toISOString().slice(0, 10),
-      daysRemaining: daysUntilDue(milestone.dueAt, now),
-      link: `${getAppUrl()}/supervision`,
-    });
-
-    const delivered = await sendMail({
-      to: student.email,
-      subject: mail.subject,
-      text: mail.text,
-    });
-
-    if (delivered) {
+    if (await deliverReminder(milestone, input.actorId, now)) {
       sent += 1;
-      await prisma.auditEvent.create({
-        data: {
-          actorId: input.actorId ?? student.id,
-          action: "milestone.reminder_sent",
-          targetType: "Milestone",
-          targetId: milestone.id,
-          metadata: {
-            recipientEmail: student.email,
-            dueAt: milestone.dueAt.toISOString(),
-          },
-        },
-      });
     } else {
       skipped += 1;
     }

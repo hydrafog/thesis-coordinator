@@ -94,13 +94,15 @@ function ReviewEntry({ review }: { review: ReviewView }) {
   );
 }
 
-function SubmissionCard({
-  submission,
-  renderActions,
-}: {
-  submission: SubmissionView;
-  renderActions?: (submission: SubmissionView) => React.ReactNode;
-}) {
+interface SubmissionHistory {
+  latestFile: VersionView | null;
+  earlierFiles: VersionView[];
+  latestReviews: ReviewView[];
+  earlierReviews: ReviewView[];
+  earlierCount: number;
+}
+
+function splitSubmissionHistory(submission: SubmissionView): SubmissionHistory {
   const sortedVersions = [...submission.versions].sort(
     (a, b) => b.version - a.version,
   );
@@ -114,26 +116,80 @@ function SubmissionCard({
     : [];
   const earlierCount =
     earlierFiles.length > 0 ? earlierFiles.length : earlierReviews.length;
+  return {
+    latestFile,
+    earlierFiles,
+    latestReviews,
+    earlierReviews,
+    earlierCount,
+  };
+}
+
+function SubmissionHead({ submission }: { submission: SubmissionView }) {
+  return (
+    <div className="review__head">
+      <div className="person__copy">
+        <span className="person__name">{submission.title}</span>
+        <span className="person__sub">
+          {submission.milestoneTitle ?? "General draft"}
+        </span>
+      </div>
+      <div className="record__end">
+        {submission.state === "LOCKED" ? <StatusBadge status="locked" /> : null}
+        {submission.state === "SUPERSEDED" ? (
+          <StatusBadge status="superseded" />
+        ) : null}
+        <StatusBadge status={submission.reviewState} />
+      </div>
+    </div>
+  );
+}
+
+function EarlierHistory({
+  earlierFiles,
+  earlierReviews,
+}: {
+  earlierFiles: VersionView[];
+  earlierReviews: ReviewView[];
+}) {
+  return (
+    <>
+      {earlierFiles.length > 0 ? (
+        <div className="resource-list">
+          {earlierFiles.map((version) => (
+            <VersionRow key={version.id} version={version} />
+          ))}
+        </div>
+      ) : null}
+      {earlierReviews.length > 0 ? (
+        <div className="records">
+          {earlierReviews.map((review) => (
+            <ReviewEntry key={review.id} review={review} />
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function SubmissionCard({
+  submission,
+  renderActions,
+}: {
+  submission: SubmissionView;
+  renderActions?: (submission: SubmissionView) => React.ReactNode;
+}) {
+  const {
+    latestFile,
+    earlierFiles,
+    latestReviews,
+    earlierReviews,
+    earlierCount,
+  } = splitSubmissionHistory(submission);
 
   return (
     <article className="review">
-      <div className="review__head">
-        <div className="person__copy">
-          <span className="person__name">{submission.title}</span>
-          <span className="person__sub">
-            {submission.milestoneTitle ?? "General draft"}
-          </span>
-        </div>
-        <div className="record__end">
-          {submission.state === "LOCKED" ? (
-            <StatusBadge status="locked" />
-          ) : null}
-          {submission.state === "SUPERSEDED" ? (
-            <StatusBadge status="superseded" />
-          ) : null}
-          <StatusBadge status={submission.reviewState} />
-        </div>
-      </div>
+      <SubmissionHead submission={submission} />
 
       {latestFile ? (
         <div className="resource-list">
@@ -151,20 +207,10 @@ function SubmissionCard({
 
       {earlierCount > 0 ? (
         <EarlierVersionsToggle count={earlierCount}>
-          {earlierFiles.length > 0 ? (
-            <div className="resource-list">
-              {earlierFiles.map((version) => (
-                <VersionRow key={version.id} version={version} />
-              ))}
-            </div>
-          ) : null}
-          {earlierReviews.length > 0 ? (
-            <div className="records">
-              {earlierReviews.map((review) => (
-                <ReviewEntry key={review.id} review={review} />
-              ))}
-            </div>
-          ) : null}
+          <EarlierHistory
+            earlierFiles={earlierFiles}
+            earlierReviews={earlierReviews}
+          />
         </EarlierVersionsToggle>
       ) : null}
 

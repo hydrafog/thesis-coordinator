@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/core/ui/button";
 import { EmptyState } from "@/core/ui/empty-state";
 import { Icon } from "@/core/ui/icon";
 import { StatusBadge } from "@/core/ui/status-badge";
-import { deleteMilestoneAction, toggleMilestoneAction } from "../actions";
 import type { MilestoneView } from "../domain/milestone";
+import { useMilestoneActions } from "./milestone-list/use-actions";
 
 export interface MilestoneListProps {
   milestones: MilestoneView[];
@@ -68,6 +66,97 @@ function TreeMilestoneItems({
   );
 }
 
+function MilestoneError({ error }: { error: string | null }) {
+  return error ? (
+    <p role="alert" className="feedback feedback--error">
+      {error}
+    </p>
+  ) : null;
+}
+
+interface ListMilestoneRowProps {
+  milestone: MilestoneView;
+  showStudent: boolean;
+  canToggle: boolean;
+  canDelete: boolean;
+  isPending: boolean;
+  onToggle: (id: string) => void;
+  onDelete: (id: string) => void;
+}
+
+function ListMilestoneRow({
+  milestone,
+  showStudent,
+  canToggle,
+  canDelete,
+  isPending,
+  onToggle,
+  onDelete,
+}: ListMilestoneRowProps) {
+  const done = milestone.state === "COMPLETED";
+  return (
+    <div className="milestone">
+      <div className="milestone__info">
+        <span className="person__name">{milestone.title}</span>
+        <span className="person__sub">
+          {showStudent ? `${milestone.studentName}, ` : ""}due{" "}
+          {formatDueDate(milestone.dueAt)}
+        </span>
+      </div>
+      <div className="milestone__actions">
+        <StatusBadge status={done ? "complete" : "pending"} />
+        {canToggle ? (
+          <Button
+            size="sm"
+            variant={done ? "ghost" : "secondary"}
+            disabled={isPending}
+            onClick={() => onToggle(milestone.id)}
+          >
+            {done ? "Reopen" : "Mark done"}
+          </Button>
+        ) : null}
+        {canDelete ? (
+          <Button
+            label="Delete deadline"
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={<Icon name="close-line" small />}
+            disabled={isPending}
+            onClick={() => onDelete(milestone.id)}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function ListMilestoneItems({
+  items,
+  ...rowProps
+}: Omit<ListMilestoneRowProps, "milestone"> & { items: MilestoneView[] }) {
+  return (
+    <div className="milestones">
+      {items.map((milestone) => (
+        <ListMilestoneRow
+          key={milestone.id}
+          milestone={milestone}
+          {...rowProps}
+        />
+      ))}
+    </div>
+  );
+}
+
+function EmptyMilestones() {
+  return (
+    <EmptyState
+      title="No deadlines yet"
+      text="Milestones appear once your advisor adds chapter and final submission deadlines."
+    />
+  );
+}
+
 export function MilestoneList({
   milestones,
   canToggle = true,
@@ -75,41 +164,11 @@ export function MilestoneList({
   showStudent = false,
   variant = "list",
 }: MilestoneListProps) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, isPending, handleToggle, handleDelete } =
+    useMilestoneActions();
 
   if (milestones.length === 0) {
-    return (
-      <EmptyState
-        title="No deadlines yet"
-        text="Milestones appear once your advisor adds chapter and final submission deadlines."
-      />
-    );
-  }
-
-  function handleToggle(milestoneId: string) {
-    setError(null);
-    startTransition(async () => {
-      const result = await toggleMilestoneAction({ milestoneId });
-      if (!result.success) {
-        setError(result.error);
-        return;
-      }
-      router.refresh();
-    });
-  }
-
-  function handleDelete(milestoneId: string) {
-    setError(null);
-    startTransition(async () => {
-      const result = await deleteMilestoneAction({ milestoneId });
-      if (!result.success) {
-        setError(result.error);
-        return;
-      }
-      router.refresh();
-    });
+    return <EmptyMilestones />;
   }
 
   const sorted = [...milestones].sort(
@@ -125,62 +184,23 @@ export function MilestoneList({
           isPending={isPending}
           onToggle={handleToggle}
         />
-        {error ? (
-          <p role="alert" className="feedback feedback--error">
-            {error}
-          </p>
-        ) : null}
+        <MilestoneError error={error} />
       </div>
     );
   }
 
   return (
     <div className="stack">
-      <div className="milestones">
-        {sorted.map((milestone) => {
-          const done = milestone.state === "COMPLETED";
-          return (
-            <div key={milestone.id} className="milestone">
-              <div className="milestone__info">
-                <span className="person__name">{milestone.title}</span>
-                <span className="person__sub">
-                  {showStudent ? `${milestone.studentName}, ` : ""}due{" "}
-                  {formatDueDate(milestone.dueAt)}
-                </span>
-              </div>
-              <div className="milestone__actions">
-                <StatusBadge status={done ? "complete" : "pending"} />
-                {canToggle ? (
-                  <Button
-                    size="sm"
-                    variant={done ? "ghost" : "secondary"}
-                    disabled={isPending}
-                    onClick={() => handleToggle(milestone.id)}
-                  >
-                    {done ? "Reopen" : "Mark done"}
-                  </Button>
-                ) : null}
-                {canDelete ? (
-                  <Button
-                    label="Delete deadline"
-                    size="sm"
-                    variant="ghost"
-                    iconOnly
-                    icon={<Icon name="close-line" small />}
-                    disabled={isPending}
-                    onClick={() => handleDelete(milestone.id)}
-                  />
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {error ? (
-        <p role="alert" className="feedback feedback--error">
-          {error}
-        </p>
-      ) : null}
+      <ListMilestoneItems
+        items={sorted}
+        showStudent={showStudent}
+        canToggle={canToggle}
+        canDelete={canDelete}
+        isPending={isPending}
+        onToggle={handleToggle}
+        onDelete={handleDelete}
+      />
+      <MilestoneError error={error} />
     </div>
   );
 }

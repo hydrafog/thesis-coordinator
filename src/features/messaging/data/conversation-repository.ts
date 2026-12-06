@@ -9,6 +9,69 @@ export interface ConversationContext {
   participants: Array<{ id: string; name: string | null; email: string }>;
 }
 
+interface ConversationMembers {
+  studentUserId: string;
+  coordinatorUserId: string;
+}
+
+async function findConversationMembers(
+  thesisId: string,
+): Promise<ConversationMembers> {
+  const thesis = await prisma.thesis.findUnique({
+    where: { id: thesisId },
+    select: {
+      student: { select: { userId: true } },
+      coordinator: { select: { userId: true } },
+    },
+  });
+  if (!thesis) {
+    throw new DomainError("not_found", "Thesis not found.");
+  }
+  if (!thesis.coordinator) {
+    throw new DomainError(
+      "conflict",
+      "Conversations open after a supervisor approves the topic.",
+    );
+  }
+  return {
+    studentUserId: thesis.student.userId,
+    coordinatorUserId: thesis.coordinator.userId,
+  };
+}
+
+async function createConversation(
+  thesisId: string,
+  members: ConversationMembers,
+): Promise<string> {
+  try {
+    const created = await prisma.conversation.create({
+      data: {
+        thesisId,
+        participants: {
+          create: [
+            { userId: members.studentUserId },
+            { userId: members.coordinatorUserId },
+          ],
+        },
+      },
+      select: { id: true },
+    });
+    return created.id;
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      const raced = await prisma.conversation.findUniqueOrThrow({
+        where: { thesisId },
+        select: { id: true },
+      });
+      return raced.id;
+    }
+    throw error;
+  }
+}
+
 export class ConversationRepository {
   async ensureForThesis(thesisId: string): Promise<string> {
     const existing = await prisma.conversation.findUnique({
@@ -18,49 +81,8 @@ export class ConversationRepository {
     if (existing) {
       return existing.id;
     }
-    const thesis = await prisma.thesis.findUnique({
-      where: { id: thesisId },
-      select: {
-        student: { select: { userId: true } },
-        coordinator: { select: { userId: true } },
-      },
-    });
-    if (!thesis) {
-      throw new DomainError("not_found", "Thesis not found.");
-    }
-    if (!thesis.coordinator) {
-      throw new DomainError(
-        "conflict",
-        "Conversations open after a supervisor approves the topic.",
-      );
-    }
-    try {
-      const created = await prisma.conversation.create({
-        data: {
-          thesisId,
-          participants: {
-            create: [
-              { userId: thesis.student.userId },
-              { userId: thesis.coordinator.userId },
-            ],
-          },
-        },
-        select: { id: true },
-      });
-      return created.id;
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
-        const raced = await prisma.conversation.findUniqueOrThrow({
-          where: { thesisId },
-          select: { id: true },
-        });
-        return raced.id;
-      }
-      throw error;
-    }
+    const members = await findConversationMembers(thesisId);
+    return createConversation(thesisId, members);
   }
 
   async findThesisIdsForUser(userId: string): Promise<string[]> {

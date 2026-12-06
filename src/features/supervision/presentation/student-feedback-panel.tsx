@@ -26,6 +26,197 @@ export interface StudentFeedbackPanelProps {
   maxUploadBytes: number;
 }
 
+type FeedbackThesis = ReviewWorkspace["theses"][number];
+type SelectedWorkspace = NonNullable<ReviewWorkspace["selected"]>;
+type FeedbackSubmission = SelectedWorkspace["submissions"][number];
+
+function FeedbackHead({
+  activeThesis,
+  draftCount,
+}: {
+  activeThesis: FeedbackThesis | null;
+  draftCount: number;
+}) {
+  return (
+    <div className="section__head">
+      <div>
+        <h2 className="section__label">
+          Chapter feedback
+          {activeThesis ? `, ${activeThesis.studentName}` : ""}
+        </h2>
+        {activeThesis ? (
+          <p className="muted-block">{activeThesis.title}</p>
+        ) : null}
+      </div>
+      <span className="section__count">
+        {draftCount} {draftCount === 1 ? "draft" : "drafts"}
+      </span>
+    </div>
+  );
+}
+
+function ThesisTabs({
+  theses,
+  selectedThesisId,
+}: {
+  theses: FeedbackThesis[];
+  selectedThesisId: string;
+}) {
+  return (
+    <nav className="tabs" aria-label="Select supervised student">
+      {theses.map((thesis) => (
+        <Link
+          key={thesis.id}
+          className="tab"
+          href={`/students?tab=feedback&thesisId=${encodeURIComponent(thesis.id)}`}
+          aria-pressed={thesis.id === selectedThesisId}
+        >
+          {thesis.studentName}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function SubmissionActions({ submission }: { submission: FeedbackSubmission }) {
+  const latestFile = submission.versions[0] ?? null;
+  const isPdf =
+    latestFile?.mimeType === "application/pdf" ||
+    latestFile?.fileName.toLowerCase().endsWith(".pdf") ||
+    false;
+  return (
+    <div className="stack">
+      {submission.state !== "LOCKED" && submission.latestVersion !== null ? (
+        <ChapterAnnotator
+          submissionId={submission.id}
+          version={submission.latestVersion}
+        />
+      ) : null}
+      {submission.latestVersion !== null ? (
+        <SimilarityReport
+          submissionId={submission.id}
+          latestVersion={submission.latestVersion}
+          isPdf={isPdf}
+          report={submission.similarity}
+        />
+      ) : null}
+      {submission.state !== "LOCKED" &&
+      submission.reviewState === "approved" ? (
+        <LockControl submissionId={submission.id} />
+      ) : null}
+    </div>
+  );
+}
+
+function DraftsCard({
+  theses,
+  selected,
+  activeThesis,
+}: {
+  theses: FeedbackThesis[];
+  selected: SelectedWorkspace;
+  activeThesis: FeedbackThesis | null;
+}) {
+  return (
+    <section className="card">
+      <FeedbackHead
+        activeThesis={activeThesis}
+        draftCount={selected.submissions.length}
+      />
+
+      {theses.length > 1 ? (
+        <ThesisTabs theses={theses} selectedThesisId={selected.thesisId} />
+      ) : null}
+
+      <VersionList
+        submissions={selected.submissions}
+        renderActions={(submission) => (
+          <SubmissionActions submission={submission} />
+        )}
+      />
+    </section>
+  );
+}
+
+function ReportFile({
+  report,
+}: {
+  report: NonNullable<SelectedWorkspace["report"]>;
+}) {
+  return (
+    <div className="resource-row">
+      <div className="resource-row__top">
+        <div className="resource-row__info">
+          <Icon name="pdf-fill" small className="icon--pdf" />
+          <span className="resource-row__name">{report.fileName}</span>
+        </div>
+        <div className="resource-row__meta">
+          <span className="muted">
+            Submitted {formatDateTime(report.submittedAt)}
+          </span>
+          <a className="btn btn--sm" href={report.downloadUrl}>
+            <Icon name="download-2-line" small />
+            <span>Download</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReportBlockers({ blockers }: { blockers: string[] }) {
+  return (
+    <div className="section">
+      <p className="muted-block">
+        Complete these steps before uploading the advisor report:
+      </p>
+      <ul className="records">
+        {blockers.map((blocker) => (
+          <li key={blocker} className="record">
+            <span className="person__name">{blocker}</span>
+            <StatusBadge status="pending" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AdvisorReportCard({
+  selected,
+  activeThesis,
+  maxUploadBytes,
+}: {
+  selected: SelectedWorkspace;
+  activeThesis: FeedbackThesis | null;
+  maxUploadBytes: number;
+}) {
+  return (
+    <section className="card">
+      <div className="section__head">
+        <h2 className="section__label">Advisor report</h2>
+        {activeThesis ? (
+          <StatusBadge
+            status={ACTION_BADGE_STATUS[activeThesis.actionBadge]}
+            label={activeThesis.actionBadge}
+          />
+        ) : null}
+      </div>
+
+      {selected.report ? <ReportFile report={selected.report} /> : null}
+
+      {selected.blockers.length > 0 ? (
+        <ReportBlockers blockers={selected.blockers} />
+      ) : (
+        <SupervisorReportForm
+          thesisId={selected.thesisId}
+          maxBytes={maxUploadBytes}
+        />
+      )}
+    </section>
+  );
+}
+
 export function StudentFeedbackPanel({
   reviewWorkspace,
   maxUploadBytes,
@@ -48,127 +239,17 @@ export function StudentFeedbackPanel({
 
   return (
     <div className="stack">
-      <section className="card">
-        <div className="section__head">
-          <div>
-            <h2 className="section__label">
-              Chapter feedback
-              {activeThesis ? `, ${activeThesis.studentName}` : ""}
-            </h2>
-            {activeThesis ? (
-              <p className="muted-block">{activeThesis.title}</p>
-            ) : null}
-          </div>
-          <span className="section__count">
-            {selected.submissions.length}{" "}
-            {selected.submissions.length === 1 ? "draft" : "drafts"}
-          </span>
-        </div>
+      <DraftsCard
+        theses={theses}
+        selected={selected}
+        activeThesis={activeThesis}
+      />
 
-        {theses.length > 1 ? (
-          <nav className="tabs" aria-label="Select supervised student">
-            {theses.map((thesis) => (
-              <Link
-                key={thesis.id}
-                className="tab"
-                href={`/students?tab=feedback&thesisId=${encodeURIComponent(thesis.id)}`}
-                aria-pressed={thesis.id === selected.thesisId}
-              >
-                {thesis.studentName}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
-
-        <VersionList
-          submissions={selected.submissions}
-          renderActions={(submission) => {
-            const latestFile = submission.versions[0] ?? null;
-            const isPdf =
-              latestFile?.mimeType === "application/pdf" ||
-              latestFile?.fileName.toLowerCase().endsWith(".pdf") ||
-              false;
-            return (
-              <div className="stack">
-                {submission.state !== "LOCKED" &&
-                submission.latestVersion !== null ? (
-                  <ChapterAnnotator
-                    submissionId={submission.id}
-                    version={submission.latestVersion}
-                  />
-                ) : null}
-                {submission.latestVersion !== null ? (
-                  <SimilarityReport
-                    submissionId={submission.id}
-                    latestVersion={submission.latestVersion}
-                    isPdf={isPdf}
-                    report={submission.similarity}
-                  />
-                ) : null}
-                {submission.state !== "LOCKED" &&
-                submission.reviewState === "approved" ? (
-                  <LockControl submissionId={submission.id} />
-                ) : null}
-              </div>
-            );
-          }}
-        />
-      </section>
-
-      <section className="card">
-        <div className="section__head">
-          <h2 className="section__label">Advisor report</h2>
-          {activeThesis ? (
-            <StatusBadge
-              status={ACTION_BADGE_STATUS[activeThesis.actionBadge]}
-              label={activeThesis.actionBadge}
-            />
-          ) : null}
-        </div>
-
-        {selected.report ? (
-          <div className="resource-row">
-            <div className="resource-row__top">
-              <div className="resource-row__info">
-                <Icon name="pdf-fill" small className="icon--pdf" />
-                <span className="resource-row__name">
-                  {selected.report.fileName}
-                </span>
-              </div>
-              <div className="resource-row__meta">
-                <span className="muted">
-                  Submitted {formatDateTime(selected.report.submittedAt)}
-                </span>
-                <a className="btn btn--sm" href={selected.report.downloadUrl}>
-                  <Icon name="download-2-line" small />
-                  <span>Download</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        {selected.blockers.length > 0 ? (
-          <div className="section">
-            <p className="muted-block">
-              Complete these steps before uploading the advisor report:
-            </p>
-            <ul className="records">
-              {selected.blockers.map((blocker) => (
-                <li key={blocker} className="record">
-                  <span className="person__name">{blocker}</span>
-                  <StatusBadge status="pending" />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <SupervisorReportForm
-            thesisId={selected.thesisId}
-            maxBytes={maxUploadBytes}
-          />
-        )}
-      </section>
+      <AdvisorReportCard
+        selected={selected}
+        activeThesis={activeThesis}
+        maxUploadBytes={maxUploadBytes}
+      />
     </div>
   );
 }

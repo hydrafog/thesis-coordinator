@@ -72,25 +72,33 @@ async function extractTextOrNull(bytes: Buffer): Promise<string | null> {
   }
 }
 
-export async function uploadSubmissionVersion(
-  input: UploadSubmissionInput,
-): Promise<{ submissionId: string; version: number }> {
-  const fields = parseInput(uploadSchema, input);
-  const access = await submissionRepository.findThesisAccess(fields.thesisId);
+type UploadFields = z.infer<typeof uploadSchema>;
+
+async function findOwnedThesisAccess(
+  thesisId: string,
+  actor: SessionUser,
+): Promise<ThesisAccess> {
+  const access = await submissionRepository.findThesisAccess(thesisId);
   if (!access) {
     throw new DomainError("not_found", "Thesis not found.");
   }
-  if (access.studentUserId !== input.actor.id) {
+  if (access.studentUserId !== actor.id) {
     throw new DomainError(
       "forbidden",
       "Only the thesis owner can upload drafts.",
     );
   }
+  return access;
+}
 
+async function assertUploadTarget(
+  fields: UploadFields,
+  thesisId: string,
+): Promise<void> {
   if (fields.submissionId) {
     const state = await submissionRepository.findStateForThesis(
       fields.submissionId,
-      access.id,
+      thesisId,
     );
     if (!state) {
       throw new DomainError("not_found", "Submission not found.");
@@ -99,6 +107,29 @@ export async function uploadSubmissionVersion(
   } else if (fields.title === "") {
     throw new DomainError("validation_failed", "A title is required.");
   }
+}
+
+async function assertMilestoneBelongs(
+  milestoneId: string | null,
+  thesisId: string,
+): Promise<void> {
+  if (
+    milestoneId &&
+    !(await submissionRepository.milestoneBelongsToThesis(
+      milestoneId,
+      thesisId,
+    ))
+  ) {
+    throw new DomainError("not_found", "Milestone not found.");
+  }
+}
+
+export async function uploadSubmissionVersion(
+  input: UploadSubmissionInput,
+): Promise<{ submissionId: string; version: number }> {
+  const fields = parseInput(uploadSchema, input);
+  const access = await findOwnedThesisAccess(fields.thesisId, input.actor);
+  await assertUploadTarget(fields, access.id);
 
   const format = validateUpload(
     {
@@ -109,15 +140,7 @@ export async function uploadSubmissionVersion(
     { maxBytes: getMaxUploadBytes() },
   );
 
-  if (
-    fields.milestoneId &&
-    !(await submissionRepository.milestoneBelongsToThesis(
-      fields.milestoneId,
-      access.id,
-    ))
-  ) {
-    throw new DomainError("not_found", "Milestone not found.");
-  }
+  await assertMilestoneBelongs(fields.milestoneId, access.id);
 
   const bytes = Buffer.from(await input.file.arrayBuffer());
   const stored = await storeFile({
