@@ -90,7 +90,7 @@ src/app/
 - `mail/`: Nodemailer transport and Thesara plain-text email templates (`templates.ts`).
 - `pdf/`: Hand-rolled Assignment PDF builder (`assignment.tsx`) and Defense Minutes generator (`minutes.tsx`).
 - `storage/`: MinIO S3 adapter, HMAC download grants (`signed-url.ts`), upload validation helpers.
-- `ui/`: Thesara primitives (`app-shell.tsx`, `inspector.tsx`, `account-menu.tsx`, `appearance.ts`, `appearance-controls.tsx`, `avatar.tsx`, `button.tsx`, `date-chip.tsx`, `dialog.tsx`, `empty-state.tsx`, `icon.tsx`, `metric.tsx`, `panel.tsx`, `person.tsx`, `progress.tsx`, `status-badge.tsx`, `table.tsx`, `index.ts`).
+- `ui/`: Thesara primitives (`app-shell.tsx`, `inspector.tsx`, `account-menu.tsx`, `appearance/state.ts`, `appearance/controls.tsx`, `avatar.tsx`, `button.tsx`, `date-chip.tsx`, `dialog.tsx`, `empty-state.tsx`, `icon.tsx`, `metric.tsx`, `panel.tsx`, `person.tsx`, `progress.tsx`, `status-badge.tsx`, `table.tsx`, `index.ts`).
 
 ## `src/features`
 

@@ -19,8 +19,8 @@ import type { ProposalView } from "@/features/proposals/domain/proposal";
 import { proposalStateToBadge } from "@/features/proposals/domain/proposal-state";
 import { DecisionPanel } from "@/features/proposals/presentation/decision-panel";
 import { formatDateTime } from "@/lib/utils/date";
-import type { MilestoneView } from "../domain/milestone";
-import { MilestoneList } from "./milestone-list";
+import type { MilestoneView } from "../../domain/milestone";
+import { MilestoneList } from "../milestone-list";
 
 export interface StudentDetailInspectorProps {
   proposal: ProposalView;

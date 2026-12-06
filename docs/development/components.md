@@ -17,7 +17,7 @@ Every React component, its file, server/client boundary, props, children, and tr
 `avatar.tsx`, `"use client"`. `name`, `size="sm"|"md"|"lg"`, `className`. Builds a DiceBear 9.x Thumbs squircle SVG URL seeded only from display name (`encodeURIComponent`) and rendered with `next/image` (`unoptimized`), falling back to a styled initials squircle on client `onError`.
 
 ### `AppearanceSettings` + `useAppearance`
-`appearance.ts`, `appearance-controls.tsx`, `"use client"`. `AppearanceState{themeMode,textSize,zoom}`, `THEME_MODES` (`light|dark`), `TEXT_SIZES` (`100|115|130`), `ZOOM_PRESETS` (`100|110|120`), `DEFAULT_APPEARANCE` (`light/100/100`), `APPEARANCE_STORAGE_KEY` (`thesara.appearance.v2`), `read/save/apply/subscribe`, `getAppearanceBootScript`. Sets `<html data-theme-mode data-text-size data-zoom>`. Supports `compact` layout inside the Settings inspector and full card layout on `/onboarding`.
+`appearance/state.ts`, `appearance/controls.tsx`, `"use client"`. `AppearanceState{themeMode,textSize,zoom}`, `THEME_MODES` (`light|dark`), `TEXT_SIZES` (`100|115|130`), `ZOOM_PRESETS` (`100|110|120`), `DEFAULT_APPEARANCE` (`light/100/100`), `APPEARANCE_STORAGE_KEY` (`thesara.appearance.v2`), `read/save/apply/subscribe`, `getAppearanceBootScript`. Sets `<html data-theme-mode data-text-size data-zoom>`. Supports `compact` layout inside the Settings inspector and full card layout on `/onboarding`.
 
 ### `Button`
 `button.tsx`, server-safe, `forwardRef<HTMLButtonElement>`. Props extend `ButtonHTMLAttributes`. `variant` `primary|tonal|secondary|outline|ghost|danger`, `size` `sm|md|lg`, `icon`, `iconOnly`, `action` -> `data-action`, `dataId`, `label`, `type="button"`.
@@ -76,16 +76,16 @@ Every React component, its file, server/client boundary, props, children, and tr
 ## `supervision`
 
 ### `StudentThesisView` `"use client"`
-`student-thesis-view.tsx`. Main client workspace for Student `My Thesis` (`/supervision`). Registers topbar inspector triggers (`Advisor`, `Uploaded files`, `Topic details`), renders `BrailleBar` completion track, interactive `MilestoneList`, `UploadForm`, and `VersionList` with advisor feedback.
+`student/thesis-view.tsx`. Main client workspace for Student `My Thesis` (`/supervision`). Registers topbar inspector triggers (`Advisor`, `Uploaded files`, `Topic details`), renders `BrailleBar` completion track, interactive `MilestoneList`, `UploadForm`, and `VersionList` with advisor feedback.
 
 ### `StudentTable` `"use client"`
-`student-table.tsx`. Main client workspace for Advisor `My Students` (`/students`). Switches between `Requests & Students` (quota `PlacesMeter`, filters, aligned `Table` opening `StudentDetailInspector` in the right inspector) and `Chapter Feedback & Deadlines` (`StudentFeedbackPanel`).
+`student/table.tsx`. Main client workspace for Advisor `My Students` (`/students`). Switches between `Requests & Students` (quota `PlacesMeter`, filters, aligned `Table` opening `StudentDetailInspector` in the right inspector) and `Chapter Feedback & Deadlines` (`StudentFeedbackPanel`).
 
 ### `StudentDetailInspector` `"use client"`
-`student-detail-inspector.tsx`. Right-inspector detail view for an advisor's student or proposal: metadata, `DecisionPanel`, recent draft links, milestones, and direct jump to `/students?tab=feedback&thesisId=...`.
+`student/detail-inspector.tsx`. Right-inspector detail view for an advisor's student or proposal: metadata, `DecisionPanel`, recent draft links, milestones, and direct jump to `/students?tab=feedback&thesisId=...`.
 
 ### `StudentFeedbackPanel` `"use client"`
-`student-feedback-panel.tsx`. Advisor `Chapter Feedback & Deadlines` tab combining thesis selector, `VersionList`, `ChapterAnnotator`, `SimilarityReport`, `LockControl`, `SupervisorReportForm`, deadlines `BrailleBar`, `MilestoneList`, `DeadlineForm`, and `dispatchRemindersAction`.
+`student/feedback-panel.tsx`. Advisor `Chapter Feedback & Deadlines` tab combining thesis selector, `VersionList`, `ChapterAnnotator`, `SimilarityReport`, `LockControl`, `SupervisorReportForm`, deadlines `BrailleBar`, `MilestoneList`, `DeadlineForm`, and `dispatchRemindersAction`.
 
 ### `MilestoneList` `"use client"`
 `milestone-list.tsx`. Supports prototype interactive `.tree-list` / `.tree-check` mode for students and deadline management mode (`canToggle`, `canDelete`, `showStudent`) for advisors. Calls `toggleMilestoneAction` and `deleteMilestoneAction`.

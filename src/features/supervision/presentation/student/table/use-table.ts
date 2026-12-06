@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useInspector } from "@/core/ui/inspector";
 import type { ProposalView } from "@/features/proposals/domain/proposal";
-import type { MilestoneView } from "../../domain/milestone";
+import type { MilestoneView } from "../../../domain/milestone";
 import { countByFilter, filterProposals, type RosterFilter } from "./filter";
 import { buildProposalInspector } from "./inspector";
 

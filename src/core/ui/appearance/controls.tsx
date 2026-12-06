@@ -12,7 +12,7 @@ import {
   saveAppearance,
   subscribeAppearance,
   type AppearanceState,
-} from "./appearance";
+} from "./state";
 
 let currentAppearance: AppearanceState = DEFAULT_APPEARANCE;
 let initialized = false;

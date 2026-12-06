@@ -12,7 +12,7 @@ import {
   saveAppearance,
   subscribeAppearance,
   type AppearanceState,
-} from "@/core/ui/appearance";
+} from "@/core/ui/appearance/state";
 
 interface MockEnvironment {
   storage: Map<string, string>;

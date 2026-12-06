@@ -5,7 +5,7 @@ import React, {
   useTransition,
   type TransitionStartFunction,
 } from "react";
-import { useAppearance } from "@/core/ui/appearance-controls";
+import { useAppearance } from "@/core/ui/appearance/controls";
 import { useToast } from "@/core/ui/toast";
 import {
   resendConfirmationEmailAction,

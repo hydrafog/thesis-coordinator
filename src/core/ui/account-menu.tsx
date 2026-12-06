@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { DEMO_ACCOUNTS } from "@/core/auth/demo-accounts";
-import { AppearanceSettings } from "./appearance-controls";
+import { AppearanceSettings } from "./appearance/controls";
 import { Avatar } from "./avatar";
 import { Icon } from "./icon";
 import { useInspector } from "./inspector";

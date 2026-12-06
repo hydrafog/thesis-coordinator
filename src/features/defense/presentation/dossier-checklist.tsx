@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminTabs } from "./dossier-checklist/tabs";
-import { DossierList, EmptyDossiers } from "./dossier-checklist/dossier-list";
+import { DossierList, EmptyDossiers } from "./dossier-checklist/list";
 import {
   ReturnDossierDialog,
   UnlockSubmissionDialog,

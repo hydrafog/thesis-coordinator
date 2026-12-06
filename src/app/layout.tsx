@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "@/styles/globals.css";
-import { getAppearanceBootScript } from "@/core/ui/appearance";
+import { getAppearanceBootScript } from "@/core/ui/appearance/state";
 import { IconSprite } from "@/core/ui/icon";
 
 const ibmPlexSans = localFont({

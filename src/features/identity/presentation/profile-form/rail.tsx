@@ -1,6 +1,6 @@
 "use client";
 
-import { THEME_LABELS } from "@/core/ui/appearance";
+import { THEME_LABELS } from "@/core/ui/appearance/state";
 import { Panel } from "@/core/ui/panel";
 import { StatusBadge } from "@/core/ui/status-badge";
 import { ROLE_LABELS } from "../../domain/role";

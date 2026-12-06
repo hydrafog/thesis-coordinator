@@ -8,8 +8,8 @@ import { listCoordinatorProposals } from "@/features/proposals/data/proposal-rep
 import { loadReviewWorkspace } from "@/features/review/service/review-service";
 import { listSupervisedThesesForCoordinator } from "@/features/supervision/data/assignment-repository";
 import { listMilestonesForCoordinator } from "@/features/supervision/data/milestone-repository";
-import { StudentFeedbackPanel } from "@/features/supervision/presentation/student-feedback-panel";
-import { StudentTable } from "@/features/supervision/presentation/student-table";
+import { StudentFeedbackPanel } from "@/features/supervision/presentation/student/feedback-panel";
+import { StudentTable } from "@/features/supervision/presentation/student/table";
 import { ConfigureProfilePrompt } from "./_page/prompt";
 
 export const dynamic = "force-dynamic";

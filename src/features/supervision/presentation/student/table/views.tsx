@@ -6,11 +6,11 @@ import { Dialog } from "@/core/ui/dialog";
 import { EmptyState } from "@/core/ui/empty-state";
 import { Icon } from "@/core/ui/icon";
 import type { ProposalView } from "@/features/proposals/domain/proposal";
-import type { SupervisedThesisOption } from "../../domain/assignment";
-import type { MilestoneView } from "../../domain/milestone";
-import { DeadlineForm } from "../deadline-form";
-import { DeadlinesSection, RosterTable } from "../student-detail-inspector";
-import type { StudentTableState } from "./use-student-table";
+import type { SupervisedThesisOption } from "../../../domain/assignment";
+import type { MilestoneView } from "../../../domain/milestone";
+import { DeadlineForm } from "../../deadline-form";
+import { DeadlinesSection, RosterTable } from "../detail-inspector";
+import type { StudentTableState } from "./use-table";
 
 export function StudentTableTabs({
   initialTab,

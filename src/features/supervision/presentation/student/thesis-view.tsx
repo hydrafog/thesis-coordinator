@@ -6,13 +6,13 @@ import { Icon } from "@/core/ui/icon";
 import { PageTopbarTriggers, useInspector } from "@/core/ui/inspector";
 import { BrailleBar } from "@/core/ui/progress";
 import { StatusBadge } from "@/core/ui/status-badge";
-import type { MilestoneView } from "../domain/milestone";
-import { MilestoneList } from "./milestone-list";
-import type { ThesisInspectorProps } from "./student-thesis-view/inspectors";
+import type { MilestoneView } from "../../domain/milestone";
+import { MilestoneList } from "../milestone-list";
+import type { ThesisInspectorProps } from "./thesis-view/inspectors";
 import {
   useThesisTriggers,
   useTopicInspector,
-} from "./student-thesis-view/use-inspectors";
+} from "./thesis-view/use-inspectors";
 
 export interface StudentThesisViewProps extends ThesisInspectorProps {
   thesisTitle: string;

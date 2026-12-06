@@ -58,7 +58,7 @@ Components consume semantic variables from `tokens/theme.css` (`--color-canvas`,
 
 ## Appearance preferences
 
-`<html>` carries `data-theme-mode="light|dark"`, `data-text-size="100|115|130"`, and `data-zoom="100|110|120"`. Defaults are native scale: `light / 100 / 100`. State is managed by `src/core/ui/appearance.ts` and `AppearanceSettings` (`src/core/ui/appearance-controls.tsx`), persisted in `localStorage["thesara.appearance.v2"]`, synchronized across tabs via the `thesara:appearance-change` event, and surfaced inside the right-side **Settings** inspector opened from the sidebar footer gear button (as well as `/onboarding`).
+`<html>` carries `data-theme-mode="light|dark"`, `data-text-size="100|115|130"`, and `data-zoom="100|110|120"`. Defaults are native scale: `light / 100 / 100`. State is managed by `src/core/ui/appearance/state.ts` and `AppearanceSettings` (`src/core/ui/appearance/controls.tsx`), persisted in `localStorage["thesara.appearance.v2"]`, synchronized across tabs via the `thesara:appearance-change` event, and surfaced inside the right-side **Settings** inspector opened from the sidebar footer gear button (as well as `/onboarding`).
 
 ## UI component primitives (`src/core/ui`)
 

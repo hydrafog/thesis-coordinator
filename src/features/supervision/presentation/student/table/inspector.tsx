@@ -2,8 +2,8 @@
 
 import type { InspectorPayload } from "@/core/ui/inspector";
 import type { ProposalView } from "@/features/proposals/domain/proposal";
-import type { MilestoneView } from "../../domain/milestone";
-import { StudentDetailInspector } from "../student-detail-inspector";
+import type { MilestoneView } from "../../../domain/milestone";
+import { StudentDetailInspector } from "../detail-inspector";
 
 export function buildProposalInspector({
   proposal,

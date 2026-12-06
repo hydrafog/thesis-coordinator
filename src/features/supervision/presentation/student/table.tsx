@@ -2,15 +2,15 @@
 
 import React from "react";
 import type { ProposalView } from "@/features/proposals/domain/proposal";
-import type { SupervisedThesisOption } from "../domain/assignment";
-import type { MilestoneView } from "../domain/milestone";
-import { useStudentTable } from "./student-table/use-student-table";
+import type { SupervisedThesisOption } from "../../domain/assignment";
+import type { MilestoneView } from "../../domain/milestone";
+import { useStudentTable } from "./table/use-table";
 import {
   AddDeadlineDialog,
   FeedbackView,
   RosterView,
   StudentTableTabs,
-} from "./student-table/views";
+} from "./table/views";
 
 export interface StudentTableProps {
   proposals: ProposalView[];

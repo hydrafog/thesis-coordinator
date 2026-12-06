@@ -1,7 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/core/ui/empty-state";
-import { DossierCard } from "./dossier-card";
+import { DossierCard } from "./card";
 import type { DossierView } from "./types";
 import type { DossierChecklistState } from "./use-dossier-checklist";
 

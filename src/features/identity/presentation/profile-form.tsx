@@ -1,7 +1,7 @@
 "use client";
 
 import { UserRole } from "@prisma/client";
-import { AppearanceSettings } from "@/core/ui/appearance-controls";
+import { AppearanceSettings } from "@/core/ui/appearance/controls";
 import { Panel } from "@/core/ui/panel";
 import type { IdentityProfileView } from "../domain/user";
 import { CoordinatorProfileForm } from "./profile-form/coordinator-form";

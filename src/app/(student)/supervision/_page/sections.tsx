@@ -12,7 +12,7 @@ import {
 import { VersionList } from "@/features/submissions/presentation/version-list";
 import type { findAssignmentForThesis } from "@/features/supervision/data/assignment-repository";
 import type { listMilestonesForThesis } from "@/features/supervision/data/milestone-repository";
-import { StudentThesisView } from "@/features/supervision/presentation/student-thesis-view";
+import { StudentThesisView } from "@/features/supervision/presentation/student/thesis-view";
 import type { findThesisDetail } from "./data";
 
 type ProposalRow = Awaited<ReturnType<typeof listStudentProposals>>[number];
