@@ -17,6 +17,7 @@ coverage/
 # Local services and tooling
 postgres-data/
 minio-data/
+.storage/
 .direnv/
 result
 .DS_Store

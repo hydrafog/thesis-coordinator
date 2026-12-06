@@ -1,4 +1,6 @@
 .next
+.prototype
+.storage
 dist
 coverage
 node_modules

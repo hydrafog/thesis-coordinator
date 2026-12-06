@@ -85,7 +85,10 @@ describe("approved thesis guards", () => {
         where: {
           coordinatorId: { not: null },
           status: { not: ThesisStatus.PROPOSED },
-          OR: [{ student: { userId: "user-1" } }, { coordinator: { userId: "user-1" } }],
+          OR: [
+            { student: { userId: "user-1" } },
+            { coordinator: { userId: "user-1" } },
+          ],
         },
       }),
     );

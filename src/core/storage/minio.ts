@@ -1,9 +1,16 @@
+import { createReadStream } from "node:fs";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
 import type { Readable } from "node:stream";
 import { Client } from "minio";
 import { getStorageConfig } from "@/core/config/app-config";
+import { logger } from "@/core/logging/logger";
+
+const LOCAL_STORAGE_ROOT = path.resolve(process.cwd(), ".storage");
 
 let cached: { client: Client; bucket: string; region: string } | null = null;
 let bucketReady: Promise<void> | null = null;
+let warnedLocalFallback = false;
 
 export function parseMinioEndpoint(raw: string): {
   endPoint: string;
@@ -21,6 +28,39 @@ export function parseMinioEndpoint(raw: string): {
     port: endpoint.port ? Number(endpoint.port) : useSSL ? 443 : 80,
     useSSL,
   };
+}
+
+function isConnectionRefused(error: unknown): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  const err = error as { code?: string; errors?: unknown[] };
+  if (err.code === "ECONNREFUSED") {
+    return true;
+  }
+  if (Array.isArray(err.errors)) {
+    return err.errors.some(isConnectionRefused);
+  }
+  return false;
+}
+
+function resolveLocalPath(key: string): string {
+  const target = path.resolve(LOCAL_STORAGE_ROOT, key);
+  if (
+    target !== LOCAL_STORAGE_ROOT &&
+    !target.startsWith(`${LOCAL_STORAGE_ROOT}${path.sep}`)
+  ) {
+    throw new Error("Invalid storage key.");
+  }
+  return target;
+}
+
+function warnLocalFallback(): void {
+  if (warnedLocalFallback) {
+    return;
+  }
+  warnedLocalFallback = true;
+  logger.warn("MinIO unreachable; using local .storage fallback");
 }
 
 function connection() {
@@ -62,16 +102,34 @@ export async function putObject(
   body: Buffer,
   contentType: string,
 ): Promise<void> {
-  await ensureBucket();
-  const { client, bucket } = connection();
-  await client.putObject(bucket, key, body, body.length, {
-    "Content-Type": contentType,
-  });
+  try {
+    await ensureBucket();
+    const { client, bucket } = connection();
+    await client.putObject(bucket, key, body, body.length, {
+      "Content-Type": contentType,
+    });
+  } catch (error) {
+    if (!isConnectionRefused(error)) {
+      throw error;
+    }
+    warnLocalFallback();
+    const target = resolveLocalPath(key);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, body);
+  }
 }
 
 export async function getObject(key: string): Promise<Readable> {
-  const { client, bucket } = connection();
-  return client.getObject(bucket, key);
+  try {
+    const { client, bucket } = connection();
+    return await client.getObject(bucket, key);
+  } catch (error) {
+    if (!isConnectionRefused(error)) {
+      throw error;
+    }
+    warnLocalFallback();
+    return createReadStream(resolveLocalPath(key));
+  }
 }
 
 export async function getObjectBuffer(key: string): Promise<Buffer> {
@@ -90,6 +148,14 @@ export async function getObjectBuffer(key: string): Promise<Buffer> {
 }
 
 export async function removeObject(key: string): Promise<void> {
-  const { client, bucket } = connection();
-  await client.removeObject(bucket, key);
+  try {
+    const { client, bucket } = connection();
+    await client.removeObject(bucket, key);
+  } catch (error) {
+    if (!isConnectionRefused(error)) {
+      throw error;
+    }
+    warnLocalFallback();
+    await rm(resolveLocalPath(key), { force: true });
+  }
 }
