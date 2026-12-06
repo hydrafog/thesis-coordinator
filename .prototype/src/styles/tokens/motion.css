@@ -1,80 +1,48 @@
-/* Motion tokens sourced strictly from Atlassian Design System via .agents/skills/design/assets/motion/curves.json */
 :root {
-  /* Durations - Source: atlassian.durations_ms.semantic */
+  --ease-progressive: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
+
   --motion-duration-instant: 0ms;
-  /* atlassian: duration.instant */
   --motion-duration-reduced: 50ms;
-  /* atlassian: duration.xxshort (fallback opacity crossfade for prefers-reduced-motion) */
-  --motion-duration-xxshort: 50ms;
-  /* atlassian: duration.xxshort */
-  --motion-duration-xshort: 100ms;
-  /* atlassian: duration.xshort */
-  --motion-duration-short: 150ms;
-  /* atlassian: duration.short */
-  --motion-duration-medium: 200ms;
-  /* atlassian: duration.medium */
-  --motion-duration-long: 250ms;
-  /* atlassian: duration.long */
-  --motion-duration-xlong: 400ms;
-  /* atlassian: duration.xlong */
-  --motion-duration-xxlong: 600ms;
-  /* atlassian: duration.xxlong */
+  --motion-duration-short: 320ms;
+  --motion-duration-medium: 480ms;
+  --motion-duration-long: 580ms;
+  --motion-duration-braille: 780ms;
 
-  /* Easings - Source: atlassian.easings */
-  --motion-ease-in: cubic-bezier(0.6, 0, 0.8, 0.6);
-  /* atlassian: EasePracticalIn / easing.in.practical (accelerate away for exits) */
-  --motion-ease-out: cubic-bezier(0, 0.4, 0, 1);
-  /* atlassian: EaseBoldOut / easing.out.bold (decelerate into place for entrances) */
-  --motion-ease-out-subtle: cubic-bezier(0.4, 1, 0.6, 1);
-  /* atlassian: EasePracticalOut / easing.out.practical (gentle landing for micro-interactions) */
-  --motion-ease-in-out: cubic-bezier(0.4, 0, 0, 1);
-  /* atlassian: EaseBoldInOut / easing.inout.bold (paired with scale and repositioning) */
-  --motion-ease-cubic: cubic-bezier(0.65, 0, 0.35, 1);
-  /* atlassian: EaseCubicInOut */
+  --motion-ease-out: var(--ease-progressive);
+  --motion-ease-out-subtle: var(--ease-progressive);
+  --motion-ease-in: var(--ease-exit);
+  --motion-ease-in-out: var(--ease-progressive);
 
-  /* Component Motion Tokens - Source: atlassian.component_motion */
-  /* button.hovered: duration_ms: 100 (duration.xshort), curve: EasePracticalOut */
-  --motion-button-duration: var(--motion-duration-xshort);
-  --motion-button-ease: var(--motion-ease-out-subtle);
+  --motion-button-duration: var(--motion-duration-short);
+  --motion-button-ease: var(--ease-progressive);
+  --motion-tab-duration: var(--motion-duration-short);
+  --motion-tab-ease: var(--ease-progressive);
 
-  /* modal.enter: duration_ms: 250, curve: EaseBoldInOut */
-  --motion-modal-enter-duration: var(--motion-duration-long);
-  --motion-modal-enter-ease: var(--motion-ease-in-out);
+  --motion-panel-duration: var(--motion-duration-medium);
+  --motion-panel-ease: var(--ease-progressive);
 
-  /* modal.exit: duration_ms: 200, curve: EasePracticalIn */
-  --motion-modal-exit-duration: var(--motion-duration-medium);
-  --motion-modal-exit-ease: var(--motion-ease-in);
+  --motion-modal-enter-duration: var(--motion-duration-medium);
+  --motion-modal-enter-ease: var(--ease-progressive);
+  --motion-modal-exit-duration: var(--motion-duration-short);
+  --motion-modal-exit-ease: var(--ease-exit);
 
-  /* blanket.enter: duration_ms: 250, curve: EaseBoldInOut */
-  --motion-blanket-enter-duration: var(--motion-duration-long);
-  --motion-blanket-enter-ease: var(--motion-ease-in-out);
+  --motion-blanket-enter-duration: 380ms;
+  --motion-blanket-enter-ease: ease;
+  --motion-blanket-exit-duration: 280ms;
+  --motion-blanket-exit-ease: ease;
 
-  /* blanket.exit: duration_ms: 200, curve: EasePracticalIn */
-  --motion-blanket-exit-duration: var(--motion-duration-medium);
-  --motion-blanket-exit-ease: var(--motion-ease-in);
+  --motion-toast-enter-duration: var(--motion-duration-short);
+  --motion-toast-enter-ease: var(--ease-progressive);
+  --motion-toast-exit-duration: 240ms;
+  --motion-toast-exit-ease: var(--ease-exit);
 
-  /* flag.enter: duration_ms: 250, curve: EaseBoldOut */
-  --motion-toast-enter-duration: var(--motion-duration-long);
-  --motion-toast-enter-ease: var(--motion-ease-out);
-
-  /* flag.exit: duration_ms: 200, curve: EasePracticalIn */
-  --motion-toast-exit-duration: var(--motion-duration-medium);
-  --motion-toast-exit-ease: var(--motion-ease-in);
-
-  /* sidenav.enter.left: duration_ms: 250, curve: EaseBoldOut */
-  --motion-sidebar-enter-duration: var(--motion-duration-long);
-  --motion-sidebar-enter-ease: var(--motion-ease-out);
-
-  /* sidenav.exit.left: duration_ms: 200, curve: EasePracticalIn */
-  --motion-sidebar-exit-duration: var(--motion-duration-medium);
-  --motion-sidebar-exit-ease: var(--motion-ease-in);
-
-  /* tab.[default]: duration_ms: 100 (duration.xshort), curve: EasePracticalOut */
-  --motion-tab-duration: var(--motion-duration-xshort);
-  --motion-tab-ease: var(--motion-ease-out-subtle);
+  --motion-sidebar-enter-duration: var(--motion-duration-medium);
+  --motion-sidebar-enter-ease: var(--ease-progressive);
+  --motion-sidebar-exit-duration: var(--motion-duration-short);
+  --motion-sidebar-exit-ease: var(--ease-exit);
 }
 
-/* Keyframes - Source: atlassian.keyframes */
 @keyframes motion-fade-in {
   0% {
     opacity: 0;
@@ -85,42 +53,30 @@
   }
 }
 
-@keyframes motion-fade-out {
-  0% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-/* Modal Dialog: scale(0.96) entrance (Reject scale(0) per MOTION-TIMING) */
 @keyframes motion-dialog-enter {
   0% {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(8px) scale(0.98);
   }
 
   100% {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes motion-dialog-exit {
   0% {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 
   100% {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(4px) scale(0.98);
   }
 }
 
-/* Toast entrance & exit - atlassian SlideInTop8px & SlideOutBottom4px */
 @keyframes motion-toast-enter {
   0% {
     opacity: 0;
@@ -142,18 +98,5 @@
   100% {
     opacity: 0;
     transform: translateY(4px);
-  }
-}
-
-/* Content view / card entrance */
-@keyframes motion-view-enter {
-  0% {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

@@ -1,9 +1,11 @@
-import { DEFAULT_PAGE, NAVIGATION } from "../config/navigation.js";
+import {
+  DEFAULT_PAGE,
+  EXTRA_PAGES,
+  NAVIGATION,
+} from "../config/navigation.js";
 
 export function pagesFor(role) {
-  return NAVIGATION[role].flatMap((group) =>
-    group.items.map((item) => item.key),
-  );
+  return [...NAVIGATION[role].map((item) => item.key), ...EXTRA_PAGES];
 }
 
 export function resolvePage(requested, role, fallback) {

@@ -1,21 +1,13 @@
-export const STORAGE_KEY = "prototype-v2.role-aware.v1";
+export const BRAND_NAME = "Thesara";
+export const STORAGE_KEY = "thesara-prototype.v3";
 
 export const ROLES = Object.freeze({
   coordinator: "coordinator",
   student: "student",
 });
 
-export const ZOOM_PRESETS = Object.freeze(["125", "140", "155"]);
-export const DEFAULT_ZOOM = "140";
-
-export const ACCENTS = Object.freeze([
-  "vermilion",
-  "pink",
-  "teal",
-  "amber",
-  "violet",
-]);
-export const DEFAULT_ACCENT = "vermilion";
+export const ZOOM_PRESETS = Object.freeze(["100", "110", "125"]);
+export const DEFAULT_ZOOM = "100";
 
 export const THEME_MODES = Object.freeze(["light", "dark"]);
 export const DEFAULT_THEME = "light";
@@ -38,6 +30,7 @@ export const UPLOAD_EXTENSIONS = Object.freeze(["pdf", "zip"]);
 
 export const COORDINATOR_NAME = "Dr. Martha Jones";
 export const STUDENT_NAME = "Clara Oswald";
+export const STUDENT_GROUP = "Group 341C1";
 export const COMMITTEE_MEMBERS = Object.freeze([
   "Dr. Martha Jones",
   "Prof. Alan Turing",
@@ -53,10 +46,10 @@ export const CANDIDATE_STUDENTS = Object.freeze([
 export const PAGE_TITLES = Object.freeze({
   overview: "Overview",
   settings: "Settings",
-  students: "Students",
-  chat: "Chat",
-  review: "Review",
-  schedule: "Schedule",
+  students: "Students & proposals",
+  chat: "Messages",
+  review: "Chapter review",
+  schedule: "Defense & schedule",
   gradebook: "Gradebook",
   coordinators: "Coordinators",
   "my-thesis": "My thesis",

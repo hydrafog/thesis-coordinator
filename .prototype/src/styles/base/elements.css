@@ -1,3 +1,7 @@
+html {
+  zoom: var(--site-zoom);
+}
+
 body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -5,12 +9,14 @@ body {
   line-height: var(--leading-body);
   color: var(--color-text);
   background: var(--color-canvas);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   color: var(--color-text);
   text-wrap: balance;
 }
@@ -20,18 +26,22 @@ p {
 }
 
 h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+h2 {
+  font-family: var(--font-display);
   font-size: var(--text-title);
   line-height: var(--leading-title);
 }
 
-h2 {
+h3 {
+  font-family: var(--font-sans);
   font-size: var(--text-heading);
   line-height: var(--leading-heading);
-}
-
-h3 {
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
 }
 
 a {
@@ -56,16 +66,19 @@ a {
   overflow: hidden;
 }
 
-.num {
+.num,
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
 .sr-only {
   position: absolute;
-  width: var(--border-width);
-  height: var(--border-width);
+  width: 1px;
+  height: 1px;
   padding: 0;
-  margin: calc(var(--border-width) * -1);
+  margin: -1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -80,11 +93,10 @@ a {
   padding: var(--space-2) var(--space-4);
   background: var(--color-surface);
   color: var(--color-text);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-radius: var(--radius-md);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-sm);
   transform: translateY(-200%);
-  transition: transform var(--motion-duration-short)
-    var(--motion-ease-out-subtle);
+  transition: transform var(--motion-duration-short) var(--ease-progressive);
 }
 
 .skip-link:focus {
@@ -110,13 +122,11 @@ a {
   .dialog.dialog--leaving,
   .toast,
   .toast.toast--leaving,
-  .view > *,
-  .bubble-row,
   .sidebar,
+  .inspector,
   .btn,
   .tab,
   .choice__label,
-  .swatch-card,
   .skip-link {
     transform: none !important;
   }
@@ -138,7 +148,7 @@ a {
   .textarea,
   .tab,
   .choice__label,
-  .swatch-card {
+  .inspector {
     border: 1px solid ButtonText !important;
   }
 
@@ -151,7 +161,8 @@ a {
 
 @media (prefers-reduced-transparency: reduce) {
   .dialog::backdrop,
-  .nav-backdrop {
+  .nav-backdrop,
+  .inspector-backdrop {
     background: #000000 !important;
     opacity: 0.85 !important;
   }

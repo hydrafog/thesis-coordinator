@@ -1,5 +1,4 @@
 import {
-  ACCENTS,
   LIMITS,
   ROLES,
   THEME_MODES,
@@ -13,6 +12,7 @@ export function switchRole(state, role) {
     return { changed: false, message: "" };
   }
   state.role = role;
+  state.ui.inspector = null;
   return { changed: true, message: "" };
 }
 
@@ -27,20 +27,12 @@ export function setThemeMode(state, mode) {
   };
 }
 
-export function setAccent(state, accent) {
-  if (!ACCENTS.includes(accent)) {
-    return { changed: false, message: "" };
-  }
-  state.appearance.accent = accent;
-  return { changed: true, message: `Accent set to ${accent}.` };
-}
-
 export function setZoom(state, zoom) {
   if (!ZOOM_PRESETS.includes(zoom)) {
     return { changed: false, message: "" };
   }
   state.appearance.zoom = zoom;
-  return { changed: true, message: `Zoom set to ${zoom} percent.` };
+  return { changed: true, message: `Scale set to ${zoom}%.` };
 }
 
 export function saveSettings(state, values) {
