@@ -32,29 +32,29 @@ export interface StudentThesisViewProps {
   draftsSection: React.ReactNode;
 }
 
-function AdvisorInspectorBody({
-  advisorName,
-  advisorResearch,
-  advisorUsed,
-  advisorQuota,
-}: {
-  advisorName: string;
-  advisorResearch?: string | null;
-  advisorUsed: number;
-  advisorQuota: number;
-}) {
+function AssignmentPdfLink({ url }: { url?: string | null }) {
+  if (!url) return null;
+  return (
+    <a className="btn btn--tonal btn--sm" href={url}>
+      <Icon name="download-2-line" small />
+      <span>Signed topic approval (PDF)</span>
+    </a>
+  );
+}
+
+function AdvisorInspectorBody(props: StudentThesisViewProps) {
   return (
     <>
       <Person
-        name={advisorName}
-        sub={advisorResearch ?? "Thesis advisor"}
+        name={props.advisorName}
+        sub={props.advisorResearch ?? "Thesis advisor"}
         size="lg"
       />
       <div className="kv">
         <div className="kv__row">
           <span className="kv__key">Current load</span>
           <span className="kv__value mono">
-            {advisorUsed} of {advisorQuota} students
+            {props.advisorUsed} of {props.advisorQuota} students
           </span>
         </div>
       </div>
@@ -71,49 +71,32 @@ function AdvisorInspectorBody({
   );
 }
 
-function TopicInspectorBody({
-  description,
-  objectives,
-  technologies,
-  advisorName,
-  assignmentDownloadUrl,
-}: {
-  description: string;
-  objectives?: string | null;
-  technologies?: string | null;
-  advisorName: string;
-  assignmentDownloadUrl?: string | null;
-}) {
+function TopicInspectorBody(props: StudentThesisViewProps) {
   return (
     <>
       <div className="split">
         <StatusBadge status="approved" />
-        <span className="mono muted">{advisorName}</span>
+        <span className="mono muted">{props.advisorName}</span>
       </div>
       <div className="kv">
         <div className="kv__row">
           <span className="kv__key">Description</span>
-          <p className="kv__value kv__value--prose">{description}</p>
+          <p className="kv__value kv__value--prose">{props.description}</p>
         </div>
-        {objectives ? (
+        {props.objectives ? (
           <div className="kv__row">
             <span className="kv__key">Objectives</span>
-            <p className="kv__value kv__value--prose">{objectives}</p>
+            <p className="kv__value kv__value--prose">{props.objectives}</p>
           </div>
         ) : null}
-        {technologies ? (
+        {props.technologies ? (
           <div className="kv__row">
             <span className="kv__key">Tools or methods</span>
-            <span className="kv__value mono">{technologies}</span>
+            <span className="kv__value mono">{props.technologies}</span>
           </div>
         ) : null}
       </div>
-      {assignmentDownloadUrl ? (
-        <a className="btn btn--tonal btn--sm" href={assignmentDownloadUrl}>
-          <Icon name="download-2-line" small />
-          <span>Signed topic approval (PDF)</span>
-        </a>
-      ) : null}
+      <AssignmentPdfLink url={props.assignmentDownloadUrl} />
     </>
   );
 }
@@ -121,22 +104,14 @@ function TopicInspectorBody({
 function FilesInspectorBody({
   submissions,
   assignmentDownloadUrl,
-}: {
-  submissions: SubmissionView[];
-  assignmentDownloadUrl?: string | null;
-}) {
+}: Pick<StudentThesisViewProps, "submissions" | "assignmentDownloadUrl">) {
   const files = submissions.flatMap((s) =>
     s.versions.map((v) => ({ ...v, submissionTitle: s.title })),
   );
 
   return (
     <>
-      {assignmentDownloadUrl ? (
-        <a className="btn btn--tonal btn--sm" href={assignmentDownloadUrl}>
-          <Icon name="download-2-line" small />
-          <span>Signed topic approval (PDF)</span>
-        </a>
-      ) : null}
+      <AssignmentPdfLink url={assignmentDownloadUrl} />
       {files.length === 0 ? (
         <EmptyState
           title="No files uploaded yet"
@@ -170,20 +145,9 @@ function FilesInspectorBody({
   );
 }
 
-export function StudentThesisView({
-  thesisTitle,
-  description,
-  objectives,
-  technologies,
-  advisorName,
-  advisorResearch,
-  advisorUsed,
-  advisorQuota,
-  assignmentDownloadUrl,
-  milestones,
-  submissions,
-  draftsSection,
-}: StudentThesisViewProps) {
+export function StudentThesisView(props: StudentThesisViewProps) {
+  const { thesisTitle, advisorName, milestones, submissions, draftsSection } =
+    props;
   const { toggleInspector } = useInspector();
   const completedCount = milestones.filter(
     (m) => m.state === "COMPLETED",
@@ -199,25 +163,9 @@ export function StudentThesisView({
         id: "topic",
         title: thesisTitle,
         subtitle: "Topic details",
-        body: (
-          <TopicInspectorBody
-            description={description}
-            objectives={objectives}
-            technologies={technologies}
-            advisorName={advisorName}
-            assignmentDownloadUrl={assignmentDownloadUrl}
-          />
-        ),
+        body: <TopicInspectorBody {...props} />,
       }),
-    [
-      toggleInspector,
-      thesisTitle,
-      description,
-      objectives,
-      technologies,
-      advisorName,
-      assignmentDownloadUrl,
-    ],
+    [toggleInspector, thesisTitle, props],
   );
 
   const triggers = useMemo<TopbarTriggerItem[]>(
@@ -231,14 +179,7 @@ export function StudentThesisView({
             id: "advisor",
             title: advisorName,
             subtitle: "Thesis advisor",
-            body: (
-              <AdvisorInspectorBody
-                advisorName={advisorName}
-                advisorResearch={advisorResearch}
-                advisorUsed={advisorUsed}
-                advisorQuota={advisorQuota}
-              />
-            ),
+            body: <AdvisorInspectorBody {...props} />,
           }),
       },
       {
@@ -253,21 +194,13 @@ export function StudentThesisView({
             body: (
               <FilesInspectorBody
                 submissions={submissions}
-                assignmentDownloadUrl={assignmentDownloadUrl}
+                assignmentDownloadUrl={props.assignmentDownloadUrl}
               />
             ),
           }),
       },
     ],
-    [
-      toggleInspector,
-      advisorName,
-      advisorResearch,
-      advisorUsed,
-      advisorQuota,
-      submissions,
-      assignmentDownloadUrl,
-    ],
+    [toggleInspector, advisorName, submissions, props],
   );
 
   return (
