@@ -377,6 +377,12 @@
   gap: var(--space-3);
 }
 
+@media (min-width: 768px) {
+  .metrics--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .metric {
   display: flex;
   flex-direction: column;

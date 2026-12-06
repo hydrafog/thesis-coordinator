@@ -1,7 +1,7 @@
 import React from "react";
 import { DossierState } from "@prisma/client";
 import { createDownloadUrl } from "@/core/storage/signed-url";
-import { Panel } from "@/core/ui/panel";
+import { Metric } from "@/core/ui/metric";
 import type { dossierRepository } from "@/features/defense/data/dossier-repository";
 import type { DossierView } from "@/features/defense/presentation/dossier-checklist";
 
@@ -30,7 +30,7 @@ export function toDossierViews(
   }));
 }
 
-export function DossierSummaryPanel({
+export function DossierMetrics({
   dossierViews,
 }: {
   dossierViews: DossierView[];
@@ -46,25 +46,13 @@ export function DossierSummaryPanel({
   ).length;
 
   return (
-    <Panel id="dossier-summary" title="Submitted dossiers">
-      <div className="kv">
-        <div className="kv__row">
-          <span className="kv__key">Total</span>
-          <span className="kv__value num">{dossierViews.length}</span>
-        </div>
-        <div className="kv__row">
-          <span className="kv__key">Verified</span>
-          <span className="kv__value num">{verifiedCount}</span>
-        </div>
-        <div className="kv__row">
-          <span className="kv__key">Submitted / pending</span>
-          <span className="kv__value num">{pendingCount}</span>
-        </div>
-        <div className="kv__row">
-          <span className="kv__key">Returned</span>
-          <span className="kv__value num">{returnedCount}</span>
-        </div>
+    <section className="card">
+      <div className="metrics">
+        <Metric label="Total dossiers" value={dossierViews.length} />
+        <Metric label="Verified" value={verifiedCount} />
+        <Metric label="Awaiting review" value={pendingCount} />
+        <Metric label="Returned" value={returnedCount} />
       </div>
-    </Panel>
+    </section>
   );
 }

@@ -1,52 +1,69 @@
-import React from "react";
-import { Panel } from "@/core/ui/panel";
+"use client";
 
-interface CommitteeSummary {
+import React, { useMemo } from "react";
+import { EmptyState } from "@/core/ui/empty-state";
+import {
+  PageTopbarTriggers,
+  useInspector,
+  type TopbarTriggerItem,
+} from "@/core/ui/inspector";
+
+export interface CommitteeSummaryItem {
   id: string;
   name: string;
   room: string | null;
   count: number;
 }
 
-export function CommitteesPanel({
+export function AdminScheduleTriggers({
   committeeSummaries,
+  slotCount,
 }: {
-  committeeSummaries: CommitteeSummary[];
+  committeeSummaries: CommitteeSummaryItem[];
+  slotCount: number;
 }) {
-  return (
-    <Panel id="schedule-committees" title="Committees">
-      {committeeSummaries.length > 0 ? (
-        <div className="kv">
-          {committeeSummaries.map((item) => (
-            <div key={item.id} className="kv__row">
-              <span className="kv__value">{item.name}</span>
-              <span className="kv__key">
-                {item.room ? `Room ${item.room}, ` : ""}
-                {item.count} {item.count === 1 ? "slot" : "slots"}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="muted-block">Not assigned.</p>
-      )}
-    </Panel>
-  );
-}
+  const { toggleInspector } = useInspector();
 
-export function SessionFormatPanel({ slotCount }: { slotCount: number }) {
-  return (
-    <Panel id="schedule-format" title="Session format">
-      <div className="kv">
-        <div className="kv__row">
-          <span className="kv__key">Presentation</span>
-          <span className="kv__value">20 min</span>
-        </div>
-        <div className="kv__row">
-          <span className="kv__key">Published slots</span>
-          <span className="kv__value num">{slotCount}</span>
-        </div>
-      </div>
-    </Panel>
+  const triggers = useMemo<TopbarTriggerItem[]>(
+    () => [
+      {
+        id: "committees",
+        label: "Committees",
+        icon: "users-line",
+        onSelect: () =>
+          toggleInspector({
+            id: "committees",
+            title: "Defense committees",
+            subtitle: `${slotCount} ${slotCount === 1 ? "scheduled slot" : "scheduled slots"}, 20 min each`,
+            body:
+              committeeSummaries.length > 0 ? (
+                <div className="records">
+                  {committeeSummaries.map((item) => (
+                    <div key={item.id} className="record">
+                      <div className="record__main">
+                        <span className="person__name">{item.name}</span>
+                        <span className="person__sub">
+                          {item.room ? `Room ${item.room}, ` : ""}20 min per
+                          student
+                        </span>
+                      </div>
+                      <span className="mono muted">
+                        {item.count} {item.count === 1 ? "slot" : "slots"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title="No committees configured"
+                  text="Create a committee to assign defense slots."
+                />
+              ),
+          }),
+      },
+    ],
+    [committeeSummaries, slotCount, toggleInspector],
   );
+
+  return <PageTopbarTriggers items={triggers} />;
 }

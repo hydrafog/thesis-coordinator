@@ -1,8 +1,13 @@
 "use client";
 
+import React, { useMemo } from "react";
 import { UserRole } from "@prisma/client";
 import { AppearanceSettings } from "@/core/ui/appearance/controls";
-import { Panel } from "@/core/ui/panel";
+import {
+  PageTopbarTriggers,
+  useInspector,
+  type TopbarTriggerItem,
+} from "@/core/ui/inspector";
 import type { IdentityProfileView } from "../domain/user";
 import { CoordinatorProfileForm } from "./profile-form/coordinator-form";
 import { ProfileNotices } from "./profile-form/notices";
@@ -19,42 +24,59 @@ export interface ProfileFormProps {
 }
 
 export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
+  const { toggleInspector } = useInspector();
   const isStudent = profile.roles.includes(UserRole.STUDENT);
   const isCoordinator = profile.roles.includes(UserRole.COORDINATOR);
   const form = useProfileForm(profile, verifiedParam);
-
   const acceptedCount = profile.coordinatorProfile?.acceptedCount ?? 0;
 
+  const triggers = useMemo<TopbarTriggerItem[]>(
+    () => [
+      {
+        id: "account-summary",
+        label: "Account summary",
+        icon: "user-3-line",
+        onSelect: () =>
+          toggleInspector({
+            id: "account-summary",
+            title: profile.name ?? profile.email,
+            subtitle: "Account & workspace summary",
+            body: (
+              <div className="stack">
+                <AccountSummaryPanel profile={profile} />
+                <WorkspaceSummaryPanel appearance={form.appearance} />
+              </div>
+            ),
+          }),
+      },
+    ],
+    [toggleInspector, profile, form.appearance],
+  );
+
   return (
-    <div className="workspace">
-      <main className="workspace__main" id="main">
-        <ProfileNotices
-          profile={profile}
-          form={form}
-          isStudent={isStudent}
-          isCoordinator={isCoordinator}
-        />
+    <main className="stack" id="main">
+      <PageTopbarTriggers items={triggers} />
 
-        {isStudent && <StudentProfileForm form={form} />}
+      <ProfileNotices
+        profile={profile}
+        form={form}
+        isStudent={isStudent}
+        isCoordinator={isCoordinator}
+      />
 
-        {isCoordinator && (
-          <CoordinatorProfileForm form={form} acceptedCount={acceptedCount} />
-        )}
+      {isStudent ? <StudentProfileForm form={form} /> : null}
 
-        <Panel
-          id="appearance-settings"
-          title="Appearance & accessibility"
-          defaultCollapsed
-        >
-          <AppearanceSettings />
-        </Panel>
-      </main>
+      {isCoordinator ? (
+        <CoordinatorProfileForm form={form} acceptedCount={acceptedCount} />
+      ) : null}
 
-      <aside className="workspace__rail">
-        <AccountSummaryPanel profile={profile} />
-
-        <WorkspaceSummaryPanel appearance={form.appearance} />
-      </aside>
-    </div>
+      <section className="card">
+        <div className="section__head">
+          <h2 className="section__label">Display preferences</h2>
+          <span className="section__count">Saved on this device</span>
+        </div>
+        <AppearanceSettings />
+      </section>
+    </main>
   );
 }

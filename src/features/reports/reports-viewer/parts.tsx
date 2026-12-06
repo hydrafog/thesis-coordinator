@@ -2,6 +2,7 @@
 
 import { Button } from "@/core/ui/button";
 import { EmptyState } from "@/core/ui/empty-state";
+import { Icon } from "@/core/ui/icon";
 import { Person } from "@/core/ui/person";
 import { StatusBadge } from "@/core/ui/status-badge";
 import {
@@ -36,39 +37,47 @@ export function ReportsToolbar({
   onClear,
 }: ReportsToolbarProps) {
   return (
-    <div className="cluster">
-      <input
-        type="search"
-        aria-label="Search audit events by actor, target, or details"
-        placeholder="Search actor, target, or details..."
-        className="input input--sm"
-        value={searchQuery}
-        onChange={(e) => onSearchChange(e.target.value)}
-      />
+    <div className="toolbar">
+      <div className="cluster">
+        <select
+          aria-label="Filter audit events by action type"
+          className="select select--inline"
+          value={actionFilter}
+          onChange={(e) => onActionChange(e.target.value)}
+        >
+          <option value="ALL">All actions</option>
+          {actionTypes.map((action) => (
+            <option key={action} value={action}>
+              {action}
+            </option>
+          ))}
+        </select>
 
-      <select
-        aria-label="Filter audit events by action type"
-        className="select input--sm"
-        value={actionFilter}
-        onChange={(e) => onActionChange(e.target.value)}
-      >
-        <option value="ALL">All actions</option>
-        {actionTypes.map((action) => (
-          <option key={action} value={action}>
-            {action}
-          </option>
-        ))}
-      </select>
+        {hasFilters ? (
+          <Button size="sm" variant="ghost" onClick={onClear}>
+            Clear filters
+          </Button>
+        ) : null}
 
-      {hasFilters && (
-        <Button size="sm" variant="ghost" onClick={onClear}>
-          Clear filters
-        </Button>
-      )}
+        <span className="mono muted">
+          {eventCount} {eventCount === 1 ? "event" : "events"}
+        </span>
+      </div>
 
-      <span className="section__count">
-        {eventCount} {eventCount === 1 ? "event" : "events"}
-      </span>
+      <label className="search-field" htmlFor="audit-search">
+        <span className="sr-only">
+          Search audit events by actor, target, or details
+        </span>
+        <Icon name="search-line" small />
+        <input
+          id="audit-search"
+          type="search"
+          placeholder="Search actor, target, or details"
+          className="input"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+        />
+      </label>
     </div>
   );
 }
@@ -76,16 +85,16 @@ export function ReportsToolbar({
 function AuditRow({ event }: { event: AuditEventView }) {
   return (
     <TableRow>
-      <TableCell>{formatTimestamp(event.createdAt)}</TableCell>
+      <TableCell className="mono">{formatTimestamp(event.createdAt)}</TableCell>
       <TableCell>
-        <Person name={event.actorName} sub={event.actorEmail} />
+        <Person name={event.actorName} sub={event.actorEmail} size="sm" />
       </TableCell>
       <TableCell>
         <StatusBadge status="submitted" label={event.action} />
       </TableCell>
       <TableCell>
         <span>
-          {event.targetType}: <code>{event.targetId}</code>
+          {event.targetType}: <code className="mono">{event.targetId}</code>
         </span>
       </TableCell>
       <TableCell>
@@ -139,20 +148,10 @@ export function ReportsPagination({
         Page {safePage} of {totalPages}
       </span>
       <div className="cluster">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={safePage <= 1}
-          onClick={onPrevious}
-        >
+        <Button size="sm" disabled={safePage <= 1} onClick={onPrevious}>
           Previous
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={safePage >= totalPages}
-          onClick={onNext}
-        >
+        <Button size="sm" disabled={safePage >= totalPages} onClick={onNext}>
           Next
         </Button>
       </div>

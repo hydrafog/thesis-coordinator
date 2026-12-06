@@ -18,17 +18,19 @@ function AccountMetrics({ accounts }: { accounts: AccountSummary[] }) {
   const studentCount = accounts.filter((a) =>
     a.roles.includes(UserRole.STUDENT),
   ).length;
-  const coordinatorCount = accounts.filter((a) =>
+  const advisorCount = accounts.filter((a) =>
     a.roles.includes(UserRole.COORDINATOR),
   ).length;
 
   return (
-    <div className="metrics">
-      <Metric label="Total accounts" value={accounts.length} />
-      <Metric label="Active" value={activeCount} />
-      <Metric label="Students" value={studentCount} />
-      <Metric label="Coordinators" value={coordinatorCount} />
-    </div>
+    <section className="card">
+      <div className="metrics">
+        <Metric label="Total accounts" value={accounts.length} />
+        <Metric label="Active" value={activeCount} />
+        <Metric label="Students" value={studentCount} />
+        <Metric label="Advisors" value={advisorCount} />
+      </div>
+    </section>
   );
 }
 
@@ -40,27 +42,25 @@ export function AccountsManager({ accounts }: AccountsManagerProps) {
     <div className="stack">
       <AccountMetrics accounts={accounts} />
 
-      <section className="card">
-        <div className="section__head">
-          <span className="section__count">
-            {filteredAccounts.length} of {accounts.length} registered
-          </span>
-        </div>
+      <AccountsToolbar
+        manager={manager}
+        visibleCount={filteredAccounts.length}
+        totalCount={accounts.length}
+      />
 
-        <AccountsToolbar manager={manager} />
-
-        {filteredAccounts.length === 0 ? (
+      {filteredAccounts.length === 0 ? (
+        <section className="card">
           <EmptyState
             title="No matching accounts"
             text="Try clearing or adjusting your search query, role, or status filter."
           />
-        ) : (
-          <AccountsTable
-            accounts={filteredAccounts}
-            onManage={manager.openEditor}
-          />
-        )}
-      </section>
+        </section>
+      ) : (
+        <AccountsTable
+          accounts={filteredAccounts}
+          onManage={manager.openEditor}
+        />
+      )}
 
       <AccountEditDialog manager={manager} />
     </div>

@@ -14,11 +14,10 @@ export default async function AdminReportsPage() {
   }
 
   const { auditEvents, ...counts } = await loadReportsData();
-
   const auditViews = toAuditViews(auditEvents);
 
   return (
-    <div className="stack">
+    <main className="stack" id="main">
       <ReportMetrics counts={counts} />
 
       <ExportsSection />
@@ -27,11 +26,12 @@ export default async function AdminReportsPage() {
         <div className="section__head">
           <h2 className="section__label">Audit log</h2>
           <span className="section__count">
-            Latest {auditViews.length} recorded events
+            {auditViews.length} recorded{" "}
+            {auditViews.length === 1 ? "event" : "events"}
           </span>
         </div>
         <ReportsViewer events={auditViews} />
       </section>
-    </div>
+    </main>
   );
 }

@@ -3,7 +3,6 @@
 import { DEMO_ACCOUNTS, DEMO_LOCAL_PASS } from "@/core/auth/demo-accounts";
 import { Button } from "@/core/ui/button";
 import { BrandMark } from "@/core/ui/icon";
-import { StatusBadge } from "@/core/ui/status-badge";
 import type { SignInFormState } from "./use-sign-in-form";
 
 function demoRoleLabel(roleHint: string): string {
@@ -12,6 +11,9 @@ function demoRoleLabel(roleHint: string): string {
   }
   if (roleHint === "Coordinator") {
     return "Advisor";
+  }
+  if (roleHint === "Committee President") {
+    return "Committee chair";
   }
   return roleHint;
 }
@@ -30,53 +32,13 @@ export function AuthBrand() {
   );
 }
 
-export function GoogleSignInCard({
-  googleEnabled,
-  allowedDomains,
-  form,
-}: {
-  googleEnabled: boolean;
-  allowedDomains: string[];
-  form: SignInFormState;
-}) {
-  return (
-    <section className="card auth-card" aria-labelledby="sign-in-heading">
-      <div className="auth-card__head">
-        <div className="auth-card__title-row">
-          <h1 className="card__title" id="sign-in-heading">
-            Sign in
-          </h1>
-          <StatusBadge status="submitted" label={allowedDomains.join(", ")} />
-        </div>
-        <p className="card__lead">Use your university account to continue.</p>
-      </div>
-
-      <div className="section">
-        {googleEnabled ? (
-          <Button
-            variant="primary"
-            className="btn--block"
-            disabled={form.pending}
-            onClick={form.handleGoogleSignIn}
-          >
-            Continue with Google Workspace
-          </Button>
-        ) : (
-          <p className="feedback feedback--info">
-            University single sign-on is disabled locally. Use a demo account
-            below.
-          </p>
-        )}
-        <p className="muted">Allowed domains: {allowedDomains.join(", ")}.</p>
-      </div>
-    </section>
-  );
-}
-
 function DemoQuickFill({ form }: { form: SignInFormState }) {
   return (
     <div className="auth-card__demo">
-      <span className="section__count">Quick-fill by role</span>
+      <div className="split">
+        <span className="section__count">Quick-fill demo account</span>
+        <span className="mono muted">demo123</span>
+      </div>
       <div className="auth-card__demo-grid">
         {DEMO_ACCOUNTS.map((demo) => {
           const roleLabel = demoRoleLabel(demo.roleHint);
@@ -106,7 +68,7 @@ function CredentialFields({ form }: { form: SignInFormState }) {
     <>
       <div className="field">
         <label className="field__label" htmlFor="signin-email">
-          Email
+          University email
         </label>
         <input
           id="signin-email"
@@ -141,46 +103,77 @@ function CredentialFields({ form }: { form: SignInFormState }) {
   );
 }
 
-export function DemoSignInCard({
+export function SignInCard({
   googleEnabled,
+  demoAuthEnabled,
+  allowedDomains,
   form,
 }: {
   googleEnabled: boolean;
+  demoAuthEnabled: boolean;
+  allowedDomains: string[];
   form: SignInFormState;
 }) {
   return (
-    <section className="card auth-card" aria-labelledby="demo-sign-in-heading">
-      <form
-        className="form-grid"
-        onSubmit={form.handleCredentialsSubmit}
-        noValidate
-      >
-        <div className="section__head">
-          <h2 className="section__label" id="demo-sign-in-heading">
-            Demo accounts
-          </h2>
-          <StatusBadge status="draft" label="Local preview" />
+    <section className="card auth-card" aria-labelledby="sign-in-heading">
+      <div className="auth-card__head">
+        <div className="auth-card__title-row">
+          <h1 className="card__title" id="sign-in-heading">
+            Sign in
+          </h1>
+          <span className="mono muted">{allowedDomains.join(", ")}</span>
         </div>
+        <p className="card__lead">Use your university account to continue.</p>
+      </div>
 
-        <DemoQuickFill form={form} />
-
-        <CredentialFields form={form} />
-
-        {form.error ? (
-          <p role="alert" className="feedback feedback--error">
-            {form.error}
-          </p>
-        ) : null}
-
+      {googleEnabled ? (
         <Button
-          type="submit"
-          variant={googleEnabled ? "secondary" : "primary"}
+          variant="primary"
           className="btn--block"
           disabled={form.pending}
+          onClick={form.handleGoogleSignIn}
         >
-          {form.pending ? "Signing in..." : "Sign in"}
+          Continue with Google Workspace
         </Button>
-      </form>
+      ) : null}
+
+      {googleEnabled && demoAuthEnabled ? (
+        <div className="auth-card__divider" role="separator">
+          <span>or sign in with email</span>
+        </div>
+      ) : null}
+
+      {demoAuthEnabled ? (
+        <form
+          className="form-grid"
+          onSubmit={form.handleCredentialsSubmit}
+          noValidate
+        >
+          <CredentialFields form={form} />
+
+          {form.error ? (
+            <p role="alert" className="feedback feedback--error">
+              {form.error}
+            </p>
+          ) : null}
+
+          <Button
+            type="submit"
+            variant={googleEnabled ? "secondary" : "primary"}
+            className="btn--block"
+            disabled={form.pending}
+          >
+            {form.pending ? "Signing in..." : "Sign in"}
+          </Button>
+        </form>
+      ) : !googleEnabled ? (
+        <p className="muted-block">
+          Sign-in providers are currently unavailable. Contact your university
+          administrator.
+        </p>
+      ) : null}
+
+      {demoAuthEnabled ? <DemoQuickFill form={form} /> : null}
     </section>
   );
 }

@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  AuthBrand,
-  DemoSignInCard,
-  GoogleSignInCard,
-} from "./sign-in-form/parts";
+import { AuthBrand, SignInCard } from "./sign-in-form/parts";
 import { useSignInForm } from "./sign-in-form/use-sign-in-form";
 
 export interface SignInFormProps {
@@ -23,18 +19,15 @@ export function SignInForm({
   const form = useSignInForm(callbackUrl);
 
   return (
-    <div className="form-grid" style={{ width: "100%", maxWidth: "440px" }}>
+    <div className="auth-page__inner">
       <AuthBrand />
 
-      <GoogleSignInCard
+      <SignInCard
         googleEnabled={googleEnabled}
+        demoAuthEnabled={demoAuthEnabled}
         allowedDomains={allowedDomains}
         form={form}
       />
-
-      {demoAuthEnabled ? (
-        <DemoSignInCard googleEnabled={googleEnabled} form={form} />
-      ) : null}
     </div>
   );
 }
