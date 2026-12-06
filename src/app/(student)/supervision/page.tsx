@@ -1,22 +1,13 @@
 import React from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/core/auth/session";
 import { getMaxUploadBytes } from "@/core/config/app-config";
-import { prisma } from "@/core/db/prisma";
-import { EmptyState } from "@/core/ui/empty-state";
-import { StatusBadge } from "@/core/ui/status-badge";
 import { listStudentProposals } from "@/features/proposals/data/proposal-repository";
-import { proposalStateToBadge } from "@/features/proposals/domain/proposal-state";
 import { loadStudentWorkspace } from "@/features/submissions/service/submission-service";
-import {
-  NewDraftButton,
-  UploadNewVersionButton,
-} from "@/features/submissions/presentation/supervision-upload-controls";
-import { VersionList } from "@/features/submissions/presentation/version-list";
 import { findAssignmentForThesis } from "@/features/supervision/data/assignment-repository";
 import { listMilestonesForThesis } from "@/features/supervision/data/milestone-repository";
-import { StudentThesisView } from "@/features/supervision/presentation/student-thesis-view";
+import { findThesisDetail } from "./_page/data";
+import { NoWorkspaceView, SupervisionThesisView } from "./_page/sections";
 
 export const dynamic = "force-dynamic";
 
@@ -32,132 +23,23 @@ export default async function SupervisionPage() {
   ]);
 
   if (!workspace) {
-    const activeProposal =
-      proposals.find(
-        (p) => p.state === "SUBMITTED" || p.state === "CHANGES_REQUESTED",
-      ) ?? null;
-
-    if (activeProposal) {
-      return (
-        <main className="stack" id="main">
-          <section className="card">
-            <div className="card__head">
-              <h2 className="card__title">{activeProposal.title}</h2>
-              <StatusBadge
-                status={proposalStateToBadge(activeProposal.state)}
-              />
-            </div>
-            <p className="card__lead">
-              {activeProposal.state === "CHANGES_REQUESTED"
-                ? activeProposal.lastDecision?.reason ||
-                  "Your advisor asked for edits before approving this topic."
-                : `Sent to ${activeProposal.coordinatorName}. Milestones and draft uploads open once your advisor approves the topic.`}
-            </p>
-            <div className="cluster">
-              <Link className="btn btn--primary" href="/proposals">
-                {activeProposal.state === "CHANGES_REQUESTED"
-                  ? "Revise proposal"
-                  : "View proposal & advisors"}
-              </Link>
-            </div>
-          </section>
-        </main>
-      );
-    }
-
-    return (
-      <main id="main">
-        <section className="card">
-          <EmptyState
-            title="Start your thesis"
-            text="Find an advisor with open spots and send your topic proposal."
-            action={
-              <Link className="btn btn--primary" href="/proposals">
-                Find an advisor
-              </Link>
-            }
-          />
-        </section>
-      </main>
-    );
+    return <NoWorkspaceView proposals={proposals} />;
   }
 
   const maxBytes = getMaxUploadBytes();
   const [milestones, assignment, thesisDetail] = await Promise.all([
     listMilestonesForThesis(workspace.thesisId),
     findAssignmentForThesis(workspace.thesisId, user.id),
-    prisma.thesis.findUnique({
-      where: { id: workspace.thesisId },
-      include: {
-        coordinator: {
-          include: {
-            user: { select: { name: true, email: true } },
-          },
-        },
-        proposals: {
-          orderBy: { updatedAt: "desc" },
-          take: 1,
-        },
-      },
-    }),
+    findThesisDetail(workspace.thesisId),
   ]);
 
-  const latestProposal = thesisDetail?.proposals[0] ?? null;
-  const advisorName =
-    thesisDetail?.coordinator?.user.name ??
-    thesisDetail?.coordinator?.user.email ??
-    "Advisor";
-
-  const draftsSection = (
-    <section className="card">
-      <div className="section__head">
-        <div className="cluster">
-          <h2 className="section__label">Uploaded drafts &amp; feedback</h2>
-          <span className="section__count">
-            {workspace.submissions.length}{" "}
-            {workspace.submissions.length === 1 ? "draft" : "drafts"}
-          </span>
-        </div>
-        <NewDraftButton
-          thesisId={workspace.thesisId}
-          milestones={workspace.milestones}
-          maxBytes={maxBytes}
-        />
-      </div>
-      <p className="muted-block">PDF or ZIP up to 50 MB.</p>
-      <VersionList
-        submissions={workspace.submissions}
-        renderActions={(submission) =>
-          submission.state === "LOCKED" ? null : (
-            <UploadNewVersionButton
-              thesisId={workspace.thesisId}
-              submissionId={submission.id}
-              submissionTitle={submission.title}
-              nextVersion={(submission.latestVersion ?? 0) + 1}
-              maxBytes={maxBytes}
-            />
-          )
-        }
-      />
-    </section>
-  );
-
   return (
-    <StudentThesisView
-      thesisTitle={thesisDetail?.title ?? "My Thesis"}
-      description={
-        latestProposal?.description ?? thesisDetail?.description ?? ""
-      }
-      objectives={latestProposal?.objectives}
-      technologies={latestProposal?.technologies}
-      advisorName={advisorName}
-      advisorResearch={thesisDetail?.coordinator?.researchAreas}
-      advisorUsed={thesisDetail?.coordinator?.acceptedCount ?? 0}
-      advisorQuota={thesisDetail?.coordinator?.quota ?? 6}
-      assignmentDownloadUrl={assignment?.downloadUrl ?? null}
+    <SupervisionThesisView
+      workspace={workspace}
+      maxBytes={maxBytes}
+      thesisDetail={thesisDetail}
+      assignment={assignment}
       milestones={milestones}
-      submissions={workspace.submissions}
-      draftsSection={draftsSection}
     />
   );
 }

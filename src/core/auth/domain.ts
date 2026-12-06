@@ -83,51 +83,48 @@ export function isPublicRoute(pathname: string): boolean {
   return false;
 }
 
+const OPEN_PATHS = ["/", "/overview", "/onboarding"];
+
+const STAFF_ROLES = [UserRole.ADMINISTRATOR, UserRole.SECRETARY];
+const COMMITTEE_ROLES = [
+  UserRole.COMMITTEE_MEMBER,
+  UserRole.COMMITTEE_PRESIDENT,
+];
+
+type PathAccessRule = {
+  prefixes: string[];
+  allowedRoles: UserRole[];
+};
+
+const PATH_ACCESS_RULES: PathAccessRule[] = [
+  {
+    prefixes: ["/accounts", "/committees", "/dossiers", "/reports", "/admin"],
+    allowedRoles: STAFF_ROLES,
+  },
+  {
+    prefixes: ["/coordinator/schedule"],
+    allowedRoles: [...COMMITTEE_ROLES, UserRole.COORDINATOR, ...STAFF_ROLES],
+  },
+  {
+    prefixes: ["/students", "/coordinator"],
+    allowedRoles: [UserRole.COORDINATOR, ...STAFF_ROLES],
+  },
+  {
+    prefixes: ["/proposals", "/supervision", "/defense", "/messages"],
+    allowedRoles: [UserRole.STUDENT, UserRole.COORDINATOR, ...STAFF_ROLES],
+  },
+];
+
 export function canAccessPath(pathname: string, roles: UserRole[]): boolean {
-  if (
-    pathname === "/" ||
-    pathname === "/overview" ||
-    pathname === "/onboarding" ||
-    pathname.startsWith("/api/")
-  ) {
+  if (OPEN_PATHS.includes(pathname) || pathname.startsWith("/api/")) {
     return true;
   }
 
-  const isStaff =
-    roles.includes(UserRole.ADMINISTRATOR) ||
-    roles.includes(UserRole.SECRETARY);
-  const isCoordinator = roles.includes(UserRole.COORDINATOR);
-  const isStudent = roles.includes(UserRole.STUDENT);
-  const isCommittee =
-    roles.includes(UserRole.COMMITTEE_MEMBER) ||
-    roles.includes(UserRole.COMMITTEE_PRESIDENT);
-
-  if (
-    pathname.startsWith("/accounts") ||
-    pathname.startsWith("/committees") ||
-    pathname.startsWith("/dossiers") ||
-    pathname.startsWith("/reports") ||
-    pathname.startsWith("/admin")
-  ) {
-    return isStaff;
+  const rule = PATH_ACCESS_RULES.find((candidate) =>
+    candidate.prefixes.some((prefix) => pathname.startsWith(prefix)),
+  );
+  if (!rule) {
+    return true;
   }
-
-  if (pathname.startsWith("/coordinator/schedule")) {
-    return isCommittee || isCoordinator || isStaff;
-  }
-
-  if (pathname.startsWith("/students") || pathname.startsWith("/coordinator")) {
-    return isCoordinator || isStaff;
-  }
-
-  if (
-    pathname.startsWith("/proposals") ||
-    pathname.startsWith("/supervision") ||
-    pathname.startsWith("/defense") ||
-    pathname.startsWith("/messages")
-  ) {
-    return isStudent || isCoordinator || isStaff;
-  }
-
-  return true;
+  return rule.allowedRoles.some((role) => roles.includes(role));
 }

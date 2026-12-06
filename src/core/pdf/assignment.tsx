@@ -51,9 +51,31 @@ function wrapLines(text: string, maxChars: number): string[] {
   return lines;
 }
 
+type PdfLine = { text: string; size: number; gap: number };
+
+function renderContentStream(lines: PdfLine[]): string {
+  const streamCommands: string[] = ["BT"];
+  let cursorY = 760;
+
+  for (const entry of lines) {
+    if (cursorY < 60) {
+      break;
+    }
+    if (entry.text.length > 0) {
+      streamCommands.push(`/F1 ${entry.size} Tf`);
+      streamCommands.push(
+        `1 0 0 1 56 ${cursorY} Tm (${escapePdfText(entry.text)}) Tj`,
+      );
+    }
+    cursorY -= entry.gap;
+  }
+  streamCommands.push("ET");
+
+  return `${streamCommands.join("\n")}\n`;
+}
+
 export class AssignmentPdfBuilder {
-  private readonly lines: Array<{ text: string; size: number; gap: number }> =
-    [];
+  private readonly lines: PdfLine[] = [];
 
   addHeader(title: string, subtitle: string): this {
     this.lines.push({ text: title, size: 16, gap: 22 });
@@ -103,24 +125,7 @@ export class AssignmentPdfBuilder {
   }
 
   build(): Buffer {
-    const streamCommands: string[] = ["BT"];
-    let cursorY = 760;
-
-    for (const entry of this.lines) {
-      if (cursorY < 60) {
-        break;
-      }
-      if (entry.text.length > 0) {
-        streamCommands.push(`/F1 ${entry.size} Tf`);
-        streamCommands.push(
-          `1 0 0 1 56 ${cursorY} Tm (${escapePdfText(entry.text)}) Tj`,
-        );
-      }
-      cursorY -= entry.gap;
-    }
-    streamCommands.push("ET");
-
-    const streamBody = `${streamCommands.join("\n")}\n`;
+    const streamBody = renderContentStream(this.lines);
     const objects = [
       "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
       "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",

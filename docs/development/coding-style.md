@@ -5,6 +5,7 @@ Strict TypeScript, typed boundaries, small feature modules, server-side authoriz
 ## Size and policy limits
 
 - Handwritten logic files stay at or under **300 lines** (`validate_size_cap.py`); functions stay at or under **50 lines**, complexity <= 10, nesting <= 3, parameters <= 4.
+- Split an overgrown module into a top-level file plus a sibling folder of the same name (`chat-panel.tsx` and `chat-panel/views.tsx`, `use-feed.ts`), keeping the top-level file as the public entry so imports stay stable. Route special files (`page.tsx`, `route.ts`) keep their helpers in a private `_page/` or `_route/` folder, and `"use server"` files keep each action module in `actions/`.
 - `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, and `eslint-disable` comments are forbidden (`validate_source_policy.py`).
 - Shared infrastructure (`src/core`) never imports feature modules (`validate_boundary.py`); features import inward toward `domain/` and `data/`.
 - UI uses custom CSS tokens in `src/styles/` (mobile-first `min-width` queries, semantic variables from `tokens/theme.css`, no Tailwind/shadcn) and local fonts loaded via `next/font/local` from `assets/fonts/`.

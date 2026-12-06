@@ -17,6 +17,34 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   label?: string;
 }
 
+function buildClassName(
+  variant: ButtonProps["variant"],
+  size: ButtonProps["size"],
+  iconOnly: boolean,
+  className: string,
+): string {
+  const variantClass = variant ? `btn--${variant}` : "";
+  const sizeClass = size && size !== "md" ? `btn--${size}` : "";
+  const iconOnlyClass = iconOnly ? "btn--icon" : "";
+
+  return ["btn", variantClass, sizeClass, iconOnlyClass, className]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function renderContent(
+  iconOnly: boolean,
+  label: string | undefined,
+  resolvedLabel: string | undefined,
+  children: React.ReactNode,
+): React.ReactNode {
+  return iconOnly ? (
+    <span className="sr-only">{resolvedLabel ?? children}</span>
+  ) : (
+    (children ?? (label ? <span>{label}</span> : null))
+  );
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
     {
@@ -36,13 +64,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref,
   ) {
-    const variantClass = variant ? `btn--${variant}` : "";
-    const sizeClass = size && size !== "md" ? `btn--${size}` : "";
-    const iconOnlyClass = iconOnly ? "btn--icon" : "";
-
-    const classes = ["btn", variantClass, sizeClass, iconOnlyClass, className]
-      .filter(Boolean)
-      .join(" ");
+    const classes = buildClassName(variant, size, iconOnly, className);
 
     const resolvedLabel =
       label ?? (typeof children === "string" ? children : undefined);
@@ -61,11 +83,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {icon}
-        {iconOnly ? (
-          <span className="sr-only">{resolvedLabel ?? children}</span>
-        ) : (
-          (children ?? (label ? <span>{label}</span> : null))
-        )}
+        {renderContent(iconOnly, label, resolvedLabel, children)}
       </button>
     );
   },

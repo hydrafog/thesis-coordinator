@@ -198,45 +198,51 @@ const ICON_SYMBOLS: readonly IconSymbolSpec[] = [
   },
 ];
 
+function ThesaraMarkSymbol() {
+  return (
+    <symbol id="i-thesara-mark" viewBox="120 35 120 112">
+      <polygon
+        points="154,101 206,101 206,117 180,107 154,117"
+        fill="currentColor"
+      />
+      <rect x="154" y="114" width="7" height="26" fill="currentColor" />
+      <rect x="169" y="109" width="7" height="31" fill="currentColor" />
+      <rect x="184" y="109" width="7" height="31" fill="currentColor" />
+      <rect x="199" y="114" width="7" height="26" fill="currentColor" />
+      <rect
+        x="146"
+        y="138"
+        width="68"
+        height="4.5"
+        rx="1.5"
+        fill="currentColor"
+      />
+      <path
+        d="M 180 100 C 165 93, 145 93, 127 99 L 136 71 C 153 67, 169 71, 180 80 Z"
+        fill="var(--color-surface, #ffffff)"
+        stroke="currentColor"
+        strokeWidth="3.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M 180 100 C 195 93, 215 93, 233 99 L 224 71 C 207 67, 191 71, 180 80 Z"
+        fill="var(--color-surface, #ffffff)"
+        stroke="currentColor"
+        strokeWidth="3.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M 180 39 Q 180 56, 196 56 Q 180 56, 180 73 Q 180 56, 164 56 Q 180 56, 180 39 Z"
+        fill="var(--accent, currentColor)"
+      />
+    </symbol>
+  );
+}
+
 export function IconSprite() {
   return (
     <svg className="sprite" aria-hidden="true">
-      <symbol id="i-thesara-mark" viewBox="120 35 120 112">
-        <polygon
-          points="154,101 206,101 206,117 180,107 154,117"
-          fill="currentColor"
-        />
-        <rect x="154" y="114" width="7" height="26" fill="currentColor" />
-        <rect x="169" y="109" width="7" height="31" fill="currentColor" />
-        <rect x="184" y="109" width="7" height="31" fill="currentColor" />
-        <rect x="199" y="114" width="7" height="26" fill="currentColor" />
-        <rect
-          x="146"
-          y="138"
-          width="68"
-          height="4.5"
-          rx="1.5"
-          fill="currentColor"
-        />
-        <path
-          d="M 180 100 C 165 93, 145 93, 127 99 L 136 71 C 153 67, 169 71, 180 80 Z"
-          fill="var(--color-surface, #ffffff)"
-          stroke="currentColor"
-          strokeWidth="3.8"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M 180 100 C 195 93, 215 93, 233 99 L 224 71 C 207 67, 191 71, 180 80 Z"
-          fill="var(--color-surface, #ffffff)"
-          stroke="currentColor"
-          strokeWidth="3.8"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M 180 39 Q 180 56, 196 56 Q 180 56, 180 73 Q 180 56, 164 56 Q 180 56, 180 39 Z"
-          fill="var(--accent, currentColor)"
-        />
-      </symbol>
+      <ThesaraMarkSymbol />
       {ICON_SYMBOLS.map((item) => (
         <symbol key={item.id} id={`i-${item.id}`} viewBox="0 0 24 24">
           <path

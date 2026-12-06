@@ -1,14 +1,16 @@
 import React from "react";
 import { DossierState } from "@prisma/client";
-import { Panel } from "@/core/ui/panel";
 import { committeeRepository } from "@/features/defense/data/committee-repository";
 import { dossierRepository } from "@/features/defense/data/dossier-repository";
 import { slotRepository } from "@/features/defense/data/slot-repository";
-import {
-  ScheduleBoard,
-  type ScheduleSlotView,
-} from "@/features/defense/presentation/schedule-board";
+import { ScheduleBoard } from "@/features/defense/presentation/schedule-board";
 import { SlotScheduleControls } from "./schedule-controls";
+import {
+  toCommitteeSummaries,
+  toSlotViews,
+  toVerifiedTheses,
+} from "./_page/mapping";
+import { CommitteesPanel, SessionFormatPanel } from "./_page/rail";
 
 export const dynamic = "force-dynamic";
 
@@ -19,39 +21,9 @@ export default async function AdminSchedulePage() {
     dossierRepository.findAll(DossierState.VERIFIED),
   ]);
 
-  const slotDtos: ScheduleSlotView[] = slots.map((s) => ({
-    id: s.id,
-    date: s.date.toISOString(),
-    startTime: s.startTime,
-    endTime: s.endTime,
-    durationMinutes: s.durationMinutes,
-    room: s.room,
-    status: s.status,
-    order: s.order,
-    studentName: s.thesis?.student.user.name ?? "Unassigned",
-    thesisTitle: s.thesis?.title,
-    committeeName: s.committee?.name,
-    supervisorUserId: s.thesis?.coordinator?.user?.id ?? null,
-    committeeMemberUserIds: s.committee
-      ? s.committee.members.map((m) => m.userId)
-      : [],
-  }));
-
-  const verifiedTheses = verifiedDossiers.map((d) => ({
-    id: d.thesisId,
-    title: d.thesis.title,
-    studentName: d.thesis.student.user.name ?? "Student",
-  }));
-
-  const committeeSummaries = committees.map((committee) => {
-    const committeeSlots = slots.filter((s) => s.committeeId === committee.id);
-    return {
-      id: committee.id,
-      name: committee.name,
-      room: committeeSlots[0]?.room ?? null,
-      count: committeeSlots.length,
-    };
-  });
+  const slotDtos = toSlotViews(slots);
+  const verifiedTheses = toVerifiedTheses(verifiedDossiers);
+  const committeeSummaries = toCommitteeSummaries(committees, slots);
 
   return (
     <div className="workspace">
@@ -76,36 +48,9 @@ export default async function AdminSchedulePage() {
       </main>
 
       <aside className="workspace__rail">
-        <Panel id="schedule-committees" title="Committees">
-          {committeeSummaries.length > 0 ? (
-            <div className="kv">
-              {committeeSummaries.map((item) => (
-                <div key={item.id} className="kv__row">
-                  <span className="kv__value">{item.name}</span>
-                  <span className="kv__key">
-                    {item.room ? `Room ${item.room}, ` : ""}
-                    {item.count} {item.count === 1 ? "slot" : "slots"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="muted-block">Not assigned.</p>
-          )}
-        </Panel>
+        <CommitteesPanel committeeSummaries={committeeSummaries} />
 
-        <Panel id="schedule-format" title="Session format">
-          <div className="kv">
-            <div className="kv__row">
-              <span className="kv__key">Presentation</span>
-              <span className="kv__value">20 min</span>
-            </div>
-            <div className="kv__row">
-              <span className="kv__key">Published slots</span>
-              <span className="kv__value num">{slotDtos.length}</span>
-            </div>
-          </div>
-        </Panel>
+        <SessionFormatPanel slotCount={slotDtos.length} />
       </aside>
     </div>
   );

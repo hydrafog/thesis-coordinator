@@ -34,6 +34,49 @@ const ToastContext = createContext<ToastContextValue>({
   showToast: () => {},
 });
 
+function ToastItem({
+  toast,
+  onDismiss,
+}: {
+  toast: ToastEntry;
+  onDismiss: (id: number) => void;
+}) {
+  return (
+    <div className="toast__item" data-tone={toast.tone} role="status">
+      <span>{toast.message}</span>
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        label="Dismiss notification"
+        icon={<Icon name="close-line" small />}
+        onClick={() => onDismiss(toast.id)}
+      />
+    </div>
+  );
+}
+
+function ToastStack({
+  toasts,
+  onDismiss,
+}: {
+  toasts: ToastEntry[];
+  onDismiss: (id: number) => void;
+}) {
+  return (
+    <div
+      className="toast-stack"
+      role="region"
+      aria-label="Notifications"
+      aria-live="polite"
+    >
+      {toasts.map((toast) => (
+        <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} />
+      ))}
+    </div>
+  );
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const nextIdRef = useRef(1);
@@ -76,31 +119,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
       {toasts.length > 0 ? (
-        <div
-          className="toast-stack"
-          role="region"
-          aria-label="Notifications"
-          aria-live="polite"
-        >
-          {toasts.map((toast) => (
-            <div
-              key={toast.id}
-              className="toast__item"
-              data-tone={toast.tone}
-              role="status"
-            >
-              <span>{toast.message}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                label="Dismiss notification"
-                icon={<Icon name="close-line" small />}
-                onClick={() => dismiss(toast.id)}
-              />
-            </div>
-          ))}
-        </div>
+        <ToastStack toasts={toasts} onDismiss={dismiss} />
       ) : null}
     </ToastContext.Provider>
   );

@@ -83,74 +83,102 @@ export function useAppearance(): {
   return { appearance, updateAppearance };
 }
 
-function AppearanceFields({
-  appearance,
-  updateAppearance,
-  prefix,
-}: {
+interface AppearanceFieldProps {
   appearance: AppearanceState;
   updateAppearance: (patch: Partial<AppearanceState>) => void;
   prefix: string;
-}) {
+}
+
+function ThemeModeField({
+  appearance,
+  updateAppearance,
+  prefix,
+}: AppearanceFieldProps) {
+  return (
+    <div className="field">
+      <span className="field__label">Light or dark screen</span>
+      <div
+        className="choice-group"
+        role="radiogroup"
+        aria-label="Light or dark screen"
+      >
+        {THEME_MODES.map((mode) => (
+          <label className="choice" key={mode}>
+            <input
+              type="radio"
+              name={`${prefix}-themeMode`}
+              value={mode}
+              checked={appearance.themeMode === mode}
+              onChange={() => updateAppearance({ themeMode: mode })}
+            />
+            <span className="choice__label">{THEME_LABELS[mode]}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TextSizeField({
+  appearance,
+  updateAppearance,
+  prefix,
+}: AppearanceFieldProps) {
+  return (
+    <div className="field">
+      <span className="field__label">Text size</span>
+      <div className="choice-group" role="radiogroup" aria-label="Text size">
+        {TEXT_SIZE_PRESETS.map((size) => (
+          <label className="choice" key={size}>
+            <input
+              type="radio"
+              name={`${prefix}-textSize`}
+              value={size}
+              checked={appearance.textSize === size}
+              onChange={() => updateAppearance({ textSize: size })}
+            />
+            <span className="choice__label num">{size}%</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ZoomField({
+  appearance,
+  updateAppearance,
+  prefix,
+}: AppearanceFieldProps) {
+  return (
+    <div className="field">
+      <span className="field__label">Page zoom</span>
+      <div className="choice-group" role="radiogroup" aria-label="Page zoom">
+        {ZOOM_PRESETS.map((zoom) => (
+          <label className="choice" key={zoom}>
+            <input
+              type="radio"
+              name={`${prefix}-zoom`}
+              value={zoom}
+              checked={appearance.zoom === zoom}
+              onChange={() => updateAppearance({ zoom })}
+            />
+            <span className="choice__label num">{zoom}%</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AppearanceFields(props: AppearanceFieldProps) {
   return (
     <>
-      <div className="field">
-        <span className="field__label">Light or dark screen</span>
-        <div
-          className="choice-group"
-          role="radiogroup"
-          aria-label="Light or dark screen"
-        >
-          {THEME_MODES.map((mode) => (
-            <label className="choice" key={mode}>
-              <input
-                type="radio"
-                name={`${prefix}-themeMode`}
-                value={mode}
-                checked={appearance.themeMode === mode}
-                onChange={() => updateAppearance({ themeMode: mode })}
-              />
-              <span className="choice__label">{THEME_LABELS[mode]}</span>
-            </label>
-          ))}
-        </div>
-      </div>
+      <ThemeModeField {...props} />
 
-      <div className="field">
-        <span className="field__label">Text size</span>
-        <div className="choice-group" role="radiogroup" aria-label="Text size">
-          {TEXT_SIZE_PRESETS.map((size) => (
-            <label className="choice" key={size}>
-              <input
-                type="radio"
-                name={`${prefix}-textSize`}
-                value={size}
-                checked={appearance.textSize === size}
-                onChange={() => updateAppearance({ textSize: size })}
-              />
-              <span className="choice__label num">{size}%</span>
-            </label>
-          ))}
-        </div>
-      </div>
+      <TextSizeField {...props} />
 
-      <div className="field">
-        <span className="field__label">Page zoom</span>
-        <div className="choice-group" role="radiogroup" aria-label="Page zoom">
-          {ZOOM_PRESETS.map((zoom) => (
-            <label className="choice" key={zoom}>
-              <input
-                type="radio"
-                name={`${prefix}-zoom`}
-                value={zoom}
-                checked={appearance.zoom === zoom}
-                onChange={() => updateAppearance({ zoom })}
-              />
-              <span className="choice__label num">{zoom}%</span>
-            </label>
-          ))}
-        </div>
-      </div>
+      <ZoomField {...props} />
     </>
   );
 }

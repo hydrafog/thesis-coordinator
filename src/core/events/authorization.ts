@@ -18,68 +18,98 @@ const THESIS_MEMBER = (userId: string) => ({
   OR: [{ student: { userId } }, { coordinator: { userId } }],
 });
 
+async function canSubscribeToConversation(
+  user: RealtimeUser,
+  channelId: string,
+): Promise<boolean> {
+  const participant = await prisma.conversationParticipant.findUnique({
+    where: {
+      conversationId_userId: {
+        conversationId: channelId,
+        userId: user.id,
+      },
+    },
+    select: { id: true },
+  });
+  return participant !== null;
+}
+
+async function canSubscribeToThesis(
+  user: RealtimeUser,
+  channelId: string,
+): Promise<boolean> {
+  if (isStaff(user)) {
+    return true;
+  }
+  const thesis = await prisma.thesis.findFirst({
+    where: { id: channelId, ...THESIS_MEMBER(user.id) },
+    select: { id: true },
+  });
+  return thesis !== null;
+}
+
+async function canSubscribeToCoordinator(
+  user: RealtimeUser,
+  channelId: string,
+): Promise<boolean> {
+  if (isStaff(user) || user.roles.includes(UserRole.STUDENT)) {
+    return true;
+  }
+  const profile = await prisma.coordinatorProfile.findFirst({
+    where: { id: channelId, userId: user.id },
+    select: { id: true },
+  });
+  return profile !== null;
+}
+
+async function canSubscribeToCommittee(
+  user: RealtimeUser,
+  channelId: string,
+): Promise<boolean> {
+  if (isStaff(user)) {
+    return true;
+  }
+  const member = await prisma.committeeMember.findFirst({
+    where: { committeeId: channelId, userId: user.id },
+    select: { id: true },
+  });
+  return member !== null;
+}
+
+async function canSubscribeToDefense(
+  user: RealtimeUser,
+  channelId: string,
+): Promise<boolean> {
+  if (isStaff(user)) {
+    return true;
+  }
+  const slot = await prisma.defenseSlot.findFirst({
+    where: {
+      id: channelId,
+      OR: [
+        { committee: { members: { some: { userId: user.id } } } },
+        { thesis: THESIS_MEMBER(user.id) },
+      ],
+    },
+    select: { id: true },
+  });
+  return slot !== null;
+}
+
 export async function canSubscribe(
   user: RealtimeUser,
   channel: ParsedChannel,
 ): Promise<boolean> {
   switch (channel.kind) {
-    case "conversation": {
-      const participant = await prisma.conversationParticipant.findUnique({
-        where: {
-          conversationId_userId: {
-            conversationId: channel.id,
-            userId: user.id,
-          },
-        },
-        select: { id: true },
-      });
-      return participant !== null;
-    }
-    case "thesis": {
-      if (isStaff(user)) {
-        return true;
-      }
-      const thesis = await prisma.thesis.findFirst({
-        where: { id: channel.id, ...THESIS_MEMBER(user.id) },
-        select: { id: true },
-      });
-      return thesis !== null;
-    }
-    case "coordinator": {
-      if (isStaff(user) || user.roles.includes(UserRole.STUDENT)) {
-        return true;
-      }
-      const profile = await prisma.coordinatorProfile.findFirst({
-        where: { id: channel.id, userId: user.id },
-        select: { id: true },
-      });
-      return profile !== null;
-    }
-    case "committee": {
-      if (isStaff(user)) {
-        return true;
-      }
-      const member = await prisma.committeeMember.findFirst({
-        where: { committeeId: channel.id, userId: user.id },
-        select: { id: true },
-      });
-      return member !== null;
-    }
-    case "defense": {
-      if (isStaff(user)) {
-        return true;
-      }
-      const slot = await prisma.defenseSlot.findFirst({
-        where: {
-          id: channel.id,
-          OR: [
-            { committee: { members: { some: { userId: user.id } } } },
-            { thesis: THESIS_MEMBER(user.id) },
-          ],
-        },
-        select: { id: true },
-      });
-      return slot !== null;
-    }
+    case "conversation":
+      return canSubscribeToConversation(user, channel.id);
+    case "thesis":
+      return canSubscribeToThesis(user, channel.id);
+    case "coordinator":
+      return canSubscribeToCoordinator(user, channel.id);
+    case "committee":
+      return canSubscribeToCommittee(user, channel.id);
+    case "defense":
+      return canSubscribeToDefense(user, channel.id);
   }
 }

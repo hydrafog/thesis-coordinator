@@ -1,10 +1,8 @@
 import React from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { UserRole } from "@prisma/client";
 import { getSessionUser } from "@/core/auth/session";
 import { getMaxUploadBytes } from "@/core/config/app-config";
-import { EmptyState } from "@/core/ui/empty-state";
 import { findIdentityProfile } from "@/features/identity/data/user-repository";
 import { listCoordinatorProposals } from "@/features/proposals/data/proposal-repository";
 import { loadReviewWorkspace } from "@/features/review/service/review-service";
@@ -12,6 +10,7 @@ import { listSupervisedThesesForCoordinator } from "@/features/supervision/data/
 import { listMilestonesForCoordinator } from "@/features/supervision/data/milestone-repository";
 import { StudentFeedbackPanel } from "@/features/supervision/presentation/student-feedback-panel";
 import { StudentTable } from "@/features/supervision/presentation/student-table";
+import { ConfigureProfilePrompt } from "./_page/prompt";
 
 export const dynamic = "force-dynamic";
 
@@ -46,21 +45,7 @@ export default async function StudentsPage({ searchParams }: PageProps) {
     ]);
 
   if (!profile?.coordinatorProfile) {
-    return (
-      <main id="main">
-        <section className="card">
-          <EmptyState
-            title="Configure your advisor profile"
-            text="Set your research areas and student supervision quota (5–7) to receive thesis requests."
-            action={
-              <Link className="btn btn--primary" href="/onboarding">
-                Configure profile
-              </Link>
-            }
-          />
-        </section>
-      </main>
-    );
+    return <ConfigureProfilePrompt />;
   }
 
   return (
