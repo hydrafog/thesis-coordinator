@@ -2,15 +2,15 @@ import { ROLES, STUDENT_NAME } from "../config/constants.js";
 import { esc } from "../core/html.js";
 import { formatShortDate, formatWeekday } from "../core/format.js";
 import {
-  activeTopicOf,
-  matchesQuery,
-  milestonesOf,
-  sortedSlots,
   documentsOf,
+  matchesQuery,
+  sortedSlots,
 } from "../core/selectors.js";
 import { badge } from "../components/badge.js";
 import { emptyState } from "../components/empty-state.js";
-import { panel, railEmpty } from "../components/panel.js";
+import { icon } from "../components/icon.js";
+import { person } from "../components/person.js";
+import { brailleBar } from "../components/progress.js";
 import { sectionHeading } from "../components/section-heading.js";
 
 function agendaMarkup(slots) {
@@ -20,22 +20,84 @@ function agendaMarkup(slots) {
       const entries = slots
         .filter((slot) => slot.day === day)
         .map(
-          (slot) =>
-            `<div class="agenda__entry"><time class="agenda__time" datetime="${esc(slot.day)}T${esc(slot.time)}">${esc(slot.time)}</time><div class="agenda__info"><span class="person__name">${esc(slot.student)}</span><span class="person__sub">${esc(slot.committee)}, Room ${esc(slot.room)}</span></div><span class="agenda__duration">${esc(slot.duration)} min</span></div>`,
+          (slot) => `<div class="agenda__entry">
+  <time class="agenda__time" datetime="${esc(slot.day)}T${esc(slot.time)}">${esc(slot.time)}</time>
+  <div class="agenda__info">${person(slot.student, `${slot.committee} · Room ${slot.room}`, "sm")}</div>
+  <span class="mono muted">${esc(slot.duration)} min</span>
+</div>`,
         )
         .join("");
-      return `<section class="agenda__day"><h3 class="agenda__date">${esc(formatShortDate(day))}, ${esc(formatWeekday(day))}</h3>${entries}</section>`;
+      return `<section class="agenda__day">
+  <h3 class="agenda__date">${esc(formatShortDate(day))} · ${esc(formatWeekday(day))}</h3>
+  ${entries}
+</section>`;
     })
     .join("");
 }
 
-export function renderSchedule({ state, collapsed, ui }) {
-  const base =
-    state.role === ROLES.coordinator
-      ? state.slots
-      : state.slots.filter((slot) => slot.student === STUDENT_NAME);
+function studentDefenseReadiness(state) {
+  const docs = documentsOf(state, STUDENT_NAME);
+  const slot = state.slots.find((item) => item.student === STUDENT_NAME);
+  const items = [
+    {
+      label: "Assignment & approval record",
+      pct: docs.assignment ? 100 : 0,
+      note: docs.assignment ? "Complete (100%)" : "Pending (0%)",
+    },
+    {
+      label: "Locked final thesis (PDF)",
+      pct: docs.final ? 100 : 75,
+      note: docs.final ? `Recorded (${docs.final})` : "Pending lock (75%)",
+    },
+    {
+      label: "Similarity report (accepted)",
+      pct: docs.similarity ?? 40,
+      note: `Pending check (${docs.similarity ?? 40}%)`,
+    },
+    {
+      label: "Coordinator report (PDF)",
+      pct: docs.coordinatorReport ?? 0,
+      note: "After lock (0%)",
+    },
+  ];
+  const rows = items
+    .map(
+      (item) => `<div class="chapter-row">
+  <div class="chapter-row__head">
+    <span class="chapter-row__title">${esc(item.label)}</span>
+    <span class="mono muted">${esc(item.note)}</span>
+  </div>
+  ${brailleBar({ label: item.label, value: item.pct, max: 100, completed: item.pct >= 100 })}
+</div>`,
+    )
+    .join("");
+  const slotCard = slot
+    ? `<article class="card">
+  ${sectionHeading("20-minute defense slot", badge("approved"))}
+  ${agendaMarkup([slot])}
+</article>`
+    : `<article class="card">
+  <div class="split">
+    <h2 class="section__label">20-minute defense slot</h2>
+    <span class="mono muted">Assigned after verification</span>
+  </div>
+  <p class="card__lead">Once all four mandatory dossier items are verified by the secretariat, your 20-minute defense slot, room, and examination committee will appear here.</p>
+</article>`;
+  return `<div class="stack">
+  <article class="card">
+    ${sectionHeading("Defense dossier (4 mandatory items)", badge("draft"))}
+    <div class="chapter-list">${rows}</div>
+  </article>
+  ${slotCard}
+</div>`;
+}
+
+export function renderSchedule({ state, ui }) {
+  if (state.role === ROLES.student) {
+    return studentDefenseReadiness(state);
+  }
   const slots = sortedSlots(
-    base.filter((slot) =>
+    state.slots.filter((slot) =>
       matchesQuery(ui.query, [
         slot.student,
         slot.day,
@@ -51,36 +113,19 @@ export function renderSchedule({ state, collapsed, ui }) {
         title: "No defense sessions",
         text: ui.query
           ? "No sessions match your search."
-          : "No defense slot is published yet.",
+          : "No defense slots are published yet.",
       });
-  const committees = [...new Set(state.slots.map((slot) => slot.committee))];
-  const coordinatorRail = panel({
-    id: "schedule-committees",
-    title: "Committees",
-    collapsed: collapsed.includes("schedule-committees"),
-    body: committees.length
-      ? `<div class="kv">${committees
-          .map((committee) => {
-            const count = state.slots.filter(
-              (slot) => slot.committee === committee,
-            );
-            return `<div class="kv__row"><span class="kv__value">${esc(committee)}</span><span class="kv__key">Room ${esc(count[0]?.room ?? "—")}, ${count.length} ${count.length === 1 ? "slot" : "slots"}</span></div>`;
-          })
-          .join("")}</div>`
-      : railEmpty("No committees assigned."),
-  });
-  const topic = activeTopicOf(state, STUDENT_NAME);
-  const milestones = milestonesOf(state, STUDENT_NAME);
-  const documents = documentsOf(state, STUDENT_NAME);
-  const studentRail = panel({
-    id: "schedule-readiness",
-    title: "Defense readiness",
-    collapsed: collapsed.includes("schedule-readiness"),
-    body: `<div class="kv"><div class="kv__row"><span class="kv__key">Topic</span><span>${topic ? badge(topic.status) : badge("draft")}</span></div><div class="kv__row"><span class="kv__key">Milestones</span><span class="kv__value">${milestones.length ? `${milestones.filter((item) => item.done).length} of ${milestones.length} done` : "None assigned"}</span></div><div class="kv__row"><span class="kv__key">Final thesis file</span><span>${badge(documents.final ? "complete" : "pending")}</span></div></div>`,
-  });
-  const rail =
-    state.role === ROLES.coordinator
-      ? `${coordinatorRail}${panel({ id: "schedule-format", title: "Session format", collapsed: collapsed.includes("schedule-format"), body: `<div class="kv"><div class="kv__row"><span class="kv__key">Presentation</span><span class="kv__value">20 min</span></div><div class="kv__row"><span class="kv__key">Published slots</span><span class="kv__value num">${state.slots.length}</span></div></div>` })}`
-      : studentRail;
-  return `<div class="workspace"><section class="card workspace__main">${sectionHeading(state.role === ROLES.coordinator ? "Defense schedule" : "Defense summary", `<span class="section__count">${slots.length} ${slots.length === 1 ? "session" : "sessions"}</span>`)}<div class="agenda">${agenda}</div></section><aside class="workspace__rail">${rail}</aside></div>`;
+  return `<div class="stack">
+  <div class="toolbar">
+    ${sectionHeading("20-minute defense sessions", `<span class="section__count">${slots.length} ${slots.length === 1 ? "slot" : "slots"}</span>`)}
+    <label class="search-field" for="schedule-search">
+      <span class="sr-only">Search schedule</span>
+      ${icon("i-search-line", true)}
+      <input class="input" id="schedule-search" type="search" data-input="search" value="${esc(ui.query)}" placeholder="Search student, room, or committee" autocomplete="off">
+    </label>
+  </div>
+  <section class="card">
+    <div class="agenda">${agenda}</div>
+  </section>
+</div>`;
 }

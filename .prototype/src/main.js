@@ -1,9 +1,12 @@
 import {
+  BRAND_NAME,
   COORDINATOR_NAME,
   PAGE_TITLES,
-  SEARCHABLE_PAGES,
+  ROLES,
+  STUDENT_GROUP,
   STUDENT_NAME,
 } from "./config/constants.js";
+import { esc } from "./core/html.js";
 import { loadStore, getState, saveStore } from "./core/store.js";
 import { applyAppearance } from "./core/theme.js";
 import { bindEvents } from "./core/events.js";
@@ -13,7 +16,12 @@ import {
   pageFromHash,
   resolvePage,
 } from "./core/router.js";
-import { activeTopicOf, supervisedStudents } from "./core/selectors.js";
+import {
+  activeTopicOf,
+  coordinatorByName,
+  supervisedStudents,
+  usedPlaces,
+} from "./core/selectors.js";
 import { isAllowedUpload, safeFileName } from "./core/validation.js";
 import {
   accountMarkup,
@@ -21,7 +29,9 @@ import {
   shellMarkup,
   topbarMarkup,
 } from "./components/shell.js";
+import { renderInspector } from "./components/inspector.js";
 import { button } from "./components/button.js";
+import { icon } from "./components/icon.js";
 import { showToast } from "./components/toast.js";
 import { PAGES } from "./pages/index.js";
 import { topicDialogMarkup, openTopicDialog } from "./dialogs/topic-dialog.js";
@@ -41,17 +51,18 @@ import {
 } from "./actions/proposals.js";
 import {
   addMilestone,
-  toggleMilestone,
-  recordMilestoneUpload,
+  cancelFileUpload,
   recordFinalUpload,
+  recordMilestoneUpload,
   saveReview,
+  startFileUpload,
+  toggleMilestone,
 } from "./actions/workflow.js";
 import { openThread, sendMessage } from "./actions/messaging.js";
 import { setGrade, closeGrading } from "./actions/grading.js";
 import {
   switchRole,
   setThemeMode,
-  setAccent,
   setZoom,
   saveSettings,
 } from "./actions/preferences.js";
@@ -60,6 +71,7 @@ import { exportMinutes } from "./actions/export-minutes.js";
 const STORAGE_NOTICE = "Changes are kept for this visit only.";
 const doc = globalThis.document;
 const win = globalThis;
+const uploadTimers = new Map();
 
 function slot(name) {
   return doc.querySelector(`[data-slot="${name}"]`);
@@ -67,6 +79,13 @@ function slot(name) {
 
 function preferenceOf(state) {
   return state.preferences[state.role];
+}
+
+function clearUploadTimers() {
+  for (const timer of uploadTimers.values()) {
+    win.clearInterval(timer);
+  }
+  uploadTimers.clear();
 }
 
 function pageFallback(page) {
@@ -77,9 +96,62 @@ function renderPageMarkup(page, state) {
   try {
     return PAGES[page]({ state, ui: state.ui, collapsed: state.ui.collapsed });
   } catch {
-    console.error("page_render_failed", page);
     return pageFallback(page);
   }
+}
+
+function headerContext(page, state) {
+  const updatesCount = state.updates?.length ?? 0;
+  const filesCount = state.files?.length ?? 0;
+  if (page === "settings") {
+    return {
+      subtitle: `<span>Personalize your ${esc(BRAND_NAME)} workspace</span>`,
+      triggers: [
+        { id: "workspace-summary", label: "Summary", icon: "i-chart-bar-line" },
+      ],
+      primaryAction: "",
+    };
+  }
+  if (state.role === ROLES.coordinator) {
+    const coord = coordinatorByName(state, COORDINATOR_NAME);
+    const used = usedPlaces(state, COORDINATOR_NAME);
+    const triggers = [
+      { id: "updates", label: `Updates (${updatesCount})`, icon: "i-notification-line" },
+      { id: "deadlines", label: "Deadlines", icon: "i-calendar-line" },
+    ];
+    if (page === "schedule") {
+      triggers.push({ id: "committees", label: "Committees", icon: "i-users-line" });
+    }
+    if (page === "gradebook") {
+      triggers.push({ id: "grade-candidate", label: "Candidate", icon: "i-user-3-line" });
+    }
+    const primaryAction =
+      page === "review" || page === "overview"
+        ? button({
+            label: "Add milestone",
+            action: "add-milestone",
+            variant: "btn--primary",
+            icon: icon("i-add-line", true),
+          })
+        : "";
+    return {
+      subtitle: `<span>Quota: ${used} of ${coord.quota} places filled</span><span class="mono">5–7 slot policy</span>`,
+      triggers,
+      primaryAction,
+    };
+  }
+  const firstName = preferenceOf(state).name.split(" ")[0] || "Clara";
+  const triggers = [
+    { id: "updates", label: `Updates (${updatesCount})`, icon: "i-notification-line" },
+    { id: "resources", label: `Files (${filesCount})`, icon: "i-folder-2-line" },
+    { id: "coordinator", label: "Coordinator", icon: "i-user-3-line" },
+  ];
+  const primaryAction = `<label class="btn btn--primary" for="header-file-upload">${icon("i-add-line", true)}<span>Upload draft</span></label><input class="sr-only" id="header-file-upload" type="file" accept=".pdf,.zip" data-change="upload-file">`;
+  return {
+    subtitle: `<span>Welcome back, ${esc(firstName)}</span><span class="mono">${esc(STUDENT_GROUP)}</span>`,
+    triggers,
+    primaryAction,
+  };
 }
 
 function focusKey(element) {
@@ -118,10 +190,33 @@ function restoreFocus(key) {
   target?.focus({ preventScroll: true });
 }
 
+function syncInspector(state) {
+  const key = state.ui.inspector;
+  const html = renderInspector(key, state);
+  const open = Boolean(html);
+  const panelEl = slot("inspector");
+  const backdropEl = slot("inspector-backdrop");
+  const stageEl = slot("stage");
+  if (panelEl) {
+    panelEl.innerHTML = html;
+    panelEl.dataset.open = String(open);
+  }
+  if (backdropEl) {
+    backdropEl.dataset.open = String(open);
+  }
+  if (stageEl) {
+    stageEl.dataset.inspectorOpen = String(open);
+  }
+  for (const btn of doc.querySelectorAll(".topbar__trigger")) {
+    btn.setAttribute("aria-expanded", String(open && btn.dataset.id === key));
+  }
+}
+
 function renderView() {
   const state = getState();
   const key = focusKey(doc.activeElement);
   slot("view").innerHTML = renderPageMarkup(doc.body.dataset.page, state);
+  syncInspector(state);
   restoreFocus(key);
 }
 
@@ -138,18 +233,23 @@ function render() {
   }
   doc.body.dataset.page = page;
   const key = focusKey(doc.activeElement);
+  const header = headerContext(page, state);
   slot("nav").innerHTML = navMarkup(state.role, page);
   slot("account").innerHTML = accountMarkup({
     name: preferenceOf(state).name,
     role: state.role,
+    currentPage: page,
   });
   slot("topbar").innerHTML = topbarMarkup({
     page,
-    query: state.ui.query,
-    searchable: SEARCHABLE_PAGES.includes(page),
+    subtitle: header.subtitle,
+    triggers: header.triggers,
+    primaryAction: header.primaryAction,
+    activeInspector: state.ui.inspector,
   });
-  doc.title = `${PAGE_TITLES[page]}, Thesis Coordinator`;
+  doc.title = `${PAGE_TITLES[page]} — ${BRAND_NAME}`;
   slot("view").innerHTML = renderPageMarkup(page, state);
+  syncInspector(state);
   restoreFocus(key);
 }
 
@@ -182,26 +282,35 @@ function setNav(open) {
     ?.setAttribute("aria-expanded", String(open));
 }
 
-function setAccount(open) {
-  const menu = doc.getElementById("account-menu");
-  if (menu) {
-    menu.hidden = !open;
-  }
-  doc
-    .querySelector('[data-action="toggle-account"]')
-    ?.setAttribute("aria-expanded", String(open));
-}
-
 function navigate(page) {
+  clearUploadTimers();
   if (!navigateTo(page)) {
     render();
   }
 }
 
-function closeAccountOutside(event) {
-  if (event.target instanceof Element && !event.target.closest(".account")) {
-    setAccount(false);
-  }
+function scheduleUploadProgress(fileId) {
+  const timer = win.setInterval(() => {
+    const state = getState();
+    const item = state.files.find((entry) => entry.id === fileId);
+    if (!item || item.status !== "uploading") {
+      win.clearInterval(timer);
+      uploadTimers.delete(fileId);
+      return;
+    }
+    item.progress = Math.min(100, item.progress + 34);
+    if (item.progress >= 100) {
+      item.status = "ready";
+      win.clearInterval(timer);
+      uploadTimers.delete(fileId);
+      saveStore();
+      render();
+      showToast(`Uploaded ${item.name}.`);
+    } else {
+      renderView();
+    }
+  }, 450);
+  uploadTimers.set(fileId, timer);
 }
 
 const ACTIONS = Object.freeze({
@@ -216,28 +325,30 @@ const ACTIONS = Object.freeze({
   "close-nav"() {
     setNav(false);
   },
-  "toggle-account"() {
-    const menu = doc.getElementById("account-menu");
-    setAccount(menu ? menu.hidden : false);
+  "open-inspector"(element) {
+    const state = getState();
+    const next = element.dataset.id;
+    state.ui.inspector = state.ui.inspector === next ? null : next;
+    saveStore();
+    syncInspector(state);
+  },
+  "close-inspector"() {
+    const state = getState();
+    if (!state.ui.inspector) {
+      return;
+    }
+    state.ui.inspector = null;
+    saveStore();
+    syncInspector(state);
   },
   "switch-role"(element) {
-    const state = getState();
+    clearUploadTimers();
     closeDialogs();
     setNav(false);
-    setAccount(false);
-    commit(switchRole(state, element.dataset.id));
-  },
-  "toggle-panel"(element) {
-    const state = getState();
-    const id = element.dataset.id;
-    state.ui.collapsed = state.ui.collapsed.includes(id)
-      ? state.ui.collapsed.filter((item) => item !== id)
-      : [...state.ui.collapsed, id];
-    commitUi();
+    commit(switchRole(getState(), element.dataset.id));
   },
   filter(element) {
-    const state = getState();
-    state.ui.proposalFilter = element.dataset.id;
+    getState().ui.proposalFilter = element.dataset.id;
     commitUi();
   },
   decide(element) {
@@ -281,7 +392,21 @@ const ACTIONS = Object.freeze({
     openMilestoneDialog(students);
   },
   "toggle-milestone"(element) {
-    commit(toggleMilestone(getState(), element.dataset.id));
+    commit(toggleMilestone(getState(), element.dataset.id), { chrome: false });
+  },
+  "cancel-upload"(element) {
+    const id = element.dataset.id;
+    if (uploadTimers.has(id)) {
+      win.clearInterval(uploadTimers.get(id));
+      uploadTimers.delete(id);
+    }
+    commit(cancelFileUpload(getState(), id));
+  },
+  "download-file"(element) {
+    const file = getState().files.find((item) => item.id === element.dataset.id);
+    if (file) {
+      showToast(`Prepared ${file.name} (${file.size}) for download.`);
+    }
   },
   "edit-review"(element) {
     const review = getState().reviews.find(
@@ -308,7 +433,7 @@ const ACTIONS = Object.freeze({
   },
   escape() {
     setNav(false);
-    setAccount(false);
+    ACTIONS["close-inspector"]();
   },
 });
 
@@ -327,6 +452,18 @@ const CHANGES = Object.freeze({
         element.value,
       ),
     );
+  },
+  "upload-file"(element) {
+    const file = element.files?.[0];
+    if (!file) {
+      return;
+    }
+    const result = startFileUpload(getState(), file);
+    element.value = "";
+    commit(result);
+    if (result.fileId) {
+      scheduleUploadProgress(result.fileId);
+    }
   },
   "upload-milestone"(element) {
     const file = element.files?.[0];
@@ -350,14 +487,11 @@ const CHANGES = Object.freeze({
     }
     const note = doc.getElementById("chat-file-note");
     if (note) {
-      note.textContent = `${safeFileName(file.name)}. The file name is kept; the file is not uploaded.`;
+      note.textContent = `${safeFileName(file.name)} attached locally.`;
     }
   },
   "theme-mode"(element) {
     commit(setThemeMode(getState(), element.value));
-  },
-  accent(element) {
-    commit(setAccent(getState(), element.value));
   },
   zoom(element) {
     commit(setZoom(getState(), element.value));
@@ -491,7 +625,6 @@ function boot() {
   slot("dialogs").innerHTML =
     `${topicDialogMarkup()}${milestoneDialogMarkup()}${reviewDialogMarkup()}`;
   bindEvents(dispatch);
-  doc.addEventListener("click", closeAccountOutside);
   win.addEventListener("hashchange", () => {
     getState().ui.query = "";
     render();
