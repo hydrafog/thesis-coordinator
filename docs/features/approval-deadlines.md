@@ -1,28 +1,28 @@
 # Approval and deadlines
 
-Coordinators decide proposals with a recorded reason; approval is atomic vs quota; generated assignment PDF. Milestones track deadlines; reminders are sent by SMTP with a 7-day window and 24h de-dup. Real pages `/students`, `/supervision`, `/overview`. Features `proposals`, `supervision`, `defense`.
+Advisors decide proposals with a recorded reason inside the `/students` right inspector (`StudentDetailInspector`), with atomic quota enforcement and automatic assignment PDF generation. Milestones track thesis deadlines with `BrailleBar` progress readouts and SMTP reminders across a 7-day window with 24-hour deduplication. Pages: `/overview`, `/students` (`Requests & Students` and `Chapter Feedback & Deadlines` tabs), and `/supervision`. Features: `proposals`, `supervision`, `defense`.
 
 ## Approval
 
-See [Topic proposal](topic-proposal.md). `decideProposalAction` COORDINATOR|ADMIN; `decideProposalAtomic`. `assertDecisionReason`. Assignment PDF + conversation + milestones on approval. Events + email. `proposal.decided` audit.
+See [Topic proposal](topic-proposal.md). `decideProposalAction` requires `COORDINATOR` or `ADMINISTRATOR` and runs `decideProposalAtomic` (`assertDecisionReason`). Approval creates the assignment PDF, private conversation, and 3 starter milestones (`+21`, `+45`, and `+65` days), emits realtime events, sends email, and writes `proposal.decided`.
 
-## Milestones (`MilestoneList`, `StudentTable`, `DeadlineForm`)
+## Milestones and deadlines
 
-`Milestone`: `thesisId`, optional `proposalId`, `title` 3–120, `description?` ≤500, `dueAt`, `state PENDING|COMPLETED`, `completedAt`. `createMilestoneSchema`. `classifyMilestoneUrgency` `completed|overdue|due-soon(≤3d)|upcoming`; `daysUntilDue`. `DateChip`.
+`Milestone`: `thesisId`, optional `proposalId`, `title` (3–120 chars), optional `description` (`<=500`), `dueAt`, `state PENDING|COMPLETED`, `completedAt`. `classifyMilestoneUrgency` computes `completed | overdue | due-soon (<=3d) | upcoming`.
 
-Actions: `createMilestoneAction` (COORDINATOR/ADMIN/SECRETARY; coordinator-or-staff ownership), `toggleMilestoneAction` (thesis member or staff), `deleteMilestoneAction`. `revalidatePath` `/students`,`/overview`,`/supervision`. On approval 3 seeded milestones (+21/+45/+65 days).
+- **Student view** (`/supervision` -> `StudentThesisView`): renders overall milestone completion in `BrailleBar` and interactive `.tree-list` checkboxes in `MilestoneList` (`canToggle`).
+- **Advisor view** (`/students?tab=feedback` -> `StudentFeedbackPanel`): displays `BrailleBar`, full milestone list (`canToggle`, `canDelete`, `showStudent`), `DeadlineForm` modal (`createMilestoneAction`), and manual reminder dispatch (`dispatchRemindersAction`).
+- **Advisor home** (`/overview`): highlights upcoming deadlines using `DateChip`.
 
-`DeadlineForm` renders inside `StudentTable` `Dialog`; `MilestoneList` `canToggle`/`canDelete`. Student `/supervision` `canToggle`.
+Actions: `createMilestoneAction` (`COORDINATOR`/`ADMINISTRATOR`/`SECRETARY`), `toggleMilestoneAction` (thesis member or staff), `deleteMilestoneAction`. Mutations revalidate `/students`, `/overview`, and `/supervision`.
 
 ## Reminders
 
-`dispatchDueMilestoneReminders` (`DEFAULT_REMINDER_WINDOW_DAYS=7`): `PENDING`, `dueAt ≤ now+7d`, optional coordinator scope; skip if `milestone.reminder_sent` audit in last 24h; `milestoneReminderNotice` email to student; writes `milestone.reminder_sent`. `{scanned,sent,skipped}`.
+`dispatchDueMilestoneReminders` (`DEFAULT_REMINDER_WINDOW_DAYS = 7`) scans `PENDING` milestones with `dueAt <= now + 7d` (optionally scoped to one advisor), skips entries with a `milestone.reminder_sent` audit event in the last 24 hours, sends `milestoneReminderNotice` to the student, and records `milestone.reminder_sent`.
 
-- `POST /api/reminders/dispatch`: `Bearer EVENTS_INTERNAL_TOKEN` **or** ADMINISTRATOR|SECRETARY|COORDINATOR (coordinator scoped). Public route. External scheduler.
-- `dispatchRemindersAction`: COORDINATOR/ADMIN/SECRETARY; staff unscoped.
-
-No per-milestone reminder scheduling or mark-notified field beyond audit. No result email.
+- `POST /api/reminders/dispatch`: accepts `Bearer EVENTS_INTERNAL_TOKEN` (for external schedulers) or an authenticated staff/advisor session.
+- `dispatchRemindersAction`: triggered directly from `/students?tab=feedback`.
 
 ## Components
 
-`DecisionPanel`, `ProposalList`, `MilestoneList`, `DeadlineForm`, `DateChip`, `StatusBadge`. `milestoneReminderNotice`, `proposalDecisionNotice`, `proposalSubmittedAlert`.
+`StudentTable`, `StudentDetailInspector`, `StudentFeedbackPanel`, `StudentThesisView`, `DecisionPanel`, `MilestoneList`, `DeadlineForm`, `BrailleBar`, `DateChip`, `StatusBadge`.

@@ -1,22 +1,23 @@
-# Thesis Coordinator documentation
+# Thesara documentation
 
-Thesis Coordinator manages a bachelor thesis from coordinator selection and topic approval through supervision, defense scheduling, dossier verification, and committee grading. It replaces email threads and spreadsheets with a role-aware workflow for students, coordinators, committee members, committee presidents, secretaries, and administrators.
+Thesara manages a bachelor thesis from advisor selection and topic approval through supervision, defense scheduling, dossier verification, and committee grading. It replaces email threads and spreadsheets with a role-aware workflow for students, advisors, committee members, committee presidents, secretaries, and administrators.
 
-This documentation describes the **current checkout**. Every page, component, route, server action, data entity, event, environment variable, and feature is mapped from the source. Where behavior is target-only or not yet implemented, the page says so explicitly.
+This documentation describes the **current checkout**. Every page, component, route, server action, data entity, event, environment variable, and feature maps directly to the source tree. Where behavior is target-only or omitted from the UI, the relevant page states so explicitly.
 
 ## Documentation status
 
-- Source of truth for data is [`prisma/schema.prisma`](../prisma/schema.prisma); there is no committed `prisma/migrations/` history. Local and Docker setup applies schema with `prisma db push`.
-- The original product brief referenced `.prototype/thesis_coordinator.pdf`; the `.prototype/` directory contains an in-progress Typst/PDF prototype (`thesis_coordinator.typ`, `thesis_coordinator.pdf`) that is not shipped code.
-- Requirements language ("should", "must") in [Features](features/index.md) describes what the implemented workflow guarantees; read the [Security](security-compliance/security.md) page for the exact, current set of authorization checks and known gaps.
+- Source of truth for data is [`prisma/schema.prisma`](../prisma/schema.prisma); there is no committed `prisma/migrations/` history. Local and Docker setup apply the schema with `prisma db push`.
+- In the user interface and documentation, the supervising faculty role is labeled **Advisor**; in PostgreSQL and Prisma, that role and profile model remain `UserRole.COORDINATOR` and `CoordinatorProfile` to preserve schema and API compatibility.
+- The `.prototype/` directory holds the interactive reference prototype that defines the Thesara visual system and layout grammar.
+- Requirements language ("should", "must") in [Features](features/index.md) describes what the workflow guarantees; see [Security](security-compliance/security.md) for the exact authorization checks and known gaps.
 
 ## Product stages
 
 | Stage | Scope | Entry | Exit |
 |---|---|---|---|
-| Topic approval | Coordinator discovery, capacity, proposal submission, approval, revision requests, assignment record | Student onboarding | Approved proposal with assignment PDF and private conversation |
-| Supervision | Milestones, private messaging, versioned drafts, chapter reviews, similarity checks, supervisor report | Approved assignment | Locked final submission and supervisor report |
-| Defense | Dossier verification, 20-minute slots, committee grading, minutes, result | Verified dossier | Closed grading session and recorded minutes |
+| Topic approval | Advisor discovery, capacity, proposal submission, approval, edit requests, assignment record | Student onboarding | Approved proposal with assignment PDF and private conversation |
+| Supervision | Milestones, private messaging, versioned drafts, chapter feedback, similarity checks, advisor report | Approved assignment | Locked final submission and advisor report |
+| Defense | Dossier verification, 20-minute slots, committee grading, minutes, final grade | Verified dossier | Closed grading session and recorded minutes |
 
 ```mermaid
 flowchart LR
@@ -28,18 +29,18 @@ flowchart LR
 
 Six roles (`UserRole` in Prisma); a user may hold several.
 
-- **Student**: select a coordinator, submit proposals, track milestones, upload drafts, message the supervisor, submit the defense dossier, view results.
-- **Coordinator**: supervise 5–7 students, receive proposals, decide, review drafts, set milestones, run similarity checks, submit a supervisor report, lock final submissions, view the gradebook.
-- **Committee member**: inspect the defense dossier, record scores independently, view live average.
-- **Committee president**: everything a committee member can do, plus close grading sessions. (Closing is not restricted to presidents in code; see [Live gradebook](features/live-gradebook.md).)
-- **Secretary**: administrator-grade access to accounts, committees, schedule, dossiers, reports, reminders.
-- **Administrator**: same administration access as secretary; correct locked submissions; manage accounts and roles.
+- **Student** (`STUDENT`): browse advisors (`/proposals`), submit and revise proposals, track milestones and upload drafts (`/supervision`), message the advisor (`/messages`), and follow defense readiness, slot details, and final grades (`/defense`).
+- **Advisor** (`COORDINATOR`): supervise 5–7 students, review activity from `Home` (`/overview`), decide proposals and manage deadlines, draft feedback, similarity checks, locks, and advisor reports (`/students`), message students (`/coordinator/messages`), and view defense schedules and committee grading (`/coordinator/schedule`).
+- **Committee member** (`COMMITTEE_MEMBER`): inspect candidate dossiers, record scores independently, and view the live average in `/coordinator/schedule?tab=grading`.
+- **Committee president** (`COMMITTEE_PRESIDENT`): everything a committee member can do, plus close grading sessions. (Closing is not restricted to presidents in code; see [Live gradebook](features/live-gradebook.md).)
+- **Secretary** (`SECRETARY`): staff access to accounts (`/accounts`), committees (`/committees`), schedule (`/admin/schedule`), dossiers (`/dossiers`), and reports (`/reports`).
+- **Administrator** (`ADMINISTRATOR`): same administration access as secretary; manage accounts and roles; correct locked submissions.
 
 ## Technology baseline
 
 | Layer | Technology |
 |---|---|
-| UI and server | Next.js 16 (App Router), React 19, TypeScript 6, custom CSS design system (no Tailwind/shadcn), Zod 4 |
+| UI and server | Next.js 16 (App Router), React 19, TypeScript 6, custom CSS design system (`src/styles/`, no Tailwind/shadcn), local bundled fonts (`assets/fonts/` via `next/font/local`), Zod 4 |
 | Identity | Auth.js v5 (`next-auth` 5.0.0-beta.32) with Google OAuth + Credentials demo provider; `jwt` sessions; role assignments |
 | Persistence | PostgreSQL 16, Prisma ORM 6 (`prisma-client-js`) |
 | Real-time events | Socket.IO 4, separate Node events server |
@@ -56,7 +57,7 @@ Six roles (`UserRole` in Prisma); a user may hold several.
 | New contributor | [Getting started](getting-started/index.md) -> [Installation](getting-started/installation.md) -> [Quickstart](getting-started/quickstart.md) |
 | Implementer | [Architecture](architecture/index.md) -> [Project structure](development/project-structure.md) -> [Data model](architecture/data-model.md) -> [Database schema](architecture/database-schema.md) |
 | **Page & component map** | [Pages](development/pages.md) · [Component catalog](development/components.md) — every page, every component inside it, data, actions, realtime |
-| **Design system** | [Design](development/design.md) — tokens, theming, UI primitives, accessibility |
+| **Design system** | [Design](development/design.md) — Stone/Night/Steel-Blue tokens, local fonts, inspector shell, UI primitives, accessibility |
 | Feature reviewer | [Features](features/index.md) — one page per capability |
 | Operator | [Deployment](deployment/docker-compose.md) -> [CI/CD](deployment/ci-cd.md) -> [Backups](operations/backups.md) |
 | Security reviewer | [Security & compliance](security-compliance/index.md) |

@@ -1,15 +1,15 @@
 # Docker Compose deployment
 
-`docker-compose.yml`. Multi-stage `Dockerfile`, image `thesis-coordinator:local`, Node 22. **No Cloudflare Tunnel service** is committed; `docs` previously mentioned it — terminate HTTPS upstream and route `/socket.io` (or `NEXT_PUBLIC_EVENTS_URL`) to `events:3001`.
+Thesara ships with `docker-compose.yml` and a multi-stage `Dockerfile` (image `thesis-coordinator:local`, Node 22). Terminate HTTPS upstream (reverse proxy) and route `/socket.io` (or `NEXT_PUBLIC_EVENTS_URL`) to `events:3001`.
 
 ## Services
 
-- `postgres`: `postgres:16-alpine`, db `thesis`, user `app`, `secret`, `5432`, volume `postgres_data`, `pg_isready` healthcheck.
-- `minio`: `cgr.dev/chainguard/minio:latest`, `server /data`, console `:9001`, `9000`, volume `minio_data`, `minioadmin/minioadmin`.
-- `mailpit`: `axllent/mailpit`, SMTP `:1025`, UI `:8025` (development mail).
-- `db-init`: same image, `pnpm db:push --skip-generate && pnpm db:seed`, `restart:no`, depends `postgres` healthy. Sets `DATABASE_URL`.
-- `web`: port `3000`, `restart: unless-stopped`, depends `postgres` healthy + `db-init` complete + `minio` + `mailpit`. `AUTH_TRUST_HOST=true`, `DEMO_AUTH_ENABLED=true`, `MAX_UPLOAD_BYTES=52428800`.
-- `events`: same image `pnpm events:start`, port `3001`, healthcheck `GET /healthz`, `APP_INTERNAL_URL=http://web:3000`, `EVENTS_PORT=3001`, `EVENTS_INTERNAL_TOKEN`, depends `postgres` + `db-init`.
+- `postgres`: `postgres:16-alpine`, database `thesis`, user `app`, password `secret`, port `5432`, volume `postgres_data`, `pg_isready` healthcheck.
+- `minio`: `cgr.dev/chainguard/minio:latest`, `server /data`, API `:9000`, console `:9001`, volume `minio_data`, credentials `minioadmin`/`minioadmin`.
+- `mailpit`: `axllent/mailpit`, SMTP `:1025`, web inbox `:8025` (development mail).
+- `db-init`: runs `pnpm db:push --skip-generate && pnpm db:seed`, `restart: no`, waits for healthy `postgres`.
+- `web`: Thesara Next.js application on port `3000`, `restart: unless-stopped`, depends on `postgres` (healthy), `db-init`, `minio`, and `mailpit`. Sets `AUTH_TRUST_HOST=true`, `DEMO_AUTH_ENABLED=true`, `MAX_UPLOAD_BYTES=52428800`. Local web fonts from `assets/fonts/` are bundled into the image at build time.
+- `events`: Socket.IO server (`pnpm events:start`) on port `3001`, healthcheck `GET /healthz`, `APP_INTERNAL_URL=http://web:3000`, `EVENTS_PORT=3001`, `EVENTS_INTERNAL_TOKEN`.
 
 ## Configuration
 
@@ -41,7 +41,7 @@ APP_INTERNAL_URL=http://web:3000
 ```bash
 docker compose up -d
 docker compose logs -f web
-docker compose exec web pnpm db:push   # schema; no committed migrations
+docker compose exec web pnpm db:push
 ```
 
-**Demo accounts** (password `demo123`, when `DEMO_AUTH_ENABLED=true`). Sign-in quick-fills (`DEMO_ACCOUNTS`): `student@student.univ.edu`, `coordinator@univ.edu`, `president@univ.edu`, `admin@univ.edu`. Seeded by `prisma db:seed`, all password `demo123`: `student@student.univ.edu`, `liam@student.univ.edu`, `hana@student.univ.edu`, `coordinator@univ.edu`, `turing@univ.edu`, `sarah@univ.edu`, `president@univ.edu`, `admin@univ.edu`, plus a sample `IN_PROGRESS` thesis for `liam`. Never use production data. Never commit `.env`.
+**Seeded demo accounts** (password `demo123`, when `DEMO_AUTH_ENABLED=true`): sign-in quick-fills (`DEMO_ACCOUNTS`) cover `student@student.univ.edu`, `coordinator@univ.edu`, `president@univ.edu`, and `admin@univ.edu`; `prisma/seed.mjs` also seeds `liam@student.univ.edu` (active `IN_PROGRESS` thesis with milestones), `hana@student.univ.edu`, `turing@univ.edu`, and `sarah@univ.edu`. Never use production data in local Compose volumes, and disable `DEMO_AUTH_ENABLED` in production.

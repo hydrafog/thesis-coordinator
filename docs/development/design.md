@@ -1,6 +1,6 @@
 # Design system
 
-The design system is a hand-built, accessible, custom-CSS system. There is **no Tailwind CSS and no shadcn/ui**. Styles are modular CSS files aggregated by [`src/styles/globals.css`](../../src/styles/globals.css) and imported at the app root in [`src/app/layout.tsx`](../../src/app/layout.tsx). Typed React primitives live in [`src/core/ui/`](../../src/core/ui/), exported via [`src/core/ui/index.ts`](../../src/core/ui/index.ts), and never import domain/feature code.
+Thesara uses a hand-built, accessible, custom-CSS design system with **no Tailwind CSS and no shadcn/ui**. Styles are modular mobile-first CSS files (`min-width` queries only, no `vh` units) aggregated by [`src/styles/globals.css`](../../src/styles/globals.css) and imported at the app root in [`src/app/layout.tsx`](../../src/app/layout.tsx). Typed React primitives live in [`src/core/ui/`](../../src/core/ui/), are barrel-exported via [`src/core/ui/index.ts`](../../src/core/ui/index.ts), and never import feature modules.
 
 The exhaustive per-page component map is in [Pages](pages.md).
 
@@ -8,87 +8,93 @@ The exhaustive per-page component map is in [Pages](pages.md).
 
 ```text
 src/styles/
-├── globals.css              # master; import order below
-├── tokens/palette.css       # color primitives + accents
-├── tokens/scale.css         # type scale, spacing, radii, layout, zoom
-├── tokens/motion.css        # Atlassian durations/easings/curves, keyframes
-├── tokens/theme.css         # semantic tokens; light + dark + accents
-├── base/reset.css           # border-box, margins, html zoom, a11y
-├── base/elements.css        # element defaults, focus, skip-link
-├── layout/shell.css         # app shell, sidebar, topbar, cards
-├── layout/grid.css          # workspace/rail/grid/stack/cluster
-├── components/controls.css  # buttons, fields, tabs, disclosure, swatches
-├── components/surfaces.css  # panels, kv, metric, records, dates
-├── components/data.css      # tables, file-list, milestones, grades, agenda
-├── components/feedback.css  # badges, feedback, empty, progress, places
-├── components/people.css    # person/avatar
-├── components/chat.css      # chat, bubbles, composer, typing
+├── globals.css              # master import order below
+├── tokens/palette.css       # Stone light, Night dark, Steel Blue accent, semantic tones
+├── tokens/scale.css         # font families, fluid type scale, spacing, radii, layout
+├── tokens/motion.css        # durations, easings, keyframes, reduced-motion overrides
+├── tokens/theme.css         # semantic surface/text/border/accent/tone variables
+├── base/reset.css           # border-box, root text/zoom scaling, a11y utilities
+├── base/elements.css        # heading/link defaults, focus rings, skip-link
+├── layout/shell.css         # sidebar, mobile bar, unobstructed topbar, right inspector
+├── layout/grid.css          # workspace/rail/grid/stack/cluster/auth-page
+├── components/controls.css  # buttons, tabs, inputs, toggles, inspector triggers
+├── components/surfaces.css  # panels, metrics, kv rows, resource rows, date chips
+├── components/data.css      # aligned tables, tree-list milestones, grades, agenda
+├── components/feedback.css  # badges, feedback banners, empty states, braille bars
+├── components/people.css    # DiceBear squircle avatars, person rows
+├── components/chat.css      # conversation split, message bubbles, composer, typing
 └── components/dialog.css    # native dialog + backdrop + animation
 ```
 
-Import order in `globals.css`: tokens → base → layout → components (`controls`, `surfaces`, `data`, `feedback`, `people`, `chat`, `dialog`).
+Import order in `globals.css`: tokens -> base -> layout -> components (`controls`, `surfaces`, `data`, `feedback`, `people`, `chat`, `dialog`).
 
-## Root layout
+## Root layout and local fonts
 
-`src/app/layout.tsx`: `<html lang="en" data-theme-mode="light" data-accent="vermilion" data-zoom="140" suppressHydrationWarning>`, inline appearance boot script (`getAppearanceBootScript`, avoids FOUC), **Source Sans 3** (`next/font/google`, latin, 400/500/600/700, `--font-sans`, `display: swap`, `body.className`), `<IconSprite/>`, `<a class="skip-link" href="#main">`, global `globals.css`. Metadata title `Thesis Coordinator`, description `Bachelor thesis supervision and defense management`.
+`src/app/layout.tsx` sets `<html lang="en" data-theme-mode="light" data-text-size="100" data-zoom="100" suppressHydrationWarning>`, mounts the pre-paint appearance boot script (`getAppearanceBootScript`), renders `<IconSprite />` and `<a class="skip-link" href="#main">`, and binds four local font families from [`assets/fonts/`](../../assets/fonts/) via `next/font/local`:
 
-## Color
+- **Darker Grotesque** (`800`, `--font-brand`) — wordmark and brand lockup (`THESARA`).
+- **Red Hat Display** (`400`, `500`, `600`, `--font-display`) — page titles, section headers, and metric numbers.
+- **IBM Plex Sans** (`400`, `500`, `600`, `--font-sans`) — body copy, forms, tables, and chat.
+- **Space Grotesk** (`500`, `600`, `--font-mono`) — metadata pills, tabular numbers, route paths, and compact badges.
 
-Primitives (`tokens/palette.css`): `--ink-900 #162456`, `--ink-800 #273872`, `--ink-600 #4d5e94`, `--ink-200/100/050` (alpha); `--paper-000 #fff`, `--paper-050 #f7f8fa`, `--paper-100 #eef1f5`, `--paper-200 #e2e6ed`; `--night-000…900` dark scale (`#0e1014…#e2e8f4`); tones `--tone-success #059458`, `--tone-success-deep #035e65`, `--tone-warning #d97706`, `--tone-warning-deep #b45309`, `--tone-danger #be2111`, `--tone-info #273872`, `--tone-neutral #4d5e94`, `--tone-white #fff`; accents `--accent-{vermilion,pink,teal,amber,violet}` + `-deep`/`-warm` (`vermilion #df3422`, `pink #ea2b7b`, `teal #08969f`, `amber #d97706`, `violet #763fe6`).
+Metadata title is `Thesara`, description is `Bachelor thesis supervision and defense management`, and the favicon uses the inline Thesara crest SVG.
 
-Semantic (`tokens/theme.css`, remapped per `[data-theme-mode]` + `[data-accent]`): `--color-canvas`, `--color-surface`, `--color-surface-muted`, `--color-surface-sunken`, `--color-surface-hover`, `--color-text`, `--color-text-soft`, `--color-text-muted`, `--color-text-on-accent`, `--color-line`, `--color-line-strong`, `--color-line-subtle`, `--color-scrim`, `--color-control`, `--color-focus`, `--accent`, `--accent-deep`, `--accent-warm`, `--accent-fill`, `--color-accent-tint`, `--color-accent-tint-strong`, `--tone-*-bg`, `--tone-*-fg`. Components consume semantic tokens, never raw hex.
+## Color tokens
 
-## Typography & scale
+- **Light mode (Stone)**: `--stone-000 #ffffff` surfaces on `--stone-050 #f6f6f5` canvas, hairline borders `--stone-200 #e2e2de`, high-contrast ink `--ink-900 #1b1c1e`, muted ink `--ink-600 #5c5e63`.
+- **Dark mode (Night)**: `#111214` canvas, `#181a1d` primary surfaces, `#22252a` elevated controls, `#2d3138` hairline borders, `#eceef2` primary text, `#9aa2b0` muted text.
+- **Single Steel-Blue Accent**: `--accent-500 #3569a8` (light) / `#5a93d8` (dark), with hover, active, soft tint, and high-contrast `--color-text-on-accent` tokens.
+- **Semantic tones**: success (`#1f7a4c` / `#3fb97a`), warning (`#a35c00` / `#e3a03d`), danger (`#b42318` / `#f06a61`), info (Steel Blue), and neutral.
 
-`--font-sans` Source Sans 3 + system fallback. `--text-display 2.5rem`, `--text-title 1.75rem`, `--text-heading 1.25rem`, `--text-body 1rem`, `--text-description .9375rem`, `--text-caption .8125rem`; leading `1.15/1.2/1.3/1.5/1.45/1.4`; weights `400/500/600/700`; `--tracking-label .06em`. Base `html { zoom: var(--site-zoom) }` with `--site-zoom` `1.25|1.4|1.55` (`data-zoom` `125|140|155`, default `140`).
+Components consume semantic variables from `tokens/theme.css` (`--color-canvas`, `--color-surface`, `--color-text`, `--color-line`, `--accent`, `--tone-*-bg`, `--tone-*-fg`), never raw hex literals.
 
-## Spacing, radii, borders, motion
+## Typography, spacing, and radii
 
-4px grid `--space-1 .25rem` … `--space-4 1rem`, `--space-5`, `--space-6`, `--space-8`, `--space-10`, `--space-12`. `--radius-sm 6`, `--radius-md 8`, `--radius-lg 12`, `--radius-pill 999`. `--border-width 1px`, `--border-width-strong 2px`, `--shadow-overlay:none`. Layout `--sidebar-width 15rem`, `--rail-width 19rem`, `--content-max 76rem`, `--header-height 4rem`, `--control-height 2.75rem`, `--dialog-width 32rem`, `--chat-*`, `--z-*`. Motion sourced from **Atlassian**: `--motion-duration-instant/xshort(100)/short/long(250)/xlong/…`, easings `--motion-ease-{in,out,out-subtle,in-out,cubic}`, component tokens `--motion-{button,modal,blanket,toast,sidebar,tab}-*`, keyframes `motion-fade-*`, `motion-dialog-*`, `motion-toast-*`, `motion-view-enter`. Button hover 100ms; dialog enter 250 / exit 200. `prefers-reduced-motion`, `forced-colors`, `prefers-reduced-transparency` supported.
+- **Type scale**: `--text-display`, `--text-title`, `--text-heading`, `--text-body` (`1rem`), `--text-description`, `--text-caption`, `--text-micro`. Tabular numerals apply to metrics, dates, grades, and counts.
+- **Spacing**: 4px grid (`--space-1` `0.25rem` through `--space-12` `3rem`).
+- **Radii**: crisp editorial corners (`--radius-sm 4px`, `--radius-md 6px`, `--radius-lg 8px`, `--radius-pill 999px`).
+- **Layout**: `--sidebar-width 15rem`, `--inspector-width 25rem` (`400px` right slide-in drawer), `--header-height 3.5rem`, `--control-height 2.5rem`, `--touch-target 2.75rem` (`44px`).
+- **Motion**: short 100ms–220ms cubic transitions with `prefers-reduced-motion`, `forced-colors`, and `prefers-reduced-transparency` support.
 
-## Theming
+## Appearance preferences
 
-`<html>` data attributes: `data-theme-mode="light|dark"`, `data-accent="vermilion|pink|teal|amber|violet"`, `data-zoom="125|140|155"`. Defaults `light / vermilion / 140`. `AppearanceSettings` + `useAppearance()`; persisted `localStorage["thesis-coordinator.appearance.v1"]`; cross-tab `thesis-coordinator:appearance-change`; `read/save/apply`, `subscribe`. `.swatch[data-accent]`. Rendered on `/onboarding`.
+`<html>` carries `data-theme-mode="light|dark"`, `data-text-size="100|115|130"`, and `data-zoom="100|110|120"`. Defaults are native scale: `light / 100 / 100`. State is managed by `src/core/ui/appearance.ts` and `AppearanceSettings` (`src/core/ui/appearance-controls.tsx`), persisted in `localStorage["thesara.appearance.v2"]`, synchronized across tabs via the `thesara:appearance-change` event, and surfaced inside the right-side **Settings** inspector opened from the sidebar footer gear button (as well as `/onboarding`).
 
 ## UI component primitives (`src/core/ui`)
 
-All barrel-exported. Server-safe unless `"use client"`. `...props` passthrough.
+All primitives are barrel-exported from `src/core/ui/index.ts`. Server-safe unless marked `"use client"`.
 
-| Component | Source | Key props / notes |
+| Component | Source | Key props / behavior |
 |---|---|---|
-| `Button` / `Badge` alias `StatusBadge` | `button.tsx`, `status-badge.tsx` | `Button`: `forwardRef`, `variant` `primary\|secondary\|outline\|ghost\|danger`, `size` `sm\|md\|lg`, `icon`, `iconOnly`, `action`, `dataId`, `label`, `type=button`. (`secondary/outline/danger/lg` variants exist; styling partial.) `StatusBadge`: `status`, `tone`, `label`, `children`; `StatusKey`; `STATUS_MAP`. |
-| `StatusBadge` | `status-badge.tsx` | `StatusKey` = `submitted\|approved\|rejected\|changes-requested\|draft\|needs-work\|ok\|pending\|complete`; tones `info\|success\|danger\|warning\|neutral`; unknown status → neutral + raw label. `Badge = StatusBadge`. |
-| `Dialog` (`"use client"`) | `dialog.tsx` | `open`, `onClose`, `title`, `children`, `actions`, `id`, `className`; native `<dialog>` `showModal`, `cancel`→onClose, backdrop click→onClose, `Icon`. **`DialogActions`**. |
-| `Table` | `table.tsx` | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead{numeric}`, `TableCell{numeric}`, `wrapClassName`. |
-| `Icon` / `IconSprite` | `icon.tsx` | `<use href="#i-name">`; `name`, `small`, `sprite`. `IconSprite` 22 symbols (`document-2-line`, `chat-1-line`, `shield-line`, `settings-1-line`, `search-line`, `notification-line`, `add-line`, `arrow-up-line`, `arrow-down-line`, `up-line`, `send-line`, `check-circle-line`, `circle-line`, `grid-line`, `users-line`, `calendar-line`, `clipboard-line`, `upload-line`, `sun-line`, `moon-line`, `close-line`, `menu-line`). |
-| `Metric` | `metric.tsx` | `label`, `value`, `unit`, `meter`, `...div`. |
-| `EmptyState` | `empty-state.tsx` | `title`, `text`, `action`, `role="status"`, `...div`. |
-| `Panel` (`"use client"`) | `panel.tsx` | `id`, `title`, `children`, `defaultCollapsed`, `className`; collapsible header `Icon`. |
-| `Person` | `person.tsx` | `name`, `sub`, `avatar`, computed initials. |
-| `DateChip` | `date-chip.tsx` | `date`, `<time>`, ISO day, padded day + `en-US` short month; `--/---`. |
-| `CapacityBar` | `progress.tsx` | `used`, `max`, `role="progressbar"`, `--progress`, `N of M places filled`. |
-| `PlacesMeter` | `progress.tsx` | `used`, `max`, `role="img"`, segmented `.places__mark[data-filled]`. |
-| `AppearanceSettings` + `useAppearance` | `appearance-controls.tsx` | theme/accent/zoom controls. |
-| `AccountMenu` (`"use client"`) | `account-menu.tsx` | `userName`, `userEmail`, `roleLabel`, `demoAuthEnabled`, `onSignOut`, `onNavigate`; `/onboarding`, sign-out; demo switch `signIn("credentials",{email,password:"demo123"})`. |
-| `AppShell` (`"use client"`) | `app-shell.tsx` | `ShellNavItem`, `ShellNavGroup`, `userName`, `userEmail`, `roleLabel`, `demoAuthEnabled`, `navigation`, `onSignOut`, `children`; `ROUTE_TITLES`; sidebar/topbar/mobile `nav-open`; embeds `AccountMenu`. |
+| `AppShell` (`"use client"`) | `app-shell.tsx` | Mobile bar, sidebar with `BrandMark` + `THESARA` wordmark, unboxed nav sections, footer `AccountMenu`, unobstructed topbar with `PageTopbarTriggers`, `workspace-stage`, and slide-in right `InspectorDrawer`. |
+| `InspectorProvider` (`"use client"`) | `inspector.tsx` | Context + hooks (`useInspector`, `PageTopbarTriggers`, `InspectorDrawer`) managing the `400px` right contextual panel, `Escape` dismissal, mobile backdrop, and `aria-expanded` / `aria-controls`. |
+| `AccountMenu` & `SettingsInspectorContent` (`"use client"`) | `account-menu.tsx` | Compact sidebar footer card (`Avatar` + name + plain role + `44px` Settings gear button) opening the Settings inspector with appearance controls, `/onboarding` link, demo account switcher, and sign out. |
+| `Avatar` (`"use client"`) | `avatar.tsx` | DiceBear 9.x Thumbs squircle avatar (`sm`, `md`, `lg`) seeded by display name only, rendered via `next/image` (`unoptimized`) with client `onError` initials fallback. |
+| `Button` | `button.tsx` | `forwardRef<HTMLButtonElement>`, variants `primary|tonal|secondary|outline|ghost|danger`, sizes `sm|md|lg`, `icon`, `iconOnly`, `action`, `dataId`, `label`. |
+| `StatusBadge` / `Badge` | `status-badge.tsx` | Maps workflow keys (`submitted`, `approved`, `rejected`, `changes-requested`, `draft`, `needs-work`, `ok`, `pending`, `complete`, `waiting`, `missing`, `finalized`, `full`, `locked`, `superseded`) to semantic tones. |
+| `BrailleBar` | `progress.tsx` | `16px` square blue-dot progress track (`role="progressbar"`, `--progress`, `data-complete`) used for thesis milestones and chapter deadlines. |
+| `CapacityBar` / `PlacesMeter` | `progress.tsx` | Advisor quota indicators (`role="progressbar"` and segmented `role="img"`). |
+| `Icon` / `IconSprite` / `FileIcon` / `BrandMark` | `icon.tsx` | MingCute SVG sprite (`#i-*`), `#i-thesara-mark` crest, and typed `FileIcon` indicators for PDF, ZIP, and generic files. |
+| `Dialog` / `DialogActions` (`"use client"`) | `dialog.tsx` | Native `<dialog>` modal with `showModal`, `cancel` and backdrop close, and action footer. |
+| `Panel` (`"use client"`) | `panel.tsx` | Collapsible surface container for secondary summaries. |
+| `Table` | `table.tsx` | Aligned data table primitives (`Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`) with numeric alignment. |
+| `Person` | `person.tsx` | Compact identity lockup rendering `Avatar`, display name, and optional subtitle. |
+| `Metric`, `EmptyState`, `DateChip` | `metric.tsx`, `empty-state.tsx`, `date-chip.tsx` | Editorial KPI tile, accessible `role="status"` empty state, and tabular `<time>` date chip. |
 
-`WorkspaceLayout` (identity, server) builds `AppShell` `navigation={navigationForRoles(roles)}`, `roleLabel={formatPrimaryRole(roles)}`, `onSignOut={signOutAction}`.
+## Navigation (`navigationForRoles`)
 
-### Navigation (`navigationForRoles`)
+`WorkspaceLayout` (`src/features/identity/presentation/workspace-layout.tsx`, server) wraps authenticated routes in `AppShell` using `navigationForRoles(roles)`:
 
-- Workspace: `/overview`, `/onboarding` (+Profile & settings).
-- Student: `/proposals`, `/supervision`, `/messages`; `/defense`, `/results`.
-- Coordinator: `/students`, `/review`, `/coordinator/messages`, `/coordinator/schedule`; `/gradebook`.
-- Committee (+coordinator): `/gradebook`.
-- Staff: `/accounts`, `/committees`, `/admin/schedule`, `/dossiers`, `/reports`.
+- **Student**: `My Thesis` (`/supervision`), `Find an Advisor` (`/proposals`), `Messages` (`/messages`), `Defense & Grade` (`/defense`).
+- **Advisor**: `Home` (`/overview`), `My Students` (`/students`), `Messages` (`/coordinator/messages`), `Defense` (`/coordinator/schedule`).
+- **Committee** (without Advisor role): `Defense` (`/coordinator/schedule?tab=grading`).
+- **Administration** (`ADMINISTRATOR` / `SECRETARY`): `Accounts` (`/accounts`), `Committees` (`/committees`), `Schedule` (`/admin/schedule`), `Dossiers` (`/dossiers`), `Reports` (`/reports`).
+
+Settings and profile access live in the sidebar footer Settings inspector (with direct link to `/onboarding` for profile editing and email verification).
 
 ## Accessibility standards
 
-- Skip link to `#main`; `:focus-visible` rings `--color-focus`.
-- Native `<dialog>`; `role="status"`; `role="progressbar"`; `role="img"`; `aria-current`; `aria-label`; `aria-live` in chat; `sr-only`.
-- `prefers-reduced-motion`, `forced-colors`, `prefers-reduced-transparency`.
-- Source Sans 3, high contrast, no layout shift.
-
-## Feature presentation components
-
-See [Pages](pages.md). 23 `"use client"` + 4 server components (`WorkspaceLayout`, `MessagesWorkspace`, `ConversationList`, `VersionList`); 27 total. Realtime only `ChatPanel` (`useChannel`) + `CoordinatorDirectory` (own socket).
+- Skip link (`#main`) and `:focus-visible` outlines using `--color-focus`.
+- Native `<dialog>`, `role="status"`, `role="progressbar"`, `role="tablist"` / `role="tab"` (`aria-selected`), `aria-expanded`, `aria-controls="context-inspector"`, `aria-current="page"`, and `aria-live` in chat.
+- Minimum `44px` touch targets for icon controls (`mobile-bar`, Settings button, inspector close button).
+- Full `prefers-reduced-motion`, `forced-colors`, and `prefers-reduced-transparency` support.

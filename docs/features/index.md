@@ -1,27 +1,27 @@
 # Features overview
 
-Current capabilities, all backed by real Prisma models, server actions, and React components. See [Pages](../development/pages.md) for where each component renders and [Architecture](../architecture/index.md).
+Current Thesara capabilities, all backed by Prisma models, server actions, and React components. See [Pages](../development/pages.md) for where each component renders and [Architecture](../architecture/index.md).
 
 ## Roles
 
-- **Students**: select a coordinator, submit/revise proposals, track milestones, message supervisor, upload versioned drafts, submit dossier, view results.
-- **Coordinators** (5–7 students): receive proposals, decide, review drafts + similarity, set milestones + reminders, submit supervisor report, lock final submission, view gradebook.
-- **Committee members**: inspect dossier, enter scores independently, live average.
-- **Committee presidents**: as committee member; expected to close sessions (code does not restrict closing to presidents).
-- **Secretaries / administrators**: accounts + roles, committees, scheduling, dossier verification, reminders, corrections; staff access.
+In the UI, `UserRole.COORDINATOR` displays as **Advisor**.
+
+- **Students**: browse advisors (`/proposals`), submit and revise proposals, track milestones and upload drafts (`/supervision`), message their advisor (`/messages`), and inspect defense readiness, slot details, and final grade (`/defense`).
+- **Advisors** (5–7 students): monitor activity from `Home` (`/overview`), decide proposals, review drafts, run similarity checks, set milestones, send reminders, lock final submissions, and upload advisor reports (`/students`), message students (`/coordinator/messages`), and view defense schedule and committee grading (`/coordinator/schedule`).
+- **Committee members**: inspect candidate dossiers, enter 1–10 scores independently, and monitor the live average in `/coordinator/schedule?tab=grading`.
+- **Committee presidents**: same as committee members, plus closing grading sessions (code does not restrict closing to presidents).
+- **Secretaries and administrators**: accounts and roles (`/accounts`), committees (`/committees`), defense schedule (`/admin/schedule`), dossier verification (`/dossiers`), and reports (`/reports`).
 
 ## Thesis lifecycle
 
-1. Student picks a coordinator with open capacity; submits structured proposal (title, abstract, objectives, technologies).
-2. Coordinator approves / rejects / requests changes (reason); approval is atomic vs 5–7 quota; thesis `IN_PROGRESS`; conversation opens; 3 milestones seeded; signed assignment PDF generated; events + email.
-3. Supervision: milestones, private messaging (PDF/ZIP), versioned PDF/ZIP drafts, chapter reviews, local similarity, reminders.
-4. Coordinator submits supervisor report (PDF) once locked + approved + similarity-accepted; student-owned + staff correction paths.
-5. Staff verify defense dossier (4 mandatory items) → `VERIFIED`.
-6. Staff assign conflict-free 20-minute slot + committee (verified dossier required).
-7. Committee members enter 1–10 scores; weighted mean; session closes when all members graded; `DefenseMinutes` recorded. **No result email, no real PDF stored, no realtime emitted.**
+1. Student picks an advisor with open capacity on `/proposals` and submits a structured proposal (title, description, objectives, technologies).
+2. Advisor opens the proposal in `/students` and clicks `Approve`, `Ask for edits`, or `Reject` (with reason); approval is atomic against the 5–7 quota, sets thesis `IN_PROGRESS`, opens the private conversation, seeds 3 milestones, generates the signed assignment PDF, emits events, and emails the student.
+3. Supervision continues in `/supervision` (student) and `/students?tab=feedback` (advisor): interactive milestone tree with `BrailleBar`, private messaging with PDF/ZIP attachments, versioned drafts, chapter feedback annotations, local similarity checks, and deadline reminders.
+4. Advisor uploads the advisor report (PDF) in `/students?tab=feedback` once the final submission is locked, approved, and similarity-accepted.
+5. Staff verify the 4 mandatory items in `/dossiers` -> `VERIFIED`.
+6. Staff assign a conflict-free 20-minute slot and committee in `/admin/schedule`.
+7. Committee members enter 1–10 scores in `/coordinator/schedule?tab=grading`; closing records `finalAverage` and `DefenseMinutes`, and the student views the finalized outcome on `/defense`. **No result email, no stored minutes PDF object, and no gradebook realtime event are emitted.**
 
 ## Supporting capabilities
 
-University-domain Google + demo auth, email verification, plain-text SMTP notifications, private messaging with read receipts + typing + offline email, versioned uploads ≤ `MAX_UPLOAD_BYTES`, chapter annotations, local shingle similarity, committee conflict checks, live gradebook, assignment PDF, audit trail, realtime channels. Mutations validate input, enforce permissions (see [Security gaps](../security-compliance/security.md)), preserve audit. `AuditEvent` trail. `deleteCommitteeAction`, `submitDossierAction`, `supersedeSubmissionAction` are not surfaced in UI.
-
-See feature pages below.
+University-domain Google OAuth and optional demo sign-in, email verification, plain-text SMTP notifications, right-panel Settings inspector (`themeMode`, `textSize`, `zoom`), private messaging with read receipts, typing indicators, and offline email alerts, versioned uploads `<= MAX_UPLOAD_BYTES`, chapter annotations, local shingle similarity, committee conflict checks, assignment PDF generation, audit trail (`AuditEvent`), and realtime channels. `deleteCommitteeAction`, `submitDossierAction`, and `supersedeSubmissionAction` are exported but not surfaced in the UI.

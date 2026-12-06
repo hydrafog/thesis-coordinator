@@ -1,27 +1,21 @@
 # PDF generation
 
-Two generated documents exist, both produced **inline** (no background job, no external renderer, no `@react-pdf/renderer`). PDF creation is hand-rolled.
+Thesara generates two workflow documents inline inside server actions without a background worker or external PDF engine.
 
 ## Signed assignment record
 
-`generateAssignmentPdf` (`src/core/pdf/assignment.tsx`) builds a **hand-rolled raw PDF-1.4** document: single page, 612×792, `/Type1 /BaseFont /Helvetica`, `BT/Tm/Tj` text operators, ASCII-only escaping (`escapePdfText`, non `0x20–0x7E → '?'`, escapes `\ ( )`), word-wrapped at 78 chars, output truncated when `cursorY < 60`, correct `xref`/`trailer`/`startxref`. No images, no multiple pages.
+`generateAssignmentPdf` (`src/core/pdf/assignment.tsx`) produces a hand-rolled PDF-1.4 single-page document (612x792, `/Helvetica`, ASCII-safe escaping, 78-character line wrapping, valid `xref`/`trailer`/`startxref`) containing Thesis ID, Student, Study Group, Supervisor/Advisor, Proposal Revision, Thesis Title, Approved Objectives, and the Official Approval block.
 
-Content: header `BACHELOR THESIS ASSIGNMENT RECORD`, fields Thesis ID, Student, Study Group, Supervisor, Proposal Revision, Thesis Title, `Approved Objectives`, `Official Approval` signature block (`SIGNED ASSIGNMENT RECORD`, approver, UTC timestamp). `AssignmentPdfInput{thesisId, studentName, studentEmail, studyGroup, coordinatorName, thesisTitle, objectives, approvedAt, revision}`.
-
-- SHA-256 `checksum`.
-- `fileName = thesis-assignment-<slug>.pdf`.
-- `pdfKey = assignments/<thesisId>-<checksum10>.pdf`.
-- Stored via `putObject(key, buffer, "application/pdf")`.
-- `storeAssignmentRecord` (`src/features/supervision/data/assignment-repository.ts`) upserts a `DefenseFile` and a `DefenseFileItem` of type `APPROVAL_RECORD` (name `Thesis Assignment Record`, `COMPLETE`, `fileKey`), and is called after proposal approval.
-- Upload/storage failure is logged (`assignment PDF upload skipped`) and returns `null`; approval is not rolled back. No `AuditEvent` references the PDF.
-- `AssignmentDocument` React component is exported for on-screen preview but **not** used to render the PDF.
-- Downloadable through `/api/files/...` (it is a `DefenseFileItem`; see [File storage](file-storage.md)).
+- SHA-256 `checksum`, filename `thesis-assignment-<slug>.pdf`, object key `assignments/<thesisId>-<checksum10>.pdf`.
+- Uploaded via `putObject(key, buffer, "application/pdf")` and persisted by `storeAssignmentRecord` as a `COMPLETE` `DefenseFileItem` of type `APPROVAL_RECORD` on proposal approval.
+- Storage errors log safely and return `null` without rolling back approval.
+- Accessible via signed `/api/files/...` download links inside Student `/supervision` (`Uploaded files` inspector) and `/defense` (`Required before defense` checklist), as well as Admin `/dossiers`.
 
 ## Defense minutes
 
-`closeGradingSessionAction` (`src/features/grading/actions.ts`) calls `generateDefenseMinutesDocument` (`src/core/pdf/minutes.tsx`).
+`closeGradingSessionAction` (`src/features/grading/actions.ts`, triggered from `/coordinator/schedule?tab=grading` via `SessionControls`) calls `generateDefenseMinutesDocument` (`src/core/pdf/minutes.tsx`).
 
-**Important current behavior:** `generateDefenseMinutesDocument` returns `{buffer, checksum, pdfKey}` where `buffer` is **plain UTF-8 text, not a real PDF** (`ACADEMIC DEFENSE MINUTES`, candidate/study-group/thesis/coordinator/committee/date/room, `SCORES`, `FINAL AVERAGE … / 10.00`, `STATUS: FINALIZED`). `pdfKey = minutes/defense-minutes-<slug>-<checksum8>.pdf`. The caller uses only `pdfKey` + `checksum`: **`buffer` is discarded, nothing is stored in MinIO, and the key does not point at a stored object.** `DefenseMinutes` records `pdfKey`, `checksum`, `status FINALIZED`. `studyGroup` is hardcoded `"Faculty of Computer Science"`, room falls back `"B204"`. The exported `DefenseMinutesDocument` React component is not rendered. The minutes key is **not** downloadable (`findFileAccessContext` has no `DefenseMinutes` lookup); UI prints the key and offers `window.print()`. No email is sent. `pdfKey` need not resolve to an object.
+**Current behavior**: `generateDefenseMinutesDocument` returns `{buffer, checksum, pdfKey}` where `buffer` is plain UTF-8 text (`ACADEMIC DEFENSE MINUTES`, candidate, thesis, advisor, committee, date, room, scores, final average, `STATUS: FINALIZED`) and `pdfKey` is `minutes/defense-minutes-<slug>-<checksum8>.pdf`. The action persists `pdfKey`, `checksum`, and `status: FINALIZED` in `DefenseMinutes` without storing `buffer` in MinIO. `SessionControls` on `/coordinator/schedule?tab=grading` displays the finalized minutes archive key and triggers browser printing (`window.print()`); Student `/defense` displays the finalized grade and minutes status once closed.
 
 ## Flow
 
@@ -42,6 +36,10 @@ sequenceDiagram
     end
 ```
 
-## What is not implemented
+## Staff CSV/PDF reports
 
-No background worker, no retryable generation state, no admin notification on failure, no separate minutes approval step, no result email, no immutable-audit reference for generated files, and no real PDF rendering for minutes. `DefenseMinutesDocument`/`AssignmentDocument` HTML renders are decorative.
+`/reports` links to `/api/reports/schedule` and `/api/reports/grades` for staff schedule and grade sheet exports in CSV or PDF format.
+
+## Not implemented
+
+There is no background worker, retryable PDF job queue, binary MinIO storage for defense minutes, or automated result notification email.

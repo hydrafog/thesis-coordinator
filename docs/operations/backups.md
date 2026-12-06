@@ -1,8 +1,8 @@
 # Backups
 
-No backup mechanism is committed in this repository. The recommended operations plan backs up PostgreSQL on a tested schedule and retains object-storage versions for important submissions, generated PDFs, and audit-relevant files. Restrict backup access, encrypt backups, monitor failures, and perform restoration drills that verify both relational records and object availability. A backup policy is not complete until recovery objectives, retention periods, and an owner are recorded by the institution.
+No automated backup job is committed in this repository. The recommended Thesara operations plan backs up PostgreSQL on a tested schedule and retains MinIO object-storage versions for thesis submissions, advisor reports, generated assignment PDFs, and audit-relevant files. Restrict backup access, encrypt backups, monitor failures, and run restoration drills verifying both relational records and binary object availability. A backup policy is complete once the institution records recovery objectives, retention periods, and an operational owner.
 
-Current persistent volumes in Compose: `postgres_data`, `minio_data`. Application DB has no committed migration history (`prisma db push`); restoring requires a full PostgreSQL dump + MinIO data + matching `AUTH_SECRET`.
+Persistent volumes in Docker Compose: `postgres_data` and `minio_data`. Because the database applies `prisma/schema.prisma` via `prisma db push` without committed migration history, full restoration requires a PostgreSQL dump, MinIO bucket data, and matching `AUTH_SECRET`.
 
 ## Schedule
 
@@ -16,8 +16,8 @@ Current persistent volumes in Compose: `postgres_data`, `minio_data`. Applicatio
 
 ```mermaid
 flowchart LR
-	A[Backup] --> B[Restore to isolated environment]
-	B --> C[Verify relational integrity]
-	C --> D[Verify object availability]
-	D --> E[Record result + owner sign-off]
+    A[Backup] --> B[Restore to isolated environment]
+    B --> C[Verify relational integrity]
+    C --> D[Verify object availability]
+    D --> E[Record result + owner sign-off]
 ```

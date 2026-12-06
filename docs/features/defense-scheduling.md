@@ -1,6 +1,6 @@
 # Defense scheduling
 
-Secretaries and administrators assign 20-minute defense slots and committees after the dossier reaches `VERIFIED`. Conflict checks; reorder; no email on publish; realtime `defense.slot.changed` is **not emitted**. Pages `/admin/schedule`, `/committees`, `/coordinator/schedule`, `/defense`, `/gradebook`. Feature `src/features/defense`.
+Secretaries and administrators assign 20-minute defense slots and examination committees once a student's defense dossier reaches `VERIFIED`. Conflict checks run on date, room, committee members, and supervisor exclusion. Realtime `defense.slot.changed` is catalogued and not emitted. Pages: `/admin/schedule`, `/committees`, `/coordinator/schedule` (`Defense` -> `Schedule` tab), and `/defense` (`Defense & Grade`). Feature slice: `src/features/defense`.
 
 ## Scheduling flow
 
@@ -8,36 +8,33 @@ Secretaries and administrators assign 20-minute defense slots and committees aft
 flowchart TD
     A[Dossier VERIFIED] --> B[SlotEditor / SlotScheduleControls]
     B --> C{checkDefenseSlotConflicts}
-    C -->|supervisor on own committee| X[Reject]
+    C -->|advisor on own student committee| X[Reject]
     C -->|room clash same day + overlap| X
     C -->|committee member clash| X
-    C -->|clear| D[create slot +20min, SCHEDULED]
-    D --> E[Visible to authorized roles]
+    C -->|clear| D[Create 20-minute SCHEDULED slot]
+    D --> E[Visible on /admin/schedule, /coordinator/schedule, /defense]
 ```
 
 ## Slot invariants
 
-- Exactly **20 minutes** (`DEFENSE_SLOT_DURATION_MINUTES=20`); `calculateSlotEndTime(start,20)`; `endTime=start+20`. `HH:MM` strings; `parseTimeToMinutes`,`formatMinutesToTime`.
-- Same-day (UTC date string) **half-open** overlap `sA < eB && sB < eA`.
-- Room match case-insensitive; shared `committeeMemberUserIds`; supervisor (`thesisSupervisorUserId`) ∉ own committee; self slot excluded.
-- `thesisId` unique; `order` for reordering; `status SCHEDULED` on create; `thesisId`/`committeeId` optional otherwise.
-- A slot with a thesis requires `DefenseFile.state===VERIFIED`.
-- Committee: ≥1 member, **exactly one `PRESIDENT`**, no duplicate `userId`; `CommitteeMemberRole`. Shared across slots; not 1:1.
+- Every slot is exactly **20 minutes** (`DEFENSE_SLOT_DURATION_MINUTES = 20`); `endTime = calculateSlotEndTime(start, 20)` in `HH:MM` format.
+- Same-day (UTC date) half-open overlap check: `sA < eB && sB < eA`.
+- Room comparison is case-insensitive; committee members cannot double-book; a thesis advisor (`thesisSupervisorUserId`) cannot sit on their own student's committee.
+- `thesisId` is unique across slots; attaching a thesis requires `DefenseFile.state === "VERIFIED"`.
+- A committee has `>=1` member, **exactly one `PRESIDENT`**, and unique `userId` rows; committees are shared across multiple slots.
 
-## Actions (`src/features/defense/actions.ts`, `"use server"`, **no in-action auth**)
+## Actions (`src/features/defense/actions.ts`, `"use server"`, no in-action auth)
 
-- `createCommitteeAction(name, members)`; `deleteCommitteeAction` (**unused**); `scheduleDefenseSlotAction({thesisId?,committeeId?,date,startTime,room,status?})`; `reorderDefenseSlotsAction(orderedIds)`; `deleteDefenseSlotAction(id)`.
-- Page local `CommitteeControls` (`createCommitteeAction`, president + 2 distinct members); `SlotScheduleControls` + `SlotEditor`.
-- `revalidatePath`. `SlotScheduleControls` `Add 20-min Slot`. `ScheduleBoard` admin move up/down + delete (`window.confirm`).
+- `createCommitteeAction(name, members)`, `deleteCommitteeAction` (exported, not surfaced in UI), `scheduleDefenseSlotAction`, `reorderDefenseSlotsAction`, `deleteDefenseSlotAction`.
+- Local admin controls: `CommitteeControls` (`/committees`) and `SlotScheduleControls` + `SlotEditor` (`/admin/schedule`).
+- `ScheduleBoard` links advisors and committee members directly to `/coordinator/schedule?tab=grading&slotId=<id>` and offers admin reorder/delete controls on `/admin/schedule`.
 
-## Roles
+## Roles and components
 
-Page access staff `/admin/schedule`,`/committees`; coordinator `/coordinator/schedule` read-only; student `/defense` read-only. **Middleware only**; actions don't re-check role. See [Security gaps](../security-compliance/security.md).
+- Staff (`/admin/schedule`, `/committees`): manage committees and slots.
+- Advisors and Committee members (`/coordinator/schedule` -> `DefenseTabs` `Schedule` tab): view published slots, inspect committee rosters in the right inspector, and jump to `Grading`.
+- Students (`/defense` -> `Defense time & room`): read-only view of their assigned slot, room, and committee.
 
-## Components
+Components: `DefenseTabs`, `ScheduleBoard`, `SlotEditor`, `CommitteeControls`, `SlotScheduleControls`.
 
-`ScheduleBoard`, `SlotEditor`, `CommitteeControls`, `SlotScheduleControls`. `ScheduleSlotView`. `Panel`, `Button`, `Icon`, `StatusBadge`, `EmptyState`, `Dialog`.
-
-## Realtime
-
-`defense.slot.changed` is in `REALTIME_EVENTS` + `defense:<id>` channel, **never published**. No socket on schedule pages. `revalidatePath`.
+**Known gap**: scheduling actions rely on middleware rather than in-action authorization checks. See [Security](../security-compliance/security.md).

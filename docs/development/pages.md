@@ -1,140 +1,135 @@
 # Page and component map
 
-Exhaustive map of every route in `src/app`, what it renders, what it loads, and which actions/realtime it triggers. Route groups `(auth)/(student)/(coordinator)/(admin)` do not change URLs. Every page sets `export const dynamic = "force-dynamic"` (re-fetch per request) except `/reports`, `/messages`, and `/coordinator/messages`. No `loading`/`error`/`not-found` boundaries. `main` id `main`. `WorkspaceLayout` (`src/features/identity/presentation/workspace-layout.tsx`, server) wraps all `(student)/(coordinator)/(admin)` + `(auth)/onboarding` with `AppShell`.
+Exhaustive map of every route in `src/app`, what it renders, what it loads, and which actions or realtime channels it triggers. Route groups `(auth)`, `(student)`, `(coordinator)`, and `(admin)` do not alter URLs. Every data page sets `export const dynamic = "force-dynamic"` except `/reports`, `/messages`, and `/coordinator/messages`. `WorkspaceLayout` (`src/features/identity/presentation/workspace-layout.tsx`, server) wraps all `(student)`, `(coordinator)`, `(admin)`, and `(auth)/onboarding` pages with `AppShell`.
 
-**Core UI primitives** used across pages: `Panel`, `StatusBadge`/`Badge`, `EmptyState`, `Person`, `Metric`, `PlacesMeter`, `CapacityBar`, `DateChip`, `Icon`, `Button`, `Dialog`/`DialogActions`, `Table`, `AppShell`, `IconSprite`, `AccountMenu`, `AppearanceSettings`. See [Design system](design.md).
+**Core UI primitives**: `AppShell`, `InspectorProvider`, `PageTopbarTriggers`, `AccountMenu`, `SettingsInspectorContent`, `AppearanceSettings`, `Avatar`, `BrailleBar`, `CapacityBar`, `PlacesMeter`, `Button`, `StatusBadge`/`Badge`, `Dialog`/`DialogActions`, `Panel`, `Table`, `Person`, `Metric`, `EmptyState`, `DateChip`, `Icon`, `IconSprite`, `FileIcon`, `BrandMark`. See [Design system](design.md).
 
-**Feature components** (all `"use client"` unless noted; under `src/features/<f>/presentation/`):
+**Feature components** (`"use client"` unless marked server, under `src/features/<feature>/presentation/`):
 
-- identity: `SignInForm`, `ProfileForm`, `CoordinatorDirectory`, `AccountsManager`, `WorkspaceLayout` (server)
-- proposals: `ProposalForm`, `ProposalList`, `DecisionPanel`
-- supervision: `MilestoneList`, `StudentTable`, `DeadlineForm` (inside `StudentTable`)
-- submissions: `UploadForm`, `VersionList` (server), `LockControl`
-- review: `ChapterAnnotator`, `SimilarityReport`, `SupervisorReportForm`
-- messaging: `MessagesWorkspace` (server), `ConversationList` (server), `ChatPanel`, `AttachmentPicker`
-- defense: `ScheduleBoard`, `SlotEditor`, `DossierChecklist`
-- grading: `GradeEntry`, `LiveAverage`, `SessionControls`
+- **identity**: `SignInForm`, `ProfileForm`, `CoordinatorDirectory`, `AccountsManager`, `WorkspaceLayout` (server)
+- **proposals**: `ProposalForm`, `ProposalList`, `DecisionPanel`
+- **supervision**: `StudentThesisView`, `StudentTable`, `StudentDetailInspector`, `StudentFeedbackPanel`, `MilestoneList`, `DeadlineForm`
+- **submissions**: `UploadForm`, `VersionList` (server), `LockControl`
+- **review**: `ChapterAnnotator`, `SimilarityReport`, `SupervisorReportForm`
+- **messaging**: `MessagesWorkspace` (server), `ConversationList` (server), `ChatPanel`, `AttachmentPicker`
+- **defense**: `DefenseTabs`, `ScheduleBoard`, `SlotEditor`, `DossierChecklist`
+- **grading**: `GradeEntry`, `LiveAverage`, `SessionControls`
 
 ---
 
-## Auth routes
+## Auth and entry routes
+
+### `/` — `src/app/page.tsx` · authenticated
+
+Server; `force-dynamic`. Calls `getSessionUser()` -> redirects unauthenticated users to `/sign-in` and signed-in users to `defaultHomePathForRoles(roles)`:
+
+- `ADMINISTRATOR` / `SECRETARY` -> `/accounts`
+- `COORDINATOR` (Advisor) -> `/overview`
+- `COMMITTEE_PRESIDENT` / `COMMITTEE_MEMBER` -> `/coordinator/schedule?tab=grading`
+- `STUDENT` -> `/supervision`
 
 ### `/sign-in` — `(auth)/sign-in/page.tsx` · public
-Server; `force-dynamic`. Already-signed-in users redirect to `defaultHomePathForRoles`. Reads `callbackUrl`. **Components:** `main.auth-page > SignInForm` (`googleEnabled`, `demoAuthEnabled`, `allowedDomains`, `callbackUrl`). `SignInForm` renders `StatusBadge`, `Button`, email/password form, Google `signIn("google")`, demo `signIn("credentials", {email, password:"demo123"})` quick-fills (`DEMO_ACCOUNTS`). No Prisma.
 
-### `/onboarding` — `(auth)/onboarding/page.tsx` · auth
-Server. `getSessionUser`→redirect `/sign-in`. `findIdentityProfile(user.id)`. `searchParams.verified`. Wrapped in `WorkspaceLayout`. **Components:** `ProfileForm` (`profile`, `verifiedParam`) or `EmptyState`. `ProfileForm` renders `Panel`, `PlacesMeter`, `StatusBadge`, `AppearanceSettings`, `Button`; fields: display name, study group (student), research areas + quota 5–7 (coordinator), email verification state + `resendConfirmationEmailAction`. Actions: `saveStudentProfileAction`, `saveCoordinatorProfileAction`. `verified` ∈ `1|invalid|expired`.
+Server; `force-dynamic`. Signed-in users redirect to `defaultHomePathForRoles`. Renders `main.auth-page > SignInForm` with Thesara `BrandMark`, `THESARA` wordmark, Google Workspace OAuth trigger (when configured), and quick-fill demo accounts (`DEMO_ACCOUNTS`, password `demo123`) when `DEMO_AUTH_ENABLED` is enabled.
 
----
+### `/onboarding` — `(auth)/onboarding/page.tsx` · authenticated
 
-## `/` — `src/app/page.tsx` · auth
-Server; `force-dynamic`. `getSessionUser`→`/sign-in`; redirect `defaultHomePathForRoles`. **No components.**
-
-## `/overview` — `(coordinator)/overview/page.tsx` · all authenticated roles
-Server; `force-dynamic`. `getSessionUser`. Branches on `COORDINATOR`.
-
-**Coordinator branch (`CoordinatorOverview`)**: `findIdentityProfile`, `listCoordinatorProposals`, `listMilestonesForCoordinator`, `prisma.defenseSlot.findMany(take 4, orderBy date,startTime)`. Renders `workspace` > `main.card`: `Metric`×3 (Supervised students + `PlacesMeter`, Pending decisions, Drafts awaiting review); "Pending proposals" list (`Person`, `StatusBadge`, `Icon`, `Link`→/students; `EmptyState`); "Next milestones" (`DateChip`, `EmptyState`); rail `Panel#defenses`. quota default 6, used 0.
-
-**Student branch (`StudentOverview`)**: `listStudentProposals`, pick active topic (APPROVED|SUBMITTED|CHANGES_REQUESTED ?? first), `listMilestonesForThesis`, `findAssignmentForThesis`, `prisma.defenseSlot.findUnique`. Renders topic card (`StatusBadge`, Assignment PDF link, `Link`s, 3-step "Thesis progress" with `StatusBadge`, `Person`), rail `Panel#supervisor`, `Panel#deadlines`. No feature components.
+Server; `force-dynamic`. Wrapped in `WorkspaceLayout`. Loads `findIdentityProfile(user.id)` and `searchParams.verified` (`1 | invalid | expired`). Renders `ProfileForm` for display name, student study group, advisor research areas + 5–7 student quota, email confirmation status (`resendConfirmationEmailAction`), and `AppearanceSettings`. Primary settings access is also available from every page via the sidebar footer Settings inspector.
 
 ---
 
 ## Student routes `(student)`
 
-Layout `WorkspaceLayout`. Middleware `/proposals|/supervision|/defense|/results|/messages` require `STUDENT|COORDINATOR|staff`. Pages re-check auth only.
+Middleware allows `STUDENT`, `COORDINATOR`, `ADMINISTRATOR`, and `SECRETARY` on `/proposals`, `/supervision`, `/defense`, and `/messages`.
 
-### `/proposals` — `(student)/proposals/page.tsx`
-Server; `force-dynamic`. `getSessionUser`. `Promise.all(listCoordinatorDirectory(), listStudentProposals(user.id), findIdentityProfile(user.id))`. **Components:** `CoordinatorDirectory` (`initialCoordinators`, `proposals`, `hasStudentProfile`). `CoordinatorDirectory` renders: onboarding nudge, `Panel`, search input, "open places only" toggle, `CapacityBar`, `StatusBadge`, `Person`, `EmptyState`, `ProposalForm` (create, in `Dialog`), `ProposalForm` (revise, `mode="revise"`), `ProposalList`, `Link`. Realtime: own socket `capacity.changed`. Actions: `submitProposalAction`, `reviseProposalAction` (via `ProposalForm`); `DecisionPanel` not here.
+### `/supervision` — `(student)/supervision/page.tsx` · **My Thesis** (Student home)
 
-### `/supervision` — `(student)/supervision/page.tsx`
-Server; `force-dynamic`. `getSessionUser`. `loadStudentWorkspace(user)`, `getMaxUploadBytes()`, then `Promise.all(listMilestonesForThesis, findAssignmentForThesis, prisma.thesis.findUnique(...coordinator, proposals take 1))`. **No-thesis:** `main.card > EmptyState` + `/proposals` link. Otherwise `workspace`:
-- `main.card` Topic (`StatusBadge`, title, kv Description/Objectives/Technologies; **Milestones** `MilestoneList` `canToggle`, count) 
-- `main.card` Upload new draft (`UploadForm` `thesisId`,`milestones`,`maxBytes`,`submissionId=null`)
-- `main.card` Versions & feedback (`VersionList` `submissions`, `renderActions` → per non-locked `UploadForm` `submissionId` in `<details>`; `version-list` server)
-- rail `Panel#thesis-supervisor` (`Person`, `/messages` link) + `Panel#thesis-files` (Final thesis, Milestones counts, Signed Assignment PDF link, `/defense` link)
+Server; `force-dynamic`. Loads `loadStudentWorkspace(user)`, `getMaxUploadBytes()`, `listStudentProposals(user.id)`, `listMilestonesForThesis`, `findAssignmentForThesis`, and thesis/advisor metadata.
 
-`POST /api/submissions` used by `UploadForm`. `Core UI`: `EmptyState`,`Panel`,`Person`,`StatusBadge`,`Icon`,`Link`.
+- When no thesis exists yet: renders `Start your thesis` guidance with `/proposals` action and any pending/revision proposals.
+- When an active thesis exists: renders `StudentThesisView` with unobstructed topbar triggers (`Advisor`, `Uploaded files`, `Topic details`) opening the right contextual inspector, thesis status and `BrailleBar` completion track, interactive milestone tree (`MilestoneList`), chapter/draft upload (`UploadForm` -> `POST /api/submissions`), and version history with advisor feedback (`VersionList` + `FileIcon`).
 
-### `/messages` — `(student)/messages/page.tsx`
-Server (not `force-dynamic`). `getSessionUser`. `searchParams.c`. **Components:** `main > MessagesWorkspace` (`user`, `basePath="/messages"`, `requestedId`). `MessagesWorkspace` (server) → `ConversationList` + `ChatPanel`, or `chat--locked` empty + `/proposals`. `ChatPanel` uses `useChannel`, `emitTyping`, `AttachmentPicker`, `POST /api/messages`, `loadMessagesAction`, `markReadAction`. Realtime `message.*`. No `force-dynamic`.
+### `/proposals` — `(student)/proposals/page.tsx` · **Find an Advisor**
 
-### `/defense` — `(student)/defense/page.tsx`
-Server; `force-dynamic`. `getSessionUser`. `prisma.studentProfile.findUnique(...theses orderBy createdAt desc, proposals take1, milestones, submissions LOCKED take1, defenseSlot.committee, defenseFile.items)`. `workspace`:
-- `main.card` Defense summary (`ScheduleBoard` `isAdmin=false`, 1 slot or empty)
-- `main.card` Defense dossier (`StatusBadge`, `DossierChecklist` `isAdmin=false`)
-- rail `Panel#schedule-readiness` "Defense readiness" kv (Topic `StatusBadge`, Milestones, Final thesis file, Dossier)
+Server; `force-dynamic`. Loads `listCoordinatorDirectory()`, `listStudentProposals(user.id)`, and `findIdentityProfile(user.id)`. Renders `CoordinatorDirectory` with search input, open-places filter, aligned comparison `Table` with DiceBear `Avatar`, `CapacityBar`, and `Propose topic` modal (`ProposalForm` -> `submitProposalAction`), plus student proposal list with `Revise` dialog (`reviseProposalAction`). Subscribes via Socket.IO to `capacity.changed`.
 
-`proposalStateToBadge`, `dossierBadge`. `ScheduleBoard` renders `EmptyState`,`StatusBadge`,`Button`,`Icon`. `DossierChecklist` renders `Person`,`StatusBadge`,`Button`,`Dialog`,`EmptyState`; student items read-only; no `force-dynamic`... actually it is `force-dynamic`. Actions in `DossierChecklist` (student none; admin-only paths).
+### `/messages` — `(student)/messages/page.tsx` · **Messages**
 
-### `/results` — `(student)/results/page.tsx`
-Server; `force-dynamic`. `getSessionUser`. `prisma.studentProfile.findUnique(...defenseSlot.committee, gradingSession.grades, gradingSession.minutes)`. `workspace`:
-- `main.card` Defense outcome (`StatusBadge` Finalized/Pending; final average `finalAverage.toFixed(2)` + "Final grade out of 10", else `EmptyState`)
-- rail `Panel#my-grade-status` "Evaluation" kv (Status, Thesis, Committee, Defense date, Calculation "Committee average")
+Server. Loads `MessagesWorkspace` (`basePath="/messages"`, `searchParams.c`). Displays `.chat--single` when one thread exists, or locked state (`Messages open after topic approval`) before approval. `ChatPanel` connects to `conversation:<id>` (`message.created`, `message.read`, `message.typing`), uses `AttachmentPicker` (`FileIcon` for PDF/ZIP), `POST /api/messages`, `loadMessagesAction`, and `markReadAction`.
 
-No feature components. Final shown only when `state==="CLOSED"`.
+### `/defense` — `(student)/defense/page.tsx` · **Defense & Grade**
+
+Server; `force-dynamic`. Loads the student's active thesis, `DefenseFile` items, `DefenseSlot` with committee, and `GradingSession` with `DefenseMinutes`. Combines three sections in one consolidated view:
+
+1. **Required before defense** — `DossierChecklist` (`isAdmin=false`) showing the 4 mandatory items (`Locked final thesis`, `Advisor report`, `Similarity report`, `Assignment & approval record`) and readiness summary.
+2. **Defense time & room** — `ScheduleBoard` (`isAdmin=false`) showing scheduled date, 20-minute slot, room, and committee.
+3. **Final grade** — Displays `finalAverage` (`/ 10`) and minutes status once `GradingSession.state === "CLOSED"`, or pending evaluation notice while open.
 
 ---
 
-## Coordinator routes `(coordinator)`
+## Advisor and Committee routes `(coordinator)`
 
-Layout `WorkspaceLayout`. Middleware `/students|/review|/coordinator*` require `COORDINATOR|staff`; `/gradebook` `COMMITTEE_*|COORDINATOR|staff`.
+Middleware requires `COORDINATOR` or staff on `/students` and `/coordinator/messages`, and grants `COORDINATOR`, `COMMITTEE_MEMBER`, `COMMITTEE_PRESIDENT`, and staff access to `/coordinator/schedule`.
 
-### `/students` — `(coordinator)/students/page.tsx`
-Server; `force-dynamic`. Requires `COORDINATOR|ADMINISTRATOR`. `Promise.all(findIdentityProfile, listCoordinatorProposals, listMilestonesForCoordinator, listSupervisedThesesForCoordinator)`. No `coordinatorProfile` → `EmptyState` + `/onboarding`. **Components:** `StudentTable` (`proposals`,`milestones`,`supervisedTheses`,`quota`,`acceptedCount`). `StudentTable` renders `Panel`,`Metric`,`PlacesMeter`,`Table`,`StatusBadge`,`Person`,`DateChip`,`MilestoneList`,`EmptyState`,`Button`,`Dialog`,`DialogActions`,`Icon`,`Link`, filters, **`DecisionPanel`** (`proposal`,`compact`), **`DeadlineForm`** (`theses`,`defaultThesisId`); actions `createMilestoneAction`,`toggleMilestoneAction`,`deleteMilestoneAction`,`dispatchRemindersAction`; `DecisionPanel` → `decideProposalAction`. Proposal `renderActions` revision link. `MilestoneList canToggle canDelete showStudent`.
+### `/overview` — `(coordinator)/overview/page.tsx` · **Advisor Home**
 
-### `/review` — `(coordinator)/review/page.tsx`
-Server; `force-dynamic`. Requires `COORDINATOR`. `searchParams.thesisId`. `loadReviewWorkspace(user, thesisId)`. `getMaxUploadBytes`. `workspace`:
-- `main.card` selected thesis (`VersionList` `submissions`, `renderActions` → `ChapterAnnotator` (`submissionId`,`version`, in `<details>`, not when locked/no version); `SimilarityReport` (`submissionId`,`latestVersion`,`isPdf`,`report`); `LockControl` `submissionId` when `state!="LOCKED" && reviewState=="approved"`; `EmptyState` no selected)
-- `main.card` Coordinator report (`StatusBadge`, record, download link, `SupervisorReportForm` `thesisId`,`maxBytes` when no blockers; blocker list)
-- rail `Panel#review-summary`, `Panel#review-students`
+Server; `force-dynamic`. Non-advisor users without `COORDINATOR` role redirect to `defaultHomePathForRoles`. For Advisors, loads `findIdentityProfile`, `listCoordinatorProposals`, `listMilestonesForCoordinator`, `loadReviewWorkspace`, and upcoming `DefenseSlot` rows. Renders three `Metric` tiles (Supervised students + `PlacesMeter`, Pending topic requests, Drafts awaiting feedback), pending proposals linking to `/students`, drafts awaiting feedback linking to `/students?tab=feedback&thesisId=...`, upcoming deadlines (`DateChip`), and upcoming defense slots linking to `/coordinator/schedule`.
 
-Actions: `createReviewAction`,`runSimilarityAction`,`resolveSimilarityAction`,`lockSubmissionAction`, `POST /api/supervisor-reports`. `Core UI`: `EmptyState`,`Icon`,`Panel`,`StatusBadge`,`Link`. `formatDateTime`. Similarity shown for any version incl. ZIP flag `isPdf`, but check requires PDF.
+### `/students` — `(coordinator)/students/page.tsx` · **My Students**
 
-### `/gradebook` — `(coordinator)/gradebook/page.tsx`
-Server; `force-dynamic`. `searchParams.slotId`. `slotRepository.findAll()`; active = match or first; `gradingRepository.createOrGetSession(activeSlot.id)` (**write-on-read**). `workspace`:
-- `main.card` Committee grading (`StatusBadge` Grades locked/Live session; `EmptyState` no slots / no committee; candidate `tabs` `Link`→`?slotId=`; `GradeEntry` `gradingSessionId`,`members`,`isClosed`,`key=session.id`; `SessionControls` `gradingSessionId`,`isClosed`,`canClose`,`minutesKey`,`key`)
-- rail `Panel#grade-average-panel` `LiveAverage` (`average`,`formatted`,`isClosed`,`totalGradesEntered`,`expectedGradesCount`); `Panel#grade-candidate`
+Server; `force-dynamic`. Requires `COORDINATOR` or `ADMINISTRATOR`. Loads `findIdentityProfile`, `listCoordinatorProposals`, `listMilestonesForCoordinator`, `listSupervisedThesesForCoordinator`, `loadReviewWorkspace(user, searchParams.thesisId)`, and `getMaxUploadBytes()`. Renders `StudentTable` with two tabs (`?tab=students|feedback`):
 
-`CommitteeMemberGradeRow` from `committee.members`. `computeLiveMean`. Actions `submitGradeAction`,`closeGradingSessionAction`. `SessionControls` `window.confirm`, `window.print`. No page-level role re-check (middleware only).
+- **Requests & Students** (default): quota metrics (`PlacesMeter`), search/state filters, aligned student & proposal `Table` with DiceBear `Avatar`, and row click opening `StudentDetailInspector` in the right contextual inspector (`Approve`, `Ask for edits`, `Reject` via `DecisionPanel` + `Dialog`, plus student drafts and milestones).
+- **Chapter Feedback & Deadlines** (`?tab=feedback&thesisId=<id>`): renders `StudentFeedbackPanel` combining thesis switcher, `VersionList`, `ChapterAnnotator` (`createReviewAction`), `SimilarityReport` (`runSimilarityAction`, `resolveSimilarityAction`), `LockControl` (`lockSubmissionAction`), `SupervisorReportForm` (`POST /api/supervisor-reports`), deadlines `BrailleBar`, `MilestoneList`, `DeadlineForm` (`createMilestoneAction`), and `dispatchRemindersAction`.
 
-### `/coordinator/schedule` — `(coordinator)/coordinator/schedule/page.tsx`
-Server; `force-dynamic`. `slotRepository.findAll()`. `workspace`: `main.card` `ScheduleBoard` `isAdmin=false`; rail `Panel#schedule-committees`,`Panel#schedule-format`. No page-level check.
+### `/coordinator/messages` — `(coordinator)/coordinator/messages/page.tsx` · **Advisor Messages**
 
-### `/coordinator/messages` — `(coordinator)/coordinator/messages/page.tsx`
-Server. `getSessionUser`. `searchParams.c`. `main > MessagesWorkspace` (`basePath="/coordinator/messages"`). Middleware `/coordinator*`. Not `force-dynamic`.
+Server. Renders `MessagesWorkspace` (`basePath="/coordinator/messages"`, `searchParams.c`) with `ConversationList` (`Avatar` rows, unread badges) and `ChatPanel` (draft review shortcut links directly to `/students?tab=feedback&thesisId=...`).
+
+### `/coordinator/schedule` — `(coordinator)/coordinator/schedule/page.tsx` · **Defense** (Schedule & Grading)
+
+Server; `force-dynamic`. Accessible to Advisors, Committee members/presidents, and Staff. Loads `slotRepository.findAll()`, `committeeRepository.findAll()`, and (when the `grading` tab is active for a slot) `gradingRepository.createOrGetSession(activeSlot.id)` (**write-on-read**). Renders `DefenseTabs` (`?tab=schedule|grading&slotId=<id>`):
+
+- **Schedule** (`?tab=schedule`): `ScheduleBoard` (`isAdmin=false`) with direct `Grade` links to `?tab=grading&slotId=...` and a right-inspector trigger for committee rosters.
+- **Grading** (`?tab=grading`, default home for Committee-only accounts): candidate selector tabs, `GradeEntry` (`submitGradeAction`), `LiveAverage` (weighted 1–10 live mean), `SessionControls` (`closeGradingSessionAction` confirmed via Thesara `Dialog`, plus print), and candidate detail inspector trigger.
 
 ---
 
-## Admin routes `(admin)`
+## Staff Administration routes `(admin)`
 
-Layout `WorkspaceLayout`. Middleware `/accounts|/committees|/dossiers|/reports|/admin*` require `ADMINISTRATOR|SECRETARY`. Nav adds Administration group.
+Middleware restricts `/accounts`, `/committees`, `/admin/schedule`, `/dossiers`, and `/reports` to `ADMINISTRATOR` and `SECRETARY`.
 
-### `/accounts` — `(admin)/accounts/page.tsx`
-Server; `force-dynamic`. `getSessionUser` + `isAdminOrSecretary`. `listAllAccounts()`. `main > AccountsManager` `accounts`. `AccountsManager` renders `Metric`,`Table`,`Person`,`StatusBadge`,`Button`,`Dialog`,`DialogActions`; edit status + roles `adminUpdateAccountAction`; `ALL_ROLES`; `AccountStatus`.
+### `/accounts` — `(admin)/accounts/page.tsx` · **Accounts** (Admin home)
 
-### `/committees` — `(admin)/committees/page.tsx`
-Server; `force-dynamic`. `Promise.all(committeeRepository.findAll(), prisma.user.findMany(...))`. `workspace`: `main.card` `CommitteeControls` (**local** `committee-controls.tsx`, `users`, `Button`,`Dialog`; `createCommitteeAction`; name + president + 2 distinct members; `EmptyState` fallback); page list renders each committee with member `Person`,`StatusBadge`; rail `Panel#committees-summary`. No page-level check (middleware). `deleteCommitteeAction` is exported by `src/features/defense/actions.ts` but **not wired to any component**.
+Server; `force-dynamic`. Re-checks `isAdminOrSecretary`. Loads `listAllAccounts()` and renders `AccountsManager` (`Metric`, `Table`, `Person`, `StatusBadge`, edit `Dialog` calling `adminUpdateAccountAction`).
 
-### `/admin/schedule` — `(admin)/admin/schedule/page.tsx`
-Server; `force-dynamic`. `Promise.all(slotRepository.findAll(), committeeRepository.findAll(), dossierRepository.findAll(VERIFIED))`. `workspace`: `main.card` `SlotScheduleControls` (**local** `schedule-controls.tsx`, `committees`,`verifiedTheses`,`Button`,`SlotEditor`,`Add 20-min Slot`) + `ScheduleBoard isAdmin=true`; rail `Panel#schedule-committees`,`Panel#schedule-format`. No page-level check. `SlotEditor` (`isOpen`,`onClose`,`committees`,`verifiedTheses`,`Dialog`,`Button`; date/time/room/committee/thesis; `scheduleDefenseSlotAction`).
+### `/committees` — `(admin)/committees/page.tsx` · **Committees**
 
-### `/dossiers` — `(admin)/dossiers/page.tsx`
-Server; `force-dynamic`. `dossierRepository.findAll()`. `workspace`: `main.card` `DossierChecklist isAdmin=true`; rail `Panel#dossier-summary`. No page-level check. Admin `DossierChecklist`: verify/return + item toggle + return `Dialog`. Actions `verifyDossierAction`,`returnDossierAction`,`updateDossierItemStatusAction`. `submitDossierAction` is exported but not wired to any component.
+Server; `force-dynamic`. Loads `committeeRepository.findAll()` and staff/faculty users. Renders local `CommitteeControls` (`createCommitteeAction`, president + 2 distinct members) and committee roster cards. (`deleteCommitteeAction` is exported in `src/features/defense/actions.ts` and not surfaced in UI.)
 
-### `/reports` — `(admin)/reports/page.tsx`
-`export default function Page() { return null; }`. No data. Middleware staff-only. No components.
+### `/admin/schedule` — `(admin)/admin/schedule/page.tsx` · **Admin Schedule**
+
+Server; `force-dynamic`. Loads slots, committees, and verified dossiers (`dossierRepository.findAll("VERIFIED")`). Renders local `SlotScheduleControls` (`SlotEditor` -> `scheduleDefenseSlotAction`) and `ScheduleBoard` (`isAdmin=true`, reorder/delete).
+
+### `/dossiers` — `(admin)/dossiers/page.tsx` · **Defense Dossiers**
+
+Server; `force-dynamic`. Loads `dossierRepository.findAll()` and renders `DossierChecklist` (`isAdmin=true`: item completion toggles, `verifyDossierAction`, `returnDossierAction` with feedback `Dialog`).
+
+### `/reports` — `(admin)/reports/page.tsx` · **Reports & Audit Log**
+
+Server; `force-dynamic`. Aggregates thesis and defense status counts (`Metric` tiles), provides CSV and PDF exports (`/api/reports/schedule`, `/api/reports/grades`), and renders `ReportsViewer` (`src/features/reports/reports-viewer.tsx`) showing searchable/filterable `AuditEvent` history (latest 250 entries).
 
 ---
 
-## API routes (`src/app/api`, all `runtime="nodejs"`, `errorResponse`)
+## API routes (`src/app/api`, `runtime = "nodejs"`)
 
-- `GET|POST /api/auth/[...nextauth]` → `handlers`. Public.
-- `GET /api/auth/verify?token=` → verification-token flow; redirects `/onboarding?verified=...`. Public.
-- `POST /api/submissions` → `requireUser`; multipart `file`,`thesisId`,`submissionId`,`title`,`notes`,`milestoneId`; `uploadSubmissionVersion`; `revalidatePath`; `201`.
-- `POST /api/supervisor-reports` → `requireUser`; multipart `file`,`thesisId`,`summary`; `submitSupervisorReport`; `revalidatePath("/review")`; `201`.
-- `POST /api/messages` → `requireUser`; multipart `conversationId`,`content`,`file`; `sendMessage`; `201`.
-- `POST /api/reminders/dispatch` → public route; `Bearer EVENTS_INTERNAL_TOKEN` **or** staff/coordinator session; `dispatchDueMilestoneReminders`. Called by external scheduler; `dispatchRemindersAction` server action equivalent.
-- `GET /api/files/[...key]` → `requireUser`; `u` + `exp` + `sig` HMAC; ownership; stream; `private,no-store`,`nosniff`,`attachment`. See [File storage](../architecture/file-storage.md).
+- `GET|POST /api/auth/[...nextauth]` -> Auth.js handlers (public).
+- `GET /api/auth/verify?token=` -> email verification callback; redirects to `/onboarding?verified=...` (public).
+- `POST /api/submissions` -> `requireUser`; multipart `file`, `thesisId`, `submissionId`, `title`, `notes`, `milestoneId`; `uploadSubmissionVersion`; revalidates `/supervision` and `/students`; returns `201`.
+- `POST /api/supervisor-reports` -> `requireUser`; multipart `file`, `thesisId`, `summary`; `submitSupervisorReport`; revalidates `/students` and `/defense`; returns `201`.
+- `POST /api/messages` -> `requireUser`; multipart `conversationId`, `content`, `file`; `sendMessage`; returns `201`.
+- `POST /api/reminders/dispatch` -> `Bearer EVENTS_INTERNAL_TOKEN` or staff/advisor session; `dispatchDueMilestoneReminders`.
+- `GET /api/files/[...key]` -> `requireUser`; HMAC grant (`u`, `exp`, `sig`) + DB ownership check; streams with `private, no-store`, `nosniff`, `attachment`. See [File storage](../architecture/file-storage.md).
 
 ---
 
@@ -143,31 +138,30 @@ Server; `force-dynamic`. `dossierRepository.findAll()`. `workspace`: `main.card`
 - **identity**: `saveStudentProfileAction`, `saveCoordinatorProfileAction`, `resendConfirmationEmailAction`, `adminUpdateAccountAction`, `signOutAction`
 - **proposals**: `submitProposalAction`, `reviseProposalAction`, `decideProposalAction`
 - **supervision**: `createMilestoneAction`, `toggleMilestoneAction`, `deleteMilestoneAction`, `dispatchRemindersAction`
-- **submissions**: `lockSubmissionAction`, `supersedeSubmissionAction` (unused in UI; `LockControl` only locks)
-- **review**: `createReviewAction`, `runSimilarityAction`, `resolveSimilarityAction`, (+ `POST /api/supervisor-reports`)
-- **messaging**: `loadMessagesAction`, `markReadAction`, (+ `POST /api/messages`)
+- **submissions**: `lockSubmissionAction`, `supersedeSubmissionAction` (not surfaced in UI)
+- **review**: `createReviewAction`, `runSimilarityAction`, `resolveSimilarityAction`
+- **messaging**: `loadMessagesAction`, `markReadAction`
 - **defense**: `createCommitteeAction`, `scheduleDefenseSlotAction`, `reorderDefenseSlotsAction`, `deleteDefenseSlotAction`, `verifyDossierAction`, `returnDossierAction`, `updateDossierItemStatusAction`, `deleteCommitteeAction` (unused), `submitDossierAction` (unused)
 - **grading**: `submitGradeAction`, `closeGradingSessionAction`
 
-All `"use server"`. Identity/supervision use `requireUser`+`requireRole`+`runAction`. **Defense and grading actions do not authenticate or authorize inside the handler** (rely on middleware); grading returns `{success,...}` not `ActionResult`. See [Security](../security-compliance/security.md).
+All use `"use server"`. Identity, proposals, supervision, submissions, review, and messaging actions wrap execution in `requireUser`/`requireRole` and `runAction`. **Defense and grading actions do not enforce authorization inside the action handler** and rely on middleware; see [Security](../security-compliance/security.md).
 
 ---
 
 ## Realtime per page
 
-- `/proposals`: `CoordinatorDirectory` → `capacity.changed`.
-- `/messages`, `/coordinator/messages`: `ChatPanel` → `message.created`,`message.read`,`message.typing`.
-- `/gradebook`: **no socket** (server-revalidate `revalidatePath` after actions; `LiveAverage` is pure).
-- Others: none. `defense.slot.changed`/`gradebook.*` not emitted. See [Real-time events](../architecture/realtime.md).
+- `/proposals`: `CoordinatorDirectory` -> `capacity.changed`.
+- `/messages`, `/coordinator/messages`: `ChatPanel` -> `message.created`, `message.read`, `message.typing`.
+- `/coordinator/schedule?tab=grading`: no socket; server actions call `revalidatePath("/coordinator/schedule")` and `revalidatePath("/defense")`.
 
 ## Role visibility summary
 
-| Page | Roles |
+| Route | Allowed roles (`canAccessPath`) |
 |---|---|
-| `/sign-in`, `/`, `/onboarding`, `/overview`, `/api/*` | open/all |
-| `/proposals`,`/supervision`,`/defense`,`/results`,`/messages` | student + coordinator + staff |
-| `/students`,`/review`,`/coordinator/*` | coordinator + staff; `/review` + `/students` re-check; `/review` coordinator-only |
-| `/gradebook` | committee + coordinator + staff |
-| `/accounts`,`/committees`,`/dossiers`,`/reports`,`/admin/*` | administrator + secretary; `/accounts` re-checks |
+| `/sign-in`, `/`, `/onboarding`, `/overview`, `/api/*` | public (`/sign-in`, `/api/auth/*`, `/api/reminders/dispatch`) or authenticated |
+| `/proposals`, `/supervision`, `/defense`, `/messages` | `STUDENT`, `COORDINATOR`, `ADMINISTRATOR`, `SECRETARY` |
+| `/students`, `/coordinator/messages` | `COORDINATOR`, `ADMINISTRATOR`, `SECRETARY` (`/students` also re-checks in page) |
+| `/coordinator/schedule` | `COORDINATOR`, `COMMITTEE_MEMBER`, `COMMITTEE_PRESIDENT`, `ADMINISTRATOR`, `SECRETARY` |
+| `/accounts`, `/committees`, `/dossiers`, `/reports`, `/admin/*` | `ADMINISTRATOR`, `SECRETARY` (`/accounts` also re-checks in page) |
 
-See [Architecture](../architecture/index.md), [Design system](design.md), [Features](../features/index.md).
+See [Architecture](../architecture/index.md), [Design system](design.md), and [Features](../features/index.md).

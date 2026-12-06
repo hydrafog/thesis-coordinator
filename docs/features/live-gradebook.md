@@ -1,6 +1,6 @@
 # Live gradebook
 
-Controlled grading session per defense slot. Committee members enter 1–10 scores independently; weighted live mean; close locks scores; minutes recorded. **No result email, no real PDF stored, no realtime emitted.** Pages `/gradebook`, `/results`. Feature `src/features/grading`.
+Controlled grading session per defense slot inside `/coordinator/schedule?tab=grading` (`Defense` -> `Grading` tab). Committee members enter 1–10 scores independently, watch the weighted live mean update, and close grading to lock scores and record `DefenseMinutes`. Students see the finalized grade in the `Final grade` section of `/defense` (`Defense & Grade`). **No result email, no stored minutes PDF object, and no gradebook realtime event are emitted.** Feature slice: `src/features/grading`.
 
 ## Grading flow
 
@@ -11,35 +11,31 @@ sequenceDiagram
     participant S as Student
 
     M->>G: submitGradeAction (OPEN)
-    G-->>M: live weighted mean (revalidate)
+    G-->>M: live weighted mean (revalidatePath)
     M->>G: closeGradingSessionAction (all members graded)
     G->>G: CLOSED + finalAverage + closedAt
     G->>G: DefenseMinutes FINALIZED (key + checksum only)
-    Note over S: /results shows finalAverage once CLOSED
+    Note over S: /defense shows finalAverage once CLOSED
 ```
 
-## Model
+## Model and rules
 
-`GradingSession` per `defenseSlotId`; `GradingState OPEN|CLOSED|ARCHIVED` (app uses OPEN/CLOSED); `finalAverage`,`closedAt`. `Grade` `memberId`,`criterion="general"`,`value`,`weight=1.0`,`comments?`,`@@unique([gradingSessionId,memberId,criterion])`. `DefenseMinutes` `pdfKey`,`checksum`,`FINALIZED`. `CommitteeMemberGradeRow`.
+`GradingSession` belongs 1:1 to a `DefenseSlot`; `GradingState` is `OPEN | CLOSED | ARCHIVED` (the application writes `OPEN` and `CLOSED`); fields include `finalAverage` and `closedAt`. `Grade` rows store `(gradingSessionId, memberId, criterion="general")` with `value` (1.00–10.00), `weight` (default `1.0`), and optional `comments`.
 
-- Grade **1.00–10.00** (`GRADE_MIN/MAX`, `validateGradeValue`); invalid dropped from mean; `NaN` rejected. `weight≤0→1`.
-- `createOrGetSession` **write-on-read** on `/gradebook`. `gradingRepository`.
-- `submitGradeAction`: validate; not closed; upsert; recompute; `revalidatePath`. **No committee-membership check.**
-- `canCloseGradingSession`: not closed; **every committee member has ≥1 valid grade**. `closeGradingSessionAction`: re-check; compute `finalAverage`; `closeSession`; `generateDefenseMinutesDocument`; `saveMinutes`. **No role/president check; no `requireUser`.** No `gradebook.closed`. Session closed before minutes; PDF/minutes failure leaves `CLOSED`. `studyGroup="Faculty of Computer Science"`; room `"B204"`.
-- No `ARCHIVED` transition. No admin correction. No realtime. See [PDF generation](../architecture/pdf-generation.md) + [Security gaps](../security-compliance/security.md).
-
-## Mean
-
-Weighted `computeLiveMean`: `Σ v·w / Σ w` over valid, round 2dp; `formatted` 2dp; empty `—`. Equal weights → arithmetic mean. `GRADE` 1–10.
-
-## Actions (`src/features/grading/actions.ts`, `"use server"`, **no in-action auth**)
-
-`submitGradeAction({gradingSessionId,memberId,value,criterion?,weight?,comments?})`; `closeGradingSessionAction(gradingSessionId)`. Returns `{success,...}`; `revalidatePath`. `GradeEntry` calls with `{gradingSessionId,memberId,value}`. `SessionControls` `window.confirm`, `window.print`, `minutesKey`, `Archive key`.
+- `gradingRepository.createOrGetSession(slotId)` runs **write-on-read** when `/coordinator/schedule?tab=grading` opens a scheduled slot.
+- `computeLiveMean` computes `sum(v * w) / sum(w)` rounded to 2 decimal places over valid 1–10 grades (equal weights produce the arithmetic mean; empty displays `—`).
+- `submitGradeAction` validates `1.00–10.00`, ensures the session is open, upserts the grade, and revalidates `/coordinator/schedule` and `/defense`.
+- `canCloseGradingSession` requires an open session where **every committee member has at least one valid grade**.
+- `closeGradingSessionAction` computes `finalAverage`, closes the session, calls `generateDefenseMinutesDocument`, saves `DefenseMinutes` (`pdfKey`, `checksum`, `FINALIZED`), and revalidates `/coordinator/schedule` and `/defense`.
 
 ## Components
 
-`GradeEntry`, `LiveAverage`, `SessionControls`. `Panel`,`StatusBadge`,`EmptyState`,`Link`,`Button`. `/gradebook` candidate `tabs`. `/results`. `formatSessionDate` UTC.
+- `DefenseTabs` (`/coordinator/schedule`): switches between `Schedule` and `Grading` tabs, provides candidate selector tabs (`?tab=grading&slotId=<id>`), and opens candidate details in the right inspector.
+- `GradeEntry`: per-member `1–10` score inputs (`submitGradeAction`).
+- `LiveAverage`: pure weighted mean readout (`#grade-average`) and `StatusBadge`.
+- `SessionControls`: closes grading behind a Thesara `Dialog` confirmation, displays the finalized minutes archive key, and triggers `window.print()`.
+- `/defense` (`Final grade` card): reveals `finalAverage` (`/ 10`) and minutes status once `state === "CLOSED"`.
 
-## Realtime
+## Realtime and known gaps
 
-**None.** `gradebook.updated`/`gradebook.closed` catalogued + `defense`/`committee` channels but never published. Server `revalidatePath`. `/results` re-fetches. (Compare: realtime [docs](../architecture/realtime.md).)
+No Socket.IO events are emitted (`gradebook.updated` and `gradebook.closed` are catalogued only); updates rely on `revalidatePath("/coordinator/schedule")` and `revalidatePath("/defense")`. `submitGradeAction` and `closeGradingSessionAction` do not re-check user session, committee membership, or president role inside the server action handler. See [PDF generation](../architecture/pdf-generation.md) and [Security](../security-compliance/security.md).

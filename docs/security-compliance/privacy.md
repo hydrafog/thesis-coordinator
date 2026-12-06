@@ -1,27 +1,28 @@
 # Privacy
 
-Thesis drafts, personal data, grades, messages, reports, and defense records are confidential academic records. Collect only workflow-needed data; restrict access by role and ownership; protect in transit and at rest; apply institution policy.
+Thesis drafts, personal profiles, grades, messages, advisor reports, and defense records are confidential academic records. Thesara collects only workflow-required fields, enforces role and ownership access controls, and bundles fonts locally.
 
 ## Data classes
 
 | Class | Examples | Access |
 |---|---|---|
-| Identity | Name, institutional email, study group, image, account status, roles, password hash (not exposed) | Self + authorized roles; admins manage accounts |
-| Academic | Thesis, proposals, milestones, drafts, reviews, similarity, supervisor report, grades, minutes | Student + assigned staff + (gradebook) committee; students see own result |
-| Communication | Messages, attachments | Conversation participants only; offline email contains no message text |
-| Defense | Dossier, committee, slots, minutes | Thesis members, committee, staff |
-| Operational | Audit events, reminders, realtime payloads | Server; audit not exposed in UI; `milestone.reminder_sent` |
+| Identity | Name, institutional email, study group, account status, roles, password hash (never exposed) | Self and authorized roles; staff manage accounts on `/accounts` |
+| Academic | Thesis, proposals, milestones, drafts, chapter feedback, similarity scores, advisor report, grades, minutes | Student, supervising advisor, staff, and (for defense/grading) examination committee; students see only their own finalized outcome on `/defense` |
+| Communication | Private messages and PDF/ZIP attachments | Conversation participants only (`staffAllowed=false`); offline email alerts exclude message text |
+| Defense | Dossier checklist, committee, 20-minute slot, minutes record | Thesis participants, committee, and staff |
+| Operational | Audit events, reminder markers, realtime identifiers | Server and staff `/reports` audit viewer; realtime events carry IDs only |
 
-## Data minimization
+## Data minimization and external assets
 
-- Only needed fields; no public storage; no full-record logging; realtime payloads carry ids only; email alerts carry no message text; similarity shows score + top match ratios, never source text or owners.
-- `hashedPassword` never returned in profiles; `AccountSummary` strips it.
-- No profile-photo storage in this codebase.
+- Only workflow-necessary fields are queried and returned; `hashedPassword` is never serialized into profile or account payloads.
+- Similarity checks store and display scores and top match percentages only, never source text or other students' identities, and are hidden from students.
+- **Local fonts**: all four font families (`Darker Grotesque`, `IBM Plex Sans`, `Red Hat Display`, `Space Grotesk`) are stored in `assets/fonts/` and bundled via `next/font/local`, eliminating third-party font CDN requests.
+- **Avatars**: Thesara does not store uploaded profile photos; `Avatar` (`src/core/ui/avatar.tsx`) requests deterministic DiceBear 9.x Thumbs SVGs seeded exclusively with the user's display name (`encodeURIComponent(name)`, never email addresses or database IDs) and falls back cleanly to a local initials squircle whenever offline or blocked.
 
 ## Retention
 
-Retention and deletion are set with the institution. `prisma db` records persist; no automatic deletion implemented in app; orphaned uploaded objects removed on failure; replaced supervisor reports removed; no backup/retention policy committed. Preserve records for academic appeals/audit. See [Backups](../operations/backups.md). Honor applicable privacy obligations. A `pnpm db:seed` is for synthetic data only.
+Retention and deletion schedules are defined by the institution. PostgreSQL rows persist without automatic purging; failed uploads clean up orphaned MinIO objects immediately, and re-uploaded advisor reports delete the replaced object. Preserve records as required for academic appeals and audit. See [Backups](../operations/backups.md). `pnpm db:seed` generates synthetic accounts only.
 
-## Transport & storage
+## Transport and storage
 
-TLS at deployment; secure session cookies; `no-store` for private files; `nosniff`; signed short-lived links; private bucket. `AUTH_SECRET` + event token required.
+Deploy behind TLS with secure session cookies, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, short-lived user-bound HMAC download grants, a private MinIO bucket, and strong random `AUTH_SECRET` and `EVENTS_INTERNAL_TOKEN` values.

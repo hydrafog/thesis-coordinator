@@ -1,42 +1,45 @@
 # Private messaging
 
-A private conversation exists per thesis once a coordinator is assigned. Only the student and the supervising coordinator are participants. Real pages `/messages`, `/coordinator/messages`. Feature `src/features/messaging`. Messages carry timestamps, optional PDF or ZIP attachments, read receipts, and typing indicators. The message row in PostgreSQL is the authoritative record; socket events carry only identifiers, and clients fetch message content through an authorized server action.
+One private conversation exists per thesis once an advisor is assigned (`Thesis.coordinatorId`). Only the student and supervising advisor are participants. Pages: `/messages` (student) and `/coordinator/messages` (advisor). Feature slice: `src/features/messaging`. Messages support text, optional PDF or ZIP attachments with `FileIcon` indicators, read receipts, and typing indicators. PostgreSQL holds the authoritative message history; Socket.IO events carry identifiers only, and clients fetch content via authorized server actions.
 
 ```mermaid
 sequenceDiagram
-	participant S as Student
-	participant N as Next.js
-	participant P as PostgreSQL
-	participant IO as Socket.IO
-	participant C as Coordinator
+    participant S as Student
+    participant N as Next.js
+    participant P as PostgreSQL
+    participant IO as Socket.IO
+    participant A as Advisor
 
-	S->>N: POST /api/messages (text, optional file)
-	N->>N: authorize conversation membership
-	N->>P: insert message and attachment (tx)
-	P-->>N: committed
-	N->>IO: publish message.created (ids only)
-	IO-->>C: deliver event
-	C->>N: load messages (server action)
-	C->>N: mark read (server action)
-	N->>P: set readAt
-	N->>IO: publish message.read
-	IO-->>S: read receipt
+    S->>N: POST /api/messages (text, optional file)
+    N->>N: authorize conversation membership
+    N->>P: insert message and attachment (tx)
+    P-->>N: committed
+    N->>IO: publish message.created (ids only)
+    IO-->>A: deliver event
+    A->>N: load messages (server action)
+    A->>N: mark read (server action)
+    N->>P: set readAt
+    N->>IO: publish message.read
+    IO-->>S: read receipt
 ```
 
-## Components
+## Components and layout
 
-`MessagesWorkspace` (server), `ConversationList` (server), `ChatPanel`, `AttachmentPicker`. `POST /api/messages`. `loadMessagesAction`, `markReadAction`.
+- `MessagesWorkspace` (server): renders `.chat--single` when the user has a single conversation (typical student view), multi-thread split when multiple threads exist (advisor view), or a calm locked card (`Messages open after topic approval`) before approval.
+- `ConversationList` (server): lists threads with DiceBear `Avatar`, unread `StatusBadge`, and latest preview (`?c=<id>`).
+- `ChatPanel` (`"use client"`): subscribes to `conversation:<id>` (`useChannel`, `emitTyping`), displays PDF/ZIP attachments with `FileIcon`, provides advisors a direct link to `/students?tab=feedback&thesisId=<id>`, and calls `POST /api/messages`, `loadMessagesAction`, and `markReadAction`.
+- `AttachmentPicker` (`"use client"`): validates PDF/ZIP type and size before submission.
 
 ## Rules
 
 | Rule | Behavior |
 |---|---|
-| Membership | Sending, loading, and marking read require a `ConversationParticipant` row, otherwise `forbidden`. |
-| Opening | The conversation is created on first load once `Thesis.coordinatorId` is set. One conversation per thesis (unique `thesisId`). |
+| Membership | Sending, loading, and marking read require a `ConversationParticipant` row; otherwise `forbidden`. |
+| Opening | Created on first load once `Thesis.coordinatorId` is set (unique `thesisId`). |
 | Content | Trimmed text up to 2000 characters, or an attachment, or both. |
-| Attachments | PDF or ZIP up to `MAX_UPLOAD_BYTES` (50 MiB), validated before storage. Downloads use signed, user-bound links and are limited to the two participants. |
-| Read receipts | Opening a conversation marks the other participant's unread messages read and publishes `message.read` with the message ids. |
-| Typing | The client emits `typing` on the socket. The server relays `message.typing` only to other sockets subscribed to the same conversation. Nothing is stored. |
-| Offline alert | If `recipients===0` for `message.created`, recipient gets one email with sender + thesis title, never message text; suppressed while an unread `emailAlertedAt` message exists. Link `/messages` or `/coordinator/messages`. |
+| Attachments | PDF or ZIP up to `MAX_UPLOAD_BYTES` (50 MiB), validated before storage. Downloads use user-bound HMAC links restricted to the two participants (`staffAllowed=false`). |
+| Read receipts | Opening a thread marks unread messages from the counterpart read and emits `message.read`. |
+| Typing | Client emits `typing`; server relays `message.typing` to other sockets in the room without persistence. |
+| Offline alert | When `recipients === 0` on `message.created`, sends one plain-text Thesara email with sender and thesis title (never message body), suppressed while an unread `emailAlertedAt` message exists. Links to `/messages` or `/coordinator/messages`. |
 
-If the event server is unreachable, publishing is skipped and the recipient is treated as offline, so the email alert still goes out.
+When the events server is unreachable, publishing degrades to a no-op and the recipient is treated as offline so email alerts still send.

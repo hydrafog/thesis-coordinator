@@ -1,166 +1,168 @@
 # Component catalog
 
-Every React component, its file, server/client, props, children, and triggered actions. `src/core/ui` primitives are barrel-exported; `src/features/*/presentation`. Page-level placement is in [Pages](pages.md); design tokens in [Design](design.md). 27 feature-presentation components (23 `"use client"` + 4 server); 17 `src/core/ui` modules.
+Every React component, its file, server/client boundary, props, children, and triggered actions. `src/core/ui` primitives are barrel-exported via `src/core/ui/index.ts`; feature presentation components live in `src/features/*/presentation`. Page-level placement is in [Pages](pages.md); design tokens are in [Design](design.md).
 
 ## `src/core/ui`
 
-### `Button`
-`button.tsx`, server-safe, `forwardRef<HTMLButtonElement>`. Props extend `ButtonHTMLAttributes`. `variant` `primary|secondary|outline|ghost|danger`, `size` `sm|md|lg`, `icon`, `iconOnly`, `action`→`data-action`, `dataId`, `label`, `type="button"`. `Badge`? no.
+### `AppShell`
+`app-shell.tsx`, `"use client"`. `ShellNavItem{href,label,icon}`, `ShellNavGroup{label,items}`, `userName`, `userEmail`, `roleLabel`, `demoAuthEnabled`, `navigation`, `onSignOut`, `children`. Renders mobile bar, sidebar with `BrandMark` + `THESARA` wordmark, unboxed nav sections, footer `AccountMenu`, unobstructed topbar with `PageTopbarTriggers`, `workspace-stage`, and right slide-in `InspectorDrawer`. Wraps content in `InspectorProvider`. `IconSprite` mounts at the root layout.
 
-### `StatusBadge` / `Badge`
-`status-badge.tsx`. `status: StatusKey|string`, `tone`, `label`, `children`. `StatusKey`: `submitted,approved,rejected,changes-requested,draft,needs-work,ok,pending,complete`. `STATUS_MAP`. `Badge=StatusBadge`. `<span class=badge data-tone>`.
+### `InspectorProvider` / `PageTopbarTriggers` / `InspectorDrawer`
+`inspector.tsx`, `"use client"`. Context providing `{activeId, openInspector, closeInspector, topbarTriggers, setTopbarTriggers}`. `PageTopbarTriggers` registers page-level contextual buttons in the unobstructed topbar. `InspectorDrawer` renders the `400px` right slide-in panel (`id="context-inspector"`) with `Escape`-key dismissal, backdrop click close below `1200px`, and `aria-expanded` / `aria-controls`.
 
-### `Dialog`
-`dialog.tsx`, `"use client"`. `open`, `onClose`, `title`, `children`, `actions`, `id`, `className`. Native `<dialog>` `showModal`; `cancel`; backdrop. `DialogActions{children,className}`. `Icon`. **`Panel`** uses `Icon`.
+### `AccountMenu` / `SettingsInspectorContent`
+`account-menu.tsx`, `"use client"`. `AccountMenu` renders the compact sidebar footer card (`Avatar`, display name, plain role label, and `44px` Settings gear button opening the right-side Settings inspector). `SettingsInspectorContent` renders compact `AppearanceSettings`, `/onboarding` link, optional demo account switcher (`DEMO_ACCOUNTS`), and sign-out action.
 
-### `Panel`
-`panel.tsx`, `"use client"`. `id`, `title`, `children`, `defaultCollapsed`, `className`. Collapsible `<button>` + `Icon`. `<section class=panel>`.
-
-### `Table`
-`table.tsx`. `Table{wrapClassName}`, `TableHeader`, `TableBody`, `TableRow`, `TableHead{numeric}`, `TableCell{numeric}`. `...` passthrough.
-
-### `Icon` / `IconSprite`
-`icon.tsx`. `name`, `small`, `...SVGProps`, `<use href="#i-name">`. `IconSprite` renders 22 `<symbol>`s (see [Design](design.md)).
-
-### `Metric`
-`metric.tsx`. `label`, `value`, `unit`, `meter`, `...div`. `.metric`.
-
-### `EmptyState`
-`empty-state.tsx`. `title`, `text`, `action`, `role="status"`, `...div`.
-
-### `Person`
-`person.tsx`. `name`, `sub`, `avatar`, initials. `.person`.
-
-### `DateChip`
-`date-chip.tsx`. `date:string|Date`, `<time>`, ISO, padded day + `en-US` short month, `--/---`. `.date-chip`.
-
-### `CapacityBar`
-`progress.tsx`. `used`, `max`, `role="progressbar"`, `--progress`, `N of M places filled`, `...div`.
-
-### `PlacesMeter`
-`progress.tsx`. `used`, `max`, `role="img"`, segmented `.places__mark[data-filled]`, `...div`.
+### `Avatar`
+`avatar.tsx`, `"use client"`. `name`, `size="sm"|"md"|"lg"`, `className`. Builds a DiceBear 9.x Thumbs squircle SVG URL seeded only from display name (`encodeURIComponent`) and rendered with `next/image` (`unoptimized`), falling back to a styled initials squircle on client `onError`.
 
 ### `AppearanceSettings` + `useAppearance`
-`appearance.ts`, `appearance-controls.tsx`, `"use client"`. `AppearanceState{themeMode,accent,zoom}`, `THEME_MODES`, `ACCENTS`, `ZOOM_PRESETS`, `DEFAULT_APPEARANCE`, `APPEARANCE_STORAGE_KEY`, `read/save/apply/subscribe`, `getAppearanceBootScript`. Sets `<html data-theme-mode/data-accent/data-zoom>`.
+`appearance.ts`, `appearance-controls.tsx`, `"use client"`. `AppearanceState{themeMode,textSize,zoom}`, `THEME_MODES` (`light|dark`), `TEXT_SIZES` (`100|115|130`), `ZOOM_PRESETS` (`100|110|120`), `DEFAULT_APPEARANCE` (`light/100/100`), `APPEARANCE_STORAGE_KEY` (`thesara.appearance.v2`), `read/save/apply/subscribe`, `getAppearanceBootScript`. Sets `<html data-theme-mode data-text-size data-zoom>`. Supports `compact` layout inside the Settings inspector and full card layout on `/onboarding`.
 
-### `AccountMenu`
-`account-menu.tsx`, `"use client"`. `userName`, `userEmail`, `roleLabel`, `demoAuthEnabled`, `onSignOut`, `onNavigate`. `Link` `/onboarding`; sign-out form; demo switch; `Icon`; `Button`.
+### `Button`
+`button.tsx`, server-safe, `forwardRef<HTMLButtonElement>`. Props extend `ButtonHTMLAttributes`. `variant` `primary|tonal|secondary|outline|ghost|danger`, `size` `sm|md|lg`, `icon`, `iconOnly`, `action` -> `data-action`, `dataId`, `label`, `type="button"`.
 
-### `AppShell`
-`app-shell.tsx`, `"use client"`. `ShellNavItem{href,label,icon}`, `ShellNavGroup{label,items}`, `userName`, `userEmail`, `roleLabel`, `demoAuthEnabled`, `navigation`, `onSignOut`, `children`. `ROUTE_TITLES`, `nav-open`, `aria-current`, `AccountMenu`, `Icon`, `Button`. `IconSprite` mounted at root separately.
+### `StatusBadge` / `Badge`
+`status-badge.tsx`. `status: StatusKey|string`, `tone`, `label`, `children`. `StatusKey`: `submitted,approved,rejected,changes-requested,draft,needs-work,ok,pending,complete,waiting,missing,finalized,full,locked,superseded`. `Badge = StatusBadge`. Renders `<span class="badge" data-tone>`.
 
-### `AppShell` wrapper `WorkspaceLayout`
-`src/features/identity/presentation/workspace-layout.tsx`, **server**. `{children}`; `getSessionUser`→`/sign-in`; `findIdentityProfile`; `navigationForRoles`,`formatPrimaryRole`,`signOutAction`,`getAuthConfig`. Renders `AppShell`. (Not in `src/core/ui`.)
+### `BrailleBar`, `CapacityBar`, `PlacesMeter`
+`progress.tsx`. `BrailleBar{label,value,max,completed,className}` renders a `16px` square blue-dot progress track (`role="progressbar"`, `--progress`, `data-complete`). `CapacityBar{used,max}` renders advisor place usage. `PlacesMeter{used,max}` renders segmented `.places__mark[data-filled]` (`role="img"`).
+
+### `Icon` / `IconSprite` / `FileIcon` / `BrandMark`
+`icon.tsx`. `Icon{name,small}` references `<use href="#i-name">`. `IconSprite` mounts the MingCute icon symbols plus `#i-thesara-mark`. `FileIcon{fileName,mimeType}` displays typed PDF/ZIP/file icons. `BrandMark` renders the Thesara crest.
+
+### `Dialog` / `DialogActions`
+`dialog.tsx`, `"use client"`. `open`, `onClose`, `title`, `children`, `actions`, `id`, `className`. Native `<dialog>` with `showModal`, `cancel` event, and backdrop click close.
+
+### `Panel`
+`panel.tsx`, `"use client"`. `id`, `title`, `children`, `defaultCollapsed`, `className`. Collapsible `<section class="panel">`.
+
+### `Table`
+`table.tsx`. `Table{wrapClassName}`, `TableHeader`, `TableBody`, `TableRow`, `TableHead{numeric}`, `TableCell{numeric}`.
+
+### `Person`, `Metric`, `EmptyState`, `DateChip`
+`person.tsx` (`Avatar`, `name`, `sub`, `size`), `metric.tsx` (`label`, `value`, `unit`, `meter`), `empty-state.tsx` (`title`, `text`, `action`, `role="status"`), `date-chip.tsx` (`date`, `<time>`, tabular padded day + short month).
+
+### `WorkspaceLayout` (AppShell server wrapper)
+`src/features/identity/presentation/workspace-layout.tsx`, **server**. Resolves `getSessionUser()`, `findIdentityProfile`, `navigationForRoles`, `formatPrimaryRole`, `signOutAction`, and `getAuthConfig`, passing them into `AppShell`.
 
 ---
 
 ## `identity`
 
 ### `SignInForm` `"use client"`
-`sign-in-form.tsx`. `SignInFormProps{googleEnabled,demoAuthEnabled,allowedDomains,callbackUrl="/"}`. `<section.card.auth-card>`, `StatusBadge`, `Button`, email/password `<form noValidate>`, `role="alert"`. `signIn("credentials",{redirect:false})`, `signIn("google")` (`next-auth/react`); `router.push/refresh`. Demo `DEMO_ACCOUNTS` + `DEMO_LOCAL_PASS`. Not a server action. No socket.
+`sign-in-form.tsx`. `SignInFormProps{googleEnabled,demoAuthEnabled,allowedDomains,callbackUrl="/"}`. Renders Thesara `BrandMark`, `THESARA` wordmark, Google Workspace OAuth trigger (`signIn("google")`), and optional local demo quick-fill buttons (`DEMO_ACCOUNTS`, password `demo123`) calling `signIn("credentials",{redirect:false})`.
 
 ### `ProfileForm` `"use client"`
-`profile-form.tsx`. `ProfileFormProps{profile:IdentityProfileView, verifiedParam?}`. `Panel`,`PlacesMeter`,`StatusBadge`,`AppearanceSettings`,`Button`. Fields: name, study group, research areas, quota 5–7, email-verify. `saveStudentProfileAction`,`saveCoordinatorProfileAction`,`resendConfirmationEmailAction`. `useAppearance`.
+`profile-form.tsx`. `ProfileFormProps{profile:IdentityProfileView, verifiedParam?}`. Renders profile fields (display name, student study group, advisor research areas + 5–7 student quota), email verification status (`resendConfirmationEmailAction`), and `AppearanceSettings`. Calls `saveStudentProfileAction` and `saveCoordinatorProfileAction`.
 
 ### `CoordinatorDirectory` `"use client"`
-`coordinator-directory.tsx`. `CoordinatorDirectoryProps{initialCoordinators,proposals,hasStudentProfile}`. `Panel`,`CapacityBar`,`Person`,`StatusBadge`,`EmptyState`,`Button`,`Dialog`,`Link`,`ProposalForm`,`ProposalList`. Search, open-only filter. **Own socket.io `io`** + `capacity.changed`. `submitProposalAction`/`reviseProposalAction` via `ProposalForm`. `proposalStateToBadge`. `formatDateTime`.
+`coordinator-directory.tsx`. `CoordinatorDirectoryProps{initialCoordinators,proposals,hasStudentProfile}`. Renders search, open-places filter, aligned comparison `Table` with DiceBear `Avatar` and `CapacityBar`, `ProposalForm` dialogs (`submitProposalAction`, `reviseProposalAction`), and `ProposalList`. Subscribes to `capacity.changed` over Socket.IO.
 
 ### `AccountsManager` `"use client"`
-`accounts-manager.tsx`. `AccountsManagerProps{accounts:AccountSummary[]}`. `Metric`,`Table`,`Person`,`StatusBadge`,`Button`,`Dialog`,`DialogActions`. `ALL_ROLES`,`AccountStatus`. `adminUpdateAccountAction`. No socket.
+`accounts-manager.tsx`. `AccountsManagerProps{accounts:AccountSummary[]}`. Renders `Metric`, `Table`, `Person`, `StatusBadge`, and account-edit `Dialog` calling `adminUpdateAccountAction`.
 
 ## `proposals`
 
 ### `ProposalForm` `"use client"`
-`proposal-form.tsx`. `mode:"create"|"revise"`, `coordinatorId?`, `coordinatorName?`, `proposalId?`, `initialValues?`, `onSuccess?`,`onCancel?`. `<form>`,`Button`,`DialogActions`. title/description/objectives/technologies. `submitProposalAction`,`reviseProposalAction`. (`Dialog` supplied by caller.)
+`proposal-form.tsx`. `mode:"create"|"revise"`, `coordinatorId?`, `coordinatorName?`, `proposalId?`, `initialValues?`, `onSuccess?`, `onCancel?`. Calls `submitProposalAction` or `reviseProposalAction`.
 
-### `ProposalList` (server)
-`proposal-list.tsx`. `proposals`, `perspective:"student"|"coordinator"`, `renderActions?`. `EmptyState`,`Person`,`StatusBadge`. `proposalStateToBadge`,`formatDateTime`. `.records`.
+### `ProposalList` (server-safe)
+`proposal-list.tsx`. `proposals`, `perspective:"student"|"coordinator"`, `renderActions?`. Renders `.records` with `Person`, `StatusBadge`, and decision notes.
 
 ### `DecisionPanel` `"use client"`
-`decision-panel.tsx`. `proposal`, `compact?`, `onDecided?`. `Button`,`Dialog`,`DialogActions`,`Icon`. decision `APPROVED|CHANGES_REQUESTED|REJECTED`, reason. `decideProposalAction`. white-text primary Approve.
+`decision-panel.tsx`. `proposal`, `compact?`, `onDecided?`. Renders `Approve`, `Ask for edits`, and `Reject` (`Dialog` confirmation for edits/reject with reason validation) calling `decideProposalAction`.
 
 ## `supervision`
 
-### `MilestoneList` `"use client"`
-`milestone-list.tsx`. `milestones`, `canToggle=true`, `canDelete=false`, `showStudent=false`. `Button`,`DateChip`,`EmptyState`,`Icon`,`StatusBadge`. `toggleMilestoneAction`,`deleteMilestoneAction`. `classifyMilestoneUrgency`. `router.refresh`, `useTransition`.
+### `StudentThesisView` `"use client"`
+`student-thesis-view.tsx`. Main client workspace for Student `My Thesis` (`/supervision`). Registers topbar inspector triggers (`Advisor`, `Uploaded files`, `Topic details`), renders `BrailleBar` completion track, interactive `MilestoneList`, `UploadForm`, and `VersionList` with advisor feedback.
 
 ### `StudentTable` `"use client"`
-`student-table.tsx`. `proposals`,`milestones`,`supervisedTheses`,`quota`,`acceptedCount`. `Panel`,`Metric`,`PlacesMeter`,`Table`,`StatusBadge`,`Person`,`DateChip`,`MilestoneList`,`EmptyState`,`Button`,`Dialog`,`DialogActions`,`Icon`,`Link`,`DecisionPanel`,`DeadlineForm`. filters; `createMilestoneAction`,`toggleMilestoneAction`,`deleteMilestoneAction`,`dispatchRemindersAction`. `formatDateTime`.
+`student-table.tsx`. Main client workspace for Advisor `My Students` (`/students`). Switches between `Requests & Students` (quota `PlacesMeter`, filters, aligned `Table` opening `StudentDetailInspector` in the right inspector) and `Chapter Feedback & Deadlines` (`StudentFeedbackPanel`).
+
+### `StudentDetailInspector` `"use client"`
+`student-detail-inspector.tsx`. Right-inspector detail view for an advisor's student or proposal: metadata, `DecisionPanel`, recent draft links, milestones, and direct jump to `/students?tab=feedback&thesisId=...`.
+
+### `StudentFeedbackPanel` `"use client"`
+`student-feedback-panel.tsx`. Advisor `Chapter Feedback & Deadlines` tab combining thesis selector, `VersionList`, `ChapterAnnotator`, `SimilarityReport`, `LockControl`, `SupervisorReportForm`, deadlines `BrailleBar`, `MilestoneList`, `DeadlineForm`, and `dispatchRemindersAction`.
+
+### `MilestoneList` `"use client"`
+`milestone-list.tsx`. Supports prototype interactive `.tree-list` / `.tree-check` mode for students and deadline management mode (`canToggle`, `canDelete`, `showStudent`) for advisors. Calls `toggleMilestoneAction` and `deleteMilestoneAction`.
 
 ### `DeadlineForm` `"use client"`
-`deadline-form.tsx`. `theses:SupervisedThesisOption[]`, `defaultThesisId?`, `onSuccess?`,`onCancel?`. `Button`,`DialogActions`. `createMilestoneSchema`. `createMilestoneAction`. (Rendered in `StudentTable` `Dialog`.)
+`deadline-form.tsx`. `theses:SupervisedThesisOption[]`, `defaultThesisId?`, `onSuccess?`, `onCancel?`. Calls `createMilestoneAction`.
 
 ## `submissions`
 
 ### `UploadForm` `"use client"`
-`upload-form.tsx`. `thesisId`, `submissionId?`, `milestones{id,title}[]`, `maxBytes`. `<form>`,`Button`. `POST /api/submissions`. PDF/ZIP. title/notes/milestone. `formatFileSize`. `router.refresh`.
+`upload-form.tsx`. `thesisId`, `submissionId?`, `milestones{id,title}[]`, `maxBytes`. Multipart upload to `POST /api/submissions` (PDF/ZIP).
 
-### `VersionList` (server)
-`version-list.tsx`. `submissions:SubmissionView[]`, `renderActions?`. `EmptyState`,`StatusBadge`. versions + reviews + annotations. `DECISION_STATUS`,`formatFileSize`,`formatDateTime`. Download links. (locked/superseded badges).
+### `VersionList` (server-safe)
+`version-list.tsx`. `submissions:SubmissionView[]`, `renderActions?`. Renders `.resource-row` items with `FileIcon` (PDF/ZIP/file), `.meta-pills`, download links, and advisor feedback cards.
 
 ### `LockControl` `"use client"`
-`lock-control.tsx`. `submissionId`. `Button`. `window.confirm`. `lockSubmissionAction`. `router.refresh`.
+`lock-control.tsx`. `submissionId`. Locks an approved final submission via `lockSubmissionAction`.
 
 ## `review`
 
 ### `ChapterAnnotator` `"use client"`
-`chapter-annotator.tsx`. `submissionId`, `version`. `<form>`,`Button`. decision + comments + annotations (chapter,page,quote,comment). `createReviewAction`. `router.refresh`.
+`chapter-annotator.tsx`. `submissionId`, `version`. Records decision, comments, and up to 30 chapter/page/quote annotations via `createReviewAction`.
 
 ### `SimilarityReport` `"use client"`
-`similarity-report.tsx`. `submissionId`, `latestVersion`, `isPdf`, `report:SimilarityView|null`. `Button`,`StatusBadge`. `runSimilarityAction`,`resolveSimilarityAction`. score, top matches, resolution notes. `PENDING/COMPLETED/FAILED`. `ACCEPTED/REJECTED`.
+`similarity-report.tsx`. `submissionId`, `latestVersion`, `isPdf`, `report:SimilarityView|null`. Runs `runSimilarityAction` and records `resolveSimilarityAction` (`ACCEPTED` / `REJECTED`).
 
 ### `SupervisorReportForm` `"use client"`
-`supervisor-report-form.tsx`. `thesisId`, `maxBytes`. `<form>`,`Button`. PDF + optional summary ≤1000. `POST /api/supervisor-reports`. `router.refresh`.
+`supervisor-report-form.tsx`. `thesisId`, `maxBytes`. Uploads advisor PDF report + optional summary to `POST /api/supervisor-reports`.
 
 ## `messaging`
 
 ### `MessagesWorkspace` (server)
-`messages-workspace.tsx`. `user`, `basePath`, `requestedId`. `loadInbox`,`loadMessages`. `ConversationList`,`ChatPanel`,`Link`. empty `chat--locked`. `getMaxUploadBytes`. (No `"use client"`.)
+`messages-workspace.tsx`. `user`, `basePath`, `requestedId`. Loads inbox and messages; renders `.chat--single` when one thread exists, locked state (`Messages open after topic approval`) when none exists, `ConversationList`, and `ChatPanel`.
 
 ### `ConversationList` (server)
-`conversation-list.tsx`. `conversations`, `activeId`, `basePath`. `<nav>`,`StatusBadge`,`Link`. unread count, last preview, `initialsOf`. (`?c=`.)
+`conversation-list.tsx`. `conversations`, `activeId`, `basePath`. Renders thread navigation with DiceBear `Avatar`, unread `StatusBadge`, and latest message preview.
 
 ### `ChatPanel` `"use client"`
-`chat-panel.tsx`. `conversationId`, `currentUserId`, `counterpartName`, `thesisTitle`, `initialMessages`, `maxBytes`. `AttachmentPicker`,`Button`,`Icon`. `useChannel`(`conversation:<id>`); `emitTyping`; `message.created/read/typing`; `loadMessagesAction`,`markReadAction`; `POST /api/messages`. `mergeMessages`,`markMessagesRead`,`deliveryStateOf`. `TYPING_IDLE_MS=2000`,`TYPING_EXPIRY_MS=4000`. `aria-live`. `formatClock`. `formatFileSize`.
+`chat-panel.tsx`. Subscribes to `conversation:<id>` (`message.created`, `message.read`, `message.typing`), renders `FileIcon` on attachments, links advisors to `/students?tab=feedback&thesisId=...`, and calls `POST /api/messages`, `loadMessagesAction`, and `markReadAction`.
 
 ### `AttachmentPicker` `"use client"`
-`attachment-picker.tsx`. `id`, `file:File|null`, `maxBytes`, `disabled?`, `onChange`, `onError`. `Button`,`Icon`. `formatFileSize`. `clear`. `role="alert"`.
+`attachment-picker.tsx`. Client file selector validating PDF/ZIP attachment size before upload.
 
 ## `defense`
 
+### `DefenseTabs` `"use client"`
+`defense-tabs.tsx`. Unified Advisor/Committee workspace for `/coordinator/schedule` combining `Schedule` (`ScheduleBoard`) and `Grading` (`GradeEntry`, `LiveAverage`, `SessionControls`) tabs plus right-inspector triggers (`Committees`, `Candidate details`).
+
 ### `ScheduleBoard` `"use client"`
-`schedule-board.tsx`. `slots:ScheduleSlotView[]`, `isAdmin=false`. `EmptyState`,`StatusBadge`,`Button`,`Icon`. day groups; `reorderDefenseSlotsAction`,`deleteDefenseSlotAction`. `window.confirm`. `ScheduleSlotView`.
+`schedule-board.tsx`. `slots:ScheduleSlotView[]`, `isAdmin=false`. Renders day-grouped 20-minute defense schedule cards with direct `Grade` links to `/coordinator/schedule?tab=grading&slotId=...`, plus admin reorder/delete controls (`reorderDefenseSlotsAction`, `deleteDefenseSlotAction`).
 
 ### `SlotEditor` `"use client"`
-`slot-editor.tsx`. `isOpen`, `onClose`, `committees{id,name}[]`, `verifiedTheses{id,title,studentName}[]`. `Dialog`,`Button`,`<form>`. date/time(default 09:00)/room/committee/thesis. `scheduleDefenseSlotAction`.
+`slot-editor.tsx`. `Dialog` form scheduling 20-minute defense slots via `scheduleDefenseSlotAction`.
 
 ### `DossierChecklist` `"use client"`
-`dossier-checklist.tsx`. `dossiers:DossierView[]`, `isAdmin=false`. `EmptyState`,`Person`,`StatusBadge`,`Button`,`Dialog`. item toggle, verify, return `Dialog` + `textarea#return-feedback`. `verifyDossierAction`,`returnDossierAction`,`updateDossierItemStatusAction`. `canVerifyDossier`. `MANDATORY_DOSSIER_TYPES`.
+`dossier-checklist.tsx`. `dossiers:DossierView[]`, `isAdmin=false`. Student read-only `Required before defense` 4-item checklist (`Locked final thesis`, `Advisor report`, `Similarity report`, `Assignment & approval record`) and Admin verify/return/item-toggle controls (`verifyDossierAction`, `returnDossierAction`, `updateDossierItemStatusAction`).
 
-### Local page components
-`src/app/(admin)/committees/committee-controls.tsx` `CommitteeControls{users}` `"use client"` `Button`,`Dialog`,`createCommitteeAction`. `src/app/(admin)/admin/schedule/schedule-controls.tsx` `SlotScheduleControls{committees,verifiedTheses}` `"use client"` `Button`,`SlotEditor`,`Add 20-min Slot`. **Not** in `src/features/defense/presentation`.
+### Local admin page components
+- `src/app/(admin)/committees/committee-controls.tsx` (`CommitteeControls` -> `createCommitteeAction`)
+- `src/app/(admin)/admin/schedule/schedule-controls.tsx` (`SlotScheduleControls` -> `SlotEditor`)
 
 ## `grading`
 
 ### `GradeEntry` `"use client"`
-`grade-entry.tsx`. `gradingSessionId`, `members:CommitteeMemberGradeRow[]`, `isClosed`, `onGradeSubmitted?`. `Person`,`Button`,`<form>`. `input[type=number min=1 max=10 step=.01]`. `submitGradeAction`. `CommitteeMemberGradeRow{memberId,name,role,currentGrade,criterion?,weight?}`.
+`grade-entry.tsx`. Committee member 1–10 grade inputs calling `submitGradeAction`.
 
-### `LiveAverage` `"use client"`
-`live-average.tsx`. `average`, `formatted`, `isClosed`, `totalGradesEntered`, `expectedGradesCount`. pure display + `StatusBadge`. `<p id=grade-average>`. **No socket.**
+### `LiveAverage`
+`live-average.tsx`. Pure weighted mean readout + `StatusBadge` (`#grade-average`).
 
 ### `SessionControls` `"use client"`
-`session-controls.tsx`. `gradingSessionId`, `isClosed`, `canClose`, `minutesKey?`, `onSessionClosed?`. `Button`. `closeGradingSessionAction` + `window.confirm`; `window.print`. `Archive key`. No socket.
+`session-controls.tsx`. Closes grading (`closeGradingSessionAction`) behind a Thesara `Dialog` confirmation, displays finalized minutes key, and triggers `window.print()`.
 
 ---
 
-## `src/core/pdf`
+## `src/core/pdf` & Realtime client
 
-`AssignmentDocument` (server, not used to render PDF); `generateAssignmentPdf`; `AssignmentPdfBuilder`. `DefenseMinutesDocument` (not rendered); `generateDefenseMinutesDocument`. See [PDF generation](../architecture/pdf-generation.md).
+- `src/core/pdf`: `generateAssignmentPdf` (`AssignmentPdfBuilder`), `generateDefenseMinutesDocument`. See [PDF generation](../architecture/pdf-generation.md).
+- `src/core/events/client.ts`: `"use client"` Socket.IO singleton (`useChannel`, `emitTyping`).
 
-## Realtime client
-
-`src/core/events/client.ts` `"use client"` `useChannel`,`emitTyping`. Socket singleton. Used by `ChatPanel`; `CoordinatorDirectory` own `io`.
-
-## Map summary
-
-Per-page placement → [Pages](pages.md). Server actions → [Pages](pages.md#server-actions-by-feature) + [Validation](validation.md). Core UI props → [Design](design.md).
+See [Pages](pages.md), [Design](design.md), and [Validation](validation.md).
