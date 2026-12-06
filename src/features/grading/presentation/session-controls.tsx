@@ -64,8 +64,8 @@ export function SessionControls({
             </p>
           ) : !isPresident ? (
             <p className="muted">
-              Only the committee president can close grading and generate
-              official minutes.
+              Only the committee chair can close grading and generate official
+              minutes.
             </p>
           ) : (
             <p className="muted">
@@ -79,7 +79,7 @@ export function SessionControls({
           {!isClosed ? (
             isPresident && (
               <Button
-                variant="primary"
+                variant="danger"
                 disabled={!canClose || loading}
                 onClick={() => {
                   setError(null);

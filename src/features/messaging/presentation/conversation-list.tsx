@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { ThesisStatus } from "@prisma/client";
+import { Avatar } from "@/core/ui/avatar";
 import { Icon } from "@/core/ui/icon";
 import { StatusBadge, type Tone } from "@/core/ui/status-badge";
 import { formatClock } from "@/lib/utils/date";
@@ -26,13 +27,6 @@ const THESIS_STATUS_BADGE: Record<ThesisStatus, { label: string; tone: Tone }> =
     DEFENDED: { label: "Defended", tone: "success" },
     ARCHIVED: { label: "Archived", tone: "neutral" },
   };
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  const first = parts[0]?.[0] ?? "?";
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
-  return `${first}${last}`.toUpperCase();
-}
 
 export function ConversationList({
   conversations,
@@ -63,7 +57,7 @@ export function ConversationList({
         <input
           id="conversation-search"
           type="search"
-          placeholder="Search people or thesis..."
+          placeholder="Search people or thesis"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -83,20 +77,18 @@ export function ConversationList({
               href={`${basePath}?c=${conversation.id}`}
               aria-current={conversation.id === activeId ? "page" : undefined}
             >
-              <span className="person__avatar" aria-hidden="true">
-                {initialsOf(conversation.counterpartName)}
-              </span>
+              <Avatar name={conversation.counterpartName} size="md" />
               <span className="chat__thread-copy">
                 <span className="chat__thread-name">
                   <span className="cluster">
                     <span>{conversation.counterpartName}</span>
-                    {thesisBadge && (
+                    {thesisBadge ? (
                       <StatusBadge
                         status={conversation.thesisStatus ?? "draft"}
                         tone={thesisBadge.tone}
                         label={thesisBadge.label}
                       />
-                    )}
+                    ) : null}
                   </span>
                   {conversation.unreadCount > 0 ? (
                     <StatusBadge
@@ -104,13 +96,11 @@ export function ConversationList({
                       tone="info"
                       label={String(conversation.unreadCount)}
                     />
-                  ) : (
-                    conversation.lastMessageAt && (
-                      <span className="muted">
-                        {formatClock(conversation.lastMessageAt)}
-                      </span>
-                    )
-                  )}
+                  ) : conversation.lastMessageAt ? (
+                    <span className="muted">
+                      {formatClock(conversation.lastMessageAt)}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="chat__thread-preview">
                   {conversation.lastMessagePreview ?? "No messages yet"}

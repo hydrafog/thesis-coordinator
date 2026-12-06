@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       file,
     });
     revalidatePath("/supervision");
-    revalidatePath("/review");
+    revalidatePath("/students");
     return Response.json(result, { status: 201 });
   } catch (error) {
     return errorResponse(error);

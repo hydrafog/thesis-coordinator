@@ -188,6 +188,14 @@ const ICON_SYMBOLS: readonly IconSymbolSpec[] = [
     id: "circle-line",
     d: "M12 2a10 10 0 1 1 0 20a10 10 0 0 1 0-20m0 2a8 8 0 1 0 0 16a8 8 0 0 0 0-16",
   },
+  {
+    id: "arrow-up-line",
+    d: "M12 4.586l6.707 6.707a1 1 0 0 1-1.414 1.414L13 8.414V19a1 1 0 1 1-2 0V8.414l-4.293 4.293a1 1 0 0 1-1.414-1.414z",
+  },
+  {
+    id: "arrow-down-line",
+    d: "M12 19.414l-6.707-6.707a1 1 0 0 1 1.414-1.414L11 15.586V5a1 1 0 1 1 2 0v10.586l4.293-4.293a1 1 0 0 1 1.414 1.414z",
+  },
 ];
 
 export function IconSprite() {

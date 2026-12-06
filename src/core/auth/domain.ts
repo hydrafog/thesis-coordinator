@@ -59,13 +59,13 @@ export function defaultHomePathForRoles(roles: UserRole[]): string {
     return "/overview";
   }
   if (roles.includes(UserRole.STUDENT)) {
-    return "/overview";
+    return "/supervision";
   }
   if (
     roles.includes(UserRole.COMMITTEE_PRESIDENT) ||
     roles.includes(UserRole.COMMITTEE_MEMBER)
   ) {
-    return "/gradebook";
+    return "/coordinator/schedule?tab=grading";
   }
   return "/onboarding";
 }
@@ -112,23 +112,18 @@ export function canAccessPath(pathname: string, roles: UserRole[]): boolean {
     return isStaff;
   }
 
-  if (
-    pathname.startsWith("/students") ||
-    pathname.startsWith("/review") ||
-    pathname.startsWith("/coordinator")
-  ) {
-    return isCoordinator || isStaff;
+  if (pathname.startsWith("/coordinator/schedule")) {
+    return isCommittee || isCoordinator || isStaff;
   }
 
-  if (pathname.startsWith("/gradebook")) {
-    return isCommittee || isCoordinator || isStaff;
+  if (pathname.startsWith("/students") || pathname.startsWith("/coordinator")) {
+    return isCoordinator || isStaff;
   }
 
   if (
     pathname.startsWith("/proposals") ||
     pathname.startsWith("/supervision") ||
     pathname.startsWith("/defense") ||
-    pathname.startsWith("/results") ||
     pathname.startsWith("/messages")
   ) {
     return isStudent || isCoordinator || isStaff;

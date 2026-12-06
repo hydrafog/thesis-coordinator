@@ -5,7 +5,7 @@ import Link from "next/link";
 import { EVENT_CHANNELS, REALTIME_EVENTS } from "@/core/events/channels";
 import { emitTyping, useChannel } from "@/core/events/client";
 import { Button } from "@/core/ui/button";
-import { Icon } from "@/core/ui/icon";
+import { FileIcon, Icon } from "@/core/ui/icon";
 import { formatClock } from "@/lib/utils/date";
 import { loadMessagesAction, markReadAction } from "../actions";
 import {
@@ -70,9 +70,12 @@ export function ChatPanel({
 
   const quickLink =
     basePath === "/messages"
-      ? { href: "/supervision", label: "Open supervision" }
+      ? { href: "/supervision", label: "My Thesis" }
       : basePath === "/coordinator/messages" && thesisId
-        ? { href: `/review?thesisId=${thesisId}`, label: "Review drafts" }
+        ? {
+            href: `/students?tab=feedback&thesisId=${encodeURIComponent(thesisId)}`,
+            label: "Chapter feedback",
+          }
         : null;
 
   const refresh = useCallback(async () => {
@@ -227,7 +230,7 @@ export function ChatPanel({
                       className="bubble__file"
                       href={attachment.downloadUrl}
                     >
-                      <Icon name="document-2-line" small />
+                      <FileIcon fileName={attachment.fileName} small />
                       <span>{attachment.fileName}</span>
                     </a>
                   ))}

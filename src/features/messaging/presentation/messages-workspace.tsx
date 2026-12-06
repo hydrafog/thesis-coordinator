@@ -53,31 +53,30 @@ export async function MessagesWorkspace({
     null;
 
   if (!active) {
-    const isCoordinator = basePath.startsWith("/coordinator");
+    const isAdvisor = basePath.startsWith("/coordinator");
     return (
       <section className="chat--locked">
-        <h2 className="section__label">
-          Conversations open after topic approval
-        </h2>
+        <h2 className="section__label">Messages open after topic approval</h2>
         <p className="muted-block">
-          {isCoordinator
-            ? "Private messaging opens automatically as soon as you approve a student's topic proposal."
-            : "Private messaging opens automatically as soon as a coordinator approves your topic proposal."}
+          {isAdvisor
+            ? "Private messages open automatically once you approve a student topic proposal."
+            : "Once your advisor approves your topic proposal, your private conversation appears here."}
         </p>
         <Link
           className="btn btn--primary"
-          href={isCoordinator ? "/students" : "/proposals"}
+          href={isAdvisor ? "/students" : "/supervision"}
         >
-          {isCoordinator ? "Open students" : "Browse coordinators"}
+          {isAdvisor ? "Open My Students" : "Back to My Thesis"}
         </Link>
       </section>
     );
   }
 
   const messages = await loadMessages(user, active.id);
+  const singleClass = enrichedConversations.length <= 1 ? " chat--single" : "";
 
   return (
-    <div className="chat">
+    <div className={`chat${singleClass}`}>
       <ConversationList
         conversations={enrichedConversations}
         activeId={active.id}

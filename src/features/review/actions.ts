@@ -14,7 +14,7 @@ export async function createReviewAction(submissionId: string, input: unknown) {
   return runAction(async () => {
     const actor = await requireUser();
     await createReview(actor, parseInput(idSchema, submissionId), input);
-    revalidatePath("/review");
+    revalidatePath("/students");
     revalidatePath("/supervision");
     return {};
   });
@@ -24,7 +24,7 @@ export async function runSimilarityAction(submissionId: string) {
   return runAction(async () => {
     const actor = await requireUser();
     await runSimilarityCheck(actor, parseInput(idSchema, submissionId));
-    revalidatePath("/review");
+    revalidatePath("/students");
     return {};
   });
 }
@@ -36,7 +36,7 @@ export async function resolveSimilarityAction(
   return runAction(async () => {
     const actor = await requireUser();
     await resolveSimilarity(actor, parseInput(idSchema, submissionId), input);
-    revalidatePath("/review");
+    revalidatePath("/students");
     return {};
   });
 }

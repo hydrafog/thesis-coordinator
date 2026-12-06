@@ -25,11 +25,11 @@ export function registrationConfirmation(input: {
   verifyUrl: string;
 }): MailTemplate {
   return {
-    subject: "Confirm your Thesis Coordinator account",
+    subject: "Confirm your Thesara account",
     text: [
       `Hello ${input.recipientName},`,
       "",
-      "Your university account has been registered in Thesis Coordinator.",
+      "Your university account has been registered in Thesara.",
       `Confirm your email address here: ${input.verifyUrl}`,
       "",
       "This confirmation link expires in 24 hours.",
@@ -78,7 +78,7 @@ export function proposalDecisionNotice(input: {
 
   const lines = [`Hello ${input.studentName},`, "", summary];
   if (input.reason && input.reason.trim().length > 0) {
-    lines.push("", `Coordinator note: ${input.reason.trim()}`);
+    lines.push("", `Advisor note: ${input.reason.trim()}`);
   }
   lines.push("", `Open your thesis workspace: ${input.link}`);
 

@@ -97,7 +97,7 @@ export function DecisionPanel({
           onClick={() => openDialog("APPROVED")}
         />
         <Button
-          label="Request changes"
+          label="Ask for edits"
           variant={compact ? "ghost" : "secondary"}
           size="sm"
           iconOnly={compact}

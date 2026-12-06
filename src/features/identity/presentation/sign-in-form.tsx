@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { DEMO_ACCOUNTS, DEMO_LOCAL_PASS } from "@/core/auth/demo-accounts";
 import { Button } from "@/core/ui/button";
+import { BrandMark } from "@/core/ui/icon";
 import { StatusBadge } from "@/core/ui/status-badge";
 
 export interface SignInFormProps {
@@ -17,6 +18,9 @@ export interface SignInFormProps {
 function demoRoleLabel(roleHint: string): string {
   if (roleHint === "Administrator") {
     return "Admin";
+  }
+  if (roleHint === "Coordinator") {
+    return "Advisor";
   }
   return roleHint;
 }
@@ -64,7 +68,17 @@ export function SignInForm({
   }
 
   return (
-    <div className="form-grid" style={{ width: "100%", maxWidth: "28rem" }}>
+    <div className="form-grid" style={{ width: "100%", maxWidth: "440px" }}>
+      <div className="auth-brand">
+        <div className="auth-brand__lockup">
+          <BrandMark />
+          <span className="brand-wordmark">Thesara</span>
+        </div>
+        <p className="auth-brand__sub">
+          Bachelor thesis supervision and defense management
+        </p>
+      </div>
+
       <section className="card auth-card" aria-labelledby="sign-in-heading">
         <div className="auth-card__head">
           <div className="auth-card__title-row">
@@ -73,15 +87,10 @@ export function SignInForm({
             </h1>
             <StatusBadge status="submitted" label={allowedDomains.join(", ")} />
           </div>
-          <p className="card__lead">Use an institutional account or email.</p>
+          <p className="card__lead">Use your university account to continue.</p>
         </div>
 
         <div className="section">
-          <div className="section__head">
-            <h2 className="section__label">Institutional account</h2>
-            <span className="section__count">Single sign-on</span>
-          </div>
-
           {googleEnabled ? (
             <Button
               variant="primary"
@@ -89,21 +98,19 @@ export function SignInForm({
               disabled={pending}
               onClick={handleGoogleSignIn}
             >
-              Google Workspace
+              Continue with Google Workspace
             </Button>
           ) : (
             <p className="feedback feedback--info">
-              Institutional sign-in is not configured here. Use a demo account
+              University single sign-on is disabled locally. Use a demo account
               below.
             </p>
           )}
-          <p className="muted">
-            Allowed institutional domains: {allowedDomains.join(", ")}.
-          </p>
+          <p className="muted">Allowed domains: {allowedDomains.join(", ")}.</p>
         </div>
       </section>
 
-      {demoAuthEnabled && (
+      {demoAuthEnabled ? (
         <section
           className="card auth-card"
           aria-labelledby="demo-sign-in-heading"
@@ -117,13 +124,11 @@ export function SignInForm({
               <h2 className="section__label" id="demo-sign-in-heading">
                 Demo accounts
               </h2>
-              <StatusBadge status="draft" label="Local evaluation" />
+              <StatusBadge status="draft" label="Local preview" />
             </div>
 
             <div className="auth-card__demo">
-              <span className="section__count">
-                Quick-fill by role (fills email &amp; demo password)
-              </span>
+              <span className="section__count">Quick-fill by role</span>
               <div className="auth-card__demo-grid">
                 {DEMO_ACCOUNTS.map((demo) => {
                   const roleLabel = demoRoleLabel(demo.roleHint);
@@ -131,7 +136,7 @@ export function SignInForm({
                     <Button
                       key={demo.email}
                       size="sm"
-                      variant="outline"
+                      variant="tonal"
                       title={`Fill ${roleLabel} account (${demo.email})`}
                       onClick={() => {
                         setEmail(demo.email);
@@ -139,7 +144,7 @@ export function SignInForm({
                         setError(null);
                       }}
                     >
-                      Sign in as {roleLabel.toLowerCase()}
+                      {roleLabel}
                     </Button>
                   );
                 })}
@@ -180,11 +185,11 @@ export function SignInForm({
               />
             </div>
 
-            {error && (
+            {error ? (
               <p role="alert" className="feedback feedback--error">
                 {error}
               </p>
-            )}
+            ) : null}
 
             <Button
               type="submit"
@@ -196,7 +201,7 @@ export function SignInForm({
             </Button>
           </form>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }

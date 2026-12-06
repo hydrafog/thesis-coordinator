@@ -18,23 +18,29 @@ describe("auth domain rules", () => {
     expect(isAllowedUniversityEmail("spoof@notuniv.edu", allowed)).toBe(false);
   });
 
-  it("maps roles to their default home route", () => {
+  it("maps roles to their consolidated default home route", () => {
     expect(defaultHomePathForRoles([UserRole.ADMINISTRATOR])).toBe("/accounts");
     expect(defaultHomePathForRoles([UserRole.SECRETARY])).toBe("/accounts");
     expect(defaultHomePathForRoles([UserRole.COORDINATOR])).toBe("/overview");
-    expect(defaultHomePathForRoles([UserRole.STUDENT])).toBe("/overview");
+    expect(defaultHomePathForRoles([UserRole.STUDENT])).toBe("/supervision");
     expect(defaultHomePathForRoles([UserRole.COMMITTEE_PRESIDENT])).toBe(
-      "/gradebook",
+      "/coordinator/schedule?tab=grading",
     );
   });
 
-  it("enforces role-based route access", () => {
+  it("enforces role-based access across consolidated routes", () => {
     expect(canAccessPath("/accounts", [UserRole.STUDENT])).toBe(false);
     expect(canAccessPath("/accounts", [UserRole.ADMINISTRATOR])).toBe(true);
     expect(canAccessPath("/students", [UserRole.STUDENT])).toBe(false);
     expect(canAccessPath("/students", [UserRole.COORDINATOR])).toBe(true);
+    expect(canAccessPath("/supervision", [UserRole.STUDENT])).toBe(true);
     expect(canAccessPath("/proposals", [UserRole.STUDENT])).toBe(true);
-    expect(canAccessPath("/gradebook", [UserRole.COMMITTEE_MEMBER])).toBe(true);
-    expect(canAccessPath("/gradebook", [UserRole.STUDENT])).toBe(false);
+    expect(canAccessPath("/defense", [UserRole.STUDENT])).toBe(true);
+    expect(
+      canAccessPath("/coordinator/schedule", [UserRole.COMMITTEE_MEMBER]),
+    ).toBe(true);
+    expect(canAccessPath("/coordinator/schedule", [UserRole.STUDENT])).toBe(
+      false,
+    );
   });
 });

@@ -14,7 +14,8 @@ export async function lockSubmissionAction(submissionId: string) {
     const actor = await requireUser();
     await lockSubmission(actor, parseInput(idSchema, submissionId));
     revalidatePath("/supervision");
-    revalidatePath("/review");
+    revalidatePath("/students");
+    revalidatePath("/defense");
     return {};
   });
 }
@@ -31,7 +32,8 @@ export async function supersedeSubmissionAction(
       reason,
     );
     revalidatePath("/supervision");
-    revalidatePath("/review");
+    revalidatePath("/students");
+    revalidatePath("/defense");
     return {};
   });
 }

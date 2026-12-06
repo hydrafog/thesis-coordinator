@@ -1,13 +1,13 @@
+import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/core/auth/session";
 import { getMaxUploadBytes } from "@/core/config/app-config";
 import { prisma } from "@/core/db/prisma";
 import { EmptyState } from "@/core/ui/empty-state";
-import { Icon } from "@/core/ui/icon";
-import { Panel } from "@/core/ui/panel";
-import { Person } from "@/core/ui/person";
 import { StatusBadge } from "@/core/ui/status-badge";
+import { listStudentProposals } from "@/features/proposals/data/proposal-repository";
+import { proposalStateToBadge } from "@/features/proposals/domain/proposal-state";
 import { loadStudentWorkspace } from "@/features/submissions/service/submission-service";
 import {
   NewDraftButton,
@@ -16,7 +16,7 @@ import {
 import { VersionList } from "@/features/submissions/presentation/version-list";
 import { findAssignmentForThesis } from "@/features/supervision/data/assignment-repository";
 import { listMilestonesForThesis } from "@/features/supervision/data/milestone-repository";
-import { MilestoneList } from "@/features/supervision/presentation/milestone-list";
+import { StudentThesisView } from "@/features/supervision/presentation/student-thesis-view";
 
 export const dynamic = "force-dynamic";
 
@@ -25,39 +25,55 @@ export default async function SupervisionPage() {
   if (!user) {
     redirect("/sign-in");
   }
-  const workspace = await loadStudentWorkspace(user);
-  const maxBytes = getMaxUploadBytes();
-  const [milestones, assignment, thesisDetail] = workspace
-    ? await Promise.all([
-        listMilestonesForThesis(workspace.thesisId),
-        findAssignmentForThesis(workspace.thesisId, user.id),
-        prisma.thesis.findUnique({
-          where: { id: workspace.thesisId },
-          include: {
-            coordinator: {
-              include: {
-                user: { select: { name: true, email: true } },
-              },
-            },
-            proposals: {
-              orderBy: { updatedAt: "desc" },
-              take: 1,
-            },
-          },
-        }),
-      ])
-    : [[], null, null];
+
+  const [workspace, proposals] = await Promise.all([
+    loadStudentWorkspace(user),
+    listStudentProposals(user.id),
+  ]);
 
   if (!workspace) {
+    const activeProposal =
+      proposals.find(
+        (p) => p.state === "SUBMITTED" || p.state === "CHANGES_REQUESTED",
+      ) ?? null;
+
+    if (activeProposal) {
+      return (
+        <main className="stack" id="main">
+          <section className="card">
+            <div className="card__head">
+              <h2 className="card__title">{activeProposal.title}</h2>
+              <StatusBadge
+                status={proposalStateToBadge(activeProposal.state)}
+              />
+            </div>
+            <p className="card__lead">
+              {activeProposal.state === "CHANGES_REQUESTED"
+                ? activeProposal.lastDecision?.reason ||
+                  "Your advisor asked for edits before approving this topic."
+                : `Sent to ${activeProposal.coordinatorName}. Milestones and draft uploads open once your advisor approves the topic.`}
+            </p>
+            <div className="cluster">
+              <Link className="btn btn--primary" href="/proposals">
+                {activeProposal.state === "CHANGES_REQUESTED"
+                  ? "Revise proposal"
+                  : "View proposal & advisors"}
+              </Link>
+            </div>
+          </section>
+        </main>
+      );
+    }
+
     return (
       <main id="main">
         <section className="card">
           <EmptyState
-            title="No thesis yet"
-            text="Drafts and milestones open once a coordinator approves your thesis proposal."
+            title="Start your thesis"
+            text="Find an advisor with open spots and send your topic proposal."
             action={
               <Link className="btn btn--primary" href="/proposals">
-                Browse coordinators
+                Find an advisor
               </Link>
             }
           />
@@ -66,152 +82,82 @@ export default async function SupervisionPage() {
     );
   }
 
+  const maxBytes = getMaxUploadBytes();
+  const [milestones, assignment, thesisDetail] = await Promise.all([
+    listMilestonesForThesis(workspace.thesisId),
+    findAssignmentForThesis(workspace.thesisId, user.id),
+    prisma.thesis.findUnique({
+      where: { id: workspace.thesisId },
+      include: {
+        coordinator: {
+          include: {
+            user: { select: { name: true, email: true } },
+          },
+        },
+        proposals: {
+          orderBy: { updatedAt: "desc" },
+          take: 1,
+        },
+      },
+    }),
+  ]);
+
   const latestProposal = thesisDetail?.proposals[0] ?? null;
-  const completedCount = milestones.filter(
-    (m) => m.state === "COMPLETED",
-  ).length;
-  const hasLockedFinal = workspace.submissions.some(
-    (s) => s.state === "LOCKED",
-  );
-  const coordinatorName =
+  const advisorName =
     thesisDetail?.coordinator?.user.name ??
     thesisDetail?.coordinator?.user.email ??
-    "Coordinator";
-  const collapseTopicMetadata =
-    thesisDetail !== null && thesisDetail.status !== "PROPOSED";
+    "Advisor";
 
-  const topicMetadataList = thesisDetail ? (
-    <dl className="kv">
-      <div className="kv__row">
-        <dt className="kv__key">Description</dt>
-        <dd className="kv__value">
-          {latestProposal?.description ?? thesisDetail.description}
-        </dd>
+  const draftsSection = (
+    <section className="card">
+      <div className="section__head">
+        <div className="cluster">
+          <h2 className="section__label">Uploaded drafts &amp; feedback</h2>
+          <span className="section__count">
+            {workspace.submissions.length}{" "}
+            {workspace.submissions.length === 1 ? "draft" : "drafts"}
+          </span>
+        </div>
+        <NewDraftButton
+          thesisId={workspace.thesisId}
+          milestones={workspace.milestones}
+          maxBytes={maxBytes}
+        />
       </div>
-      {latestProposal?.objectives && (
-        <div className="kv__row">
-          <dt className="kv__key">Objectives</dt>
-          <dd className="kv__value">{latestProposal.objectives}</dd>
-        </div>
-      )}
-      {latestProposal?.technologies && (
-        <div className="kv__row">
-          <dt className="kv__key">Technologies</dt>
-          <dd className="kv__value">{latestProposal.technologies}</dd>
-        </div>
-      )}
-    </dl>
-  ) : null;
-
-  return (
-    <div className="workspace">
-      <main className="workspace__main" id="main">
-        {thesisDetail && (
-          <section className="card">
-            <div className="section__head">
-              <h2 className="section__label">Topic</h2>
-              <StatusBadge status="approved" />
-            </div>
-
-            <h3 className="card__title">{thesisDetail.title}</h3>
-
-            {collapseTopicMetadata ? (
-              <Panel id="topic-metadata" title="Topic details" defaultCollapsed>
-                {topicMetadataList}
-              </Panel>
-            ) : (
-              topicMetadataList
-            )}
-
-            <section className="section">
-              <div className="section__head">
-                <h2 className="section__label">Milestones</h2>
-                <span className="section__count">
-                  {completedCount} of {milestones.length} completed
-                </span>
-              </div>
-              <MilestoneList milestones={milestones} canToggle />
-            </section>
-          </section>
-        )}
-
-        <section className="card">
-          <div className="section__head">
-            <div className="cluster">
-              <h2 className="section__label">Versions & feedback</h2>
-              <span className="section__count">
-                {workspace.submissions.length}{" "}
-                {workspace.submissions.length === 1 ? "draft" : "drafts"}
-              </span>
-            </div>
-            <NewDraftButton
+      <p className="muted-block">PDF or ZIP up to 50 MB.</p>
+      <VersionList
+        submissions={workspace.submissions}
+        renderActions={(submission) =>
+          submission.state === "LOCKED" ? null : (
+            <UploadNewVersionButton
               thesisId={workspace.thesisId}
-              milestones={workspace.milestones}
+              submissionId={submission.id}
+              submissionTitle={submission.title}
+              nextVersion={(submission.latestVersion ?? 0) + 1}
               maxBytes={maxBytes}
             />
-          </div>
-          <VersionList
-            submissions={workspace.submissions}
-            renderActions={(submission) =>
-              submission.state === "LOCKED" ? null : (
-                <UploadNewVersionButton
-                  thesisId={workspace.thesisId}
-                  submissionId={submission.id}
-                  submissionTitle={submission.title}
-                  nextVersion={(submission.latestVersion ?? 0) + 1}
-                  maxBytes={maxBytes}
-                />
-              )
-            }
-          />
-        </section>
-      </main>
+          )
+        }
+      />
+    </section>
+  );
 
-      <aside className="workspace__rail">
-        <Panel id="thesis-supervisor" title="Coordinator">
-          <div className="record">
-            <div className="record__main">
-              <Person
-                name={coordinatorName}
-                sub={thesisDetail?.coordinator?.researchAreas ?? undefined}
-              />
-            </div>
-            <Link className="btn btn--sm" href="/messages">
-              Open chat
-            </Link>
-          </div>
-        </Panel>
-
-        <Panel id="thesis-files" title="Defense file">
-          <div className="file-list">
-            <div className="file-list__row">
-              <span>Final thesis</span>
-              <StatusBadge status={hasLockedFinal ? "complete" : "pending"} />
-            </div>
-            <div className="file-list__row">
-              <span>Milestones</span>
-              <span className="muted num">
-                {completedCount} of {milestones.length} done
-              </span>
-            </div>
-          </div>
-
-          <div className="cluster">
-            {assignment && (
-              <a
-                className="btn btn--outline btn--sm"
-                href={assignment.downloadUrl}
-              >
-                <Icon name="document-2-line" small />
-                <span>Signed Assignment PDF</span>
-              </a>
-            )}
-            <Link className="btn btn--ghost btn--sm" href="/defense">
-              View defense status
-            </Link>
-          </div>
-        </Panel>
-      </aside>
-    </div>
+  return (
+    <StudentThesisView
+      thesisTitle={thesisDetail?.title ?? "My Thesis"}
+      description={
+        latestProposal?.description ?? thesisDetail?.description ?? ""
+      }
+      objectives={latestProposal?.objectives}
+      technologies={latestProposal?.technologies}
+      advisorName={advisorName}
+      advisorResearch={thesisDetail?.coordinator?.researchAreas}
+      advisorUsed={thesisDetail?.coordinator?.acceptedCount ?? 0}
+      advisorQuota={thesisDetail?.coordinator?.quota ?? 6}
+      assignmentDownloadUrl={assignment?.downloadUrl ?? null}
+      milestones={milestones}
+      submissions={workspace.submissions}
+      draftsSection={draftsSection}
+    />
   );
 }

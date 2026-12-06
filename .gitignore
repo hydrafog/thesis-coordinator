@@ -36,4 +36,4 @@ __pycache__/
 Thumbs.db
 
 # Presentation build
-presentation/
+/presentation/

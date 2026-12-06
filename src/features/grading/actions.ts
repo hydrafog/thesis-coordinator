@@ -93,8 +93,8 @@ export async function submitGradeAction(params: {
       });
     }
 
-    revalidatePath("/gradebook");
-    revalidatePath("/results");
+    revalidatePath("/coordinator/schedule");
+    revalidatePath("/defense");
     return { success: true, grade, liveMean };
   } catch (error) {
     return {
@@ -225,8 +225,8 @@ export async function closeGradingSessionAction(gradingSessionId: string) {
       });
     }
 
-    revalidatePath("/gradebook");
-    revalidatePath("/results");
+    revalidatePath("/coordinator/schedule");
+    revalidatePath("/defense");
     return {
       success: true,
       session: closed,

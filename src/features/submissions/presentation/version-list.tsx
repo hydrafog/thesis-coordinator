@@ -1,5 +1,6 @@
 import React from "react";
 import { EmptyState } from "@/core/ui/empty-state";
+import { FileIcon, Icon } from "@/core/ui/icon";
 import { StatusBadge, type StatusKey } from "@/core/ui/status-badge";
 import { formatDateTime } from "@/lib/utils/date";
 import { formatFileSize } from "@/lib/utils/format";
@@ -21,23 +22,40 @@ export interface VersionListProps {
   renderActions?: (submission: SubmissionView) => React.ReactNode;
 }
 
+function shortDate(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    return iso;
+  }
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
 function VersionRow({ version }: { version: VersionView }) {
   return (
-    <div className="file-list__row">
-      <div className="record__main">
-        <div className="cluster">
-          <StatusBadge status="draft" label={`v${version.version}`} />
-          <span className="person__name">{version.fileName}</span>
+    <div className="resource-row">
+      <div className="resource-row__top">
+        <div className="resource-row__info">
+          <FileIcon fileName={version.fileName} small />
+          <span className="resource-row__name" title={version.fileName}>
+            {version.fileName}
+          </span>
         </div>
-        <span className="person__sub">
-          {formatFileSize(version.fileSize)}, uploaded{" "}
-          {formatDateTime(version.createdAt)}
-        </span>
-      </div>
-      <div className="record__end">
-        <a className="btn btn--sm btn--outline" href={version.downloadUrl}>
-          Download
-        </a>
+        <div className="resource-row__meta">
+          <div className="meta-pills">
+            <span className="meta-pill">v{version.version}</span>
+            <span className="meta-pill">
+              {formatFileSize(version.fileSize)}
+            </span>
+            <span className="meta-pill">{shortDate(version.createdAt)}</span>
+          </div>
+          <a className="btn btn--sm" href={version.downloadUrl}>
+            <Icon name="download-2-line" small />
+            <span>Download</span>
+          </a>
+        </div>
       </div>
     </div>
   );
@@ -48,12 +66,15 @@ function ReviewEntry({ review }: { review: ReviewView }) {
     <div className="kv">
       <div className="split">
         <span className="kv__key">
-          Feedback on v{review.version}, {formatDateTime(review.createdAt)}
+          Advisor feedback on v{review.version},{" "}
+          {formatDateTime(review.createdAt)}
         </span>
         <StatusBadge status={DECISION_STATUS[review.decision] ?? "pending"} />
       </div>
-      {review.comments && <p className="review__comment">{review.comments}</p>}
-      {review.annotations.length > 0 && (
+      {review.comments ? (
+        <p className="review__comment">{review.comments}</p>
+      ) : null}
+      {review.annotations.length > 0 ? (
         <div className="kv">
           {review.annotations.map((annotation) => (
             <div key={annotation.id} className="kv__row">
@@ -68,8 +89,87 @@ function ReviewEntry({ review }: { review: ReviewView }) {
             </div>
           ))}
         </div>
-      )}
+      ) : null}
     </div>
+  );
+}
+
+function SubmissionCard({
+  submission,
+  renderActions,
+}: {
+  submission: SubmissionView;
+  renderActions?: (submission: SubmissionView) => React.ReactNode;
+}) {
+  const sortedVersions = [...submission.versions].sort(
+    (a, b) => b.version - a.version,
+  );
+  const latestFile = sortedVersions[0] ?? null;
+  const earlierFiles = sortedVersions.slice(1);
+  const latestReviews = latestFile
+    ? submission.reviews.filter((r) => r.version === latestFile.version)
+    : submission.reviews;
+  const earlierReviews = latestFile
+    ? submission.reviews.filter((r) => r.version !== latestFile.version)
+    : [];
+  const earlierCount =
+    earlierFiles.length > 0 ? earlierFiles.length : earlierReviews.length;
+
+  return (
+    <article className="review">
+      <div className="review__head">
+        <div className="person__copy">
+          <span className="person__name">{submission.title}</span>
+          <span className="person__sub">
+            {submission.milestoneTitle ?? "General draft"}
+          </span>
+        </div>
+        <div className="record__end">
+          {submission.state === "LOCKED" ? (
+            <StatusBadge status="locked" />
+          ) : null}
+          {submission.state === "SUPERSEDED" ? (
+            <StatusBadge status="superseded" />
+          ) : null}
+          <StatusBadge status={submission.reviewState} />
+        </div>
+      </div>
+
+      {latestFile ? (
+        <div className="resource-list">
+          <VersionRow version={latestFile} />
+        </div>
+      ) : null}
+
+      {latestReviews.length > 0 ? (
+        <div className="records">
+          {latestReviews.map((review) => (
+            <ReviewEntry key={review.id} review={review} />
+          ))}
+        </div>
+      ) : null}
+
+      {earlierCount > 0 ? (
+        <EarlierVersionsToggle count={earlierCount}>
+          {earlierFiles.length > 0 ? (
+            <div className="resource-list">
+              {earlierFiles.map((version) => (
+                <VersionRow key={version.id} version={version} />
+              ))}
+            </div>
+          ) : null}
+          {earlierReviews.length > 0 ? (
+            <div className="records">
+              {earlierReviews.map((review) => (
+                <ReviewEntry key={review.id} review={review} />
+              ))}
+            </div>
+          ) : null}
+        </EarlierVersionsToggle>
+      ) : null}
+
+      {renderActions?.(submission)}
+    </article>
   );
 }
 
@@ -77,101 +177,21 @@ export function VersionList({ submissions, renderActions }: VersionListProps) {
   if (submissions.length === 0) {
     return (
       <EmptyState
-        title="No drafts submitted."
-        text="Uploaded drafts and their versions appear here."
+        title="No drafts uploaded yet"
+        text="Uploaded drafts and advisor feedback appear here (PDF or ZIP up to 50 MB)."
       />
     );
   }
 
   return (
     <div className="records">
-      {submissions.map((submission) => {
-        const sortedVersions = [...submission.versions].sort(
-          (a, b) => b.version - a.version,
-        );
-        const latestFile = sortedVersions[0] ?? null;
-        const earlierFiles = sortedVersions.slice(1);
-
-        const latestReviews = latestFile
-          ? submission.reviews.filter(
-              (review) => review.version === latestFile.version,
-            )
-          : submission.reviews;
-        const earlierReviews = latestFile
-          ? submission.reviews.filter(
-              (review) => review.version !== latestFile.version,
-            )
-          : [];
-
-        const hasEarlier = earlierFiles.length > 0 || earlierReviews.length > 0;
-        const earlierCount =
-          earlierFiles.length > 0 ? earlierFiles.length : earlierReviews.length;
-
-        return (
-          <article key={submission.id} className="review">
-            <div className="review__head">
-              <div className="person__copy">
-                <span className="person__name">{submission.title}</span>
-                <span className="person__sub">
-                  {submission.milestoneTitle ?? "General draft"}
-                </span>
-              </div>
-              <div className="record__end">
-                {submission.state === "LOCKED" && (
-                  <StatusBadge
-                    status="locked"
-                    tone="info"
-                    label="Final, locked"
-                  />
-                )}
-                {submission.state === "SUPERSEDED" && (
-                  <StatusBadge
-                    status="superseded"
-                    tone="warning"
-                    label="Superseded"
-                  />
-                )}
-                <StatusBadge status={submission.reviewState} />
-              </div>
-            </div>
-
-            {latestFile && (
-              <div className="file-list">
-                <VersionRow version={latestFile} />
-              </div>
-            )}
-
-            {latestReviews.length > 0 && (
-              <div className="records">
-                {latestReviews.map((review) => (
-                  <ReviewEntry key={review.id} review={review} />
-                ))}
-              </div>
-            )}
-
-            {hasEarlier && (
-              <EarlierVersionsToggle count={earlierCount}>
-                {earlierFiles.length > 0 && (
-                  <div className="file-list">
-                    {earlierFiles.map((version) => (
-                      <VersionRow key={version.id} version={version} />
-                    ))}
-                  </div>
-                )}
-                {earlierReviews.length > 0 && (
-                  <div className="records">
-                    {earlierReviews.map((review) => (
-                      <ReviewEntry key={review.id} review={review} />
-                    ))}
-                  </div>
-                )}
-              </EarlierVersionsToggle>
-            )}
-
-            {renderActions?.(submission)}
-          </article>
-        );
-      })}
+      {submissions.map((submission) => (
+        <SubmissionCard
+          key={submission.id}
+          submission={submission}
+          renderActions={renderActions}
+        />
+      ))}
     </div>
   );
 }

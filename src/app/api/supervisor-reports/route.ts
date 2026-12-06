@@ -29,7 +29,8 @@ export async function POST(request: Request) {
       formText(form, "summary"),
       file,
     );
-    revalidatePath("/review");
+    revalidatePath("/students");
+    revalidatePath("/defense");
     return Response.json({ ok: true }, { status: 201 });
   } catch (error) {
     return errorResponse(error);
