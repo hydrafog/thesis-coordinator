@@ -19,7 +19,7 @@
     </style>
   </defs>
   <rect x="0.75" y="0.75" width="1198.5" height="118.5" rx="6" fill="#FFFFFF" stroke="#E2E2DE" stroke-width="1.5"/>
-  <rect x="24" y="22" width="76" height="76" rx="6" fill="#EBF2FA" stroke="#C9DCF2" stroke-width="1.25"/>
+  <rect x="24" y="22" width="76" height="76" rx="6" fill="#EBF2FA"/>
   <g fill="none" stroke="#1B1C1E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
     <line x1="62" y1="40" x2="62" y2="78"/>
     <rect x="49" y="77" width="26" height="4" rx="1.5" fill="#1B1C1E" stroke="none"/>
@@ -33,7 +33,7 @@
   <line x1="124" y1="26" x2="124" y2="94" stroke="#E2E2DE" stroke-width="1.25"/>
   <text x="150" y="61" fill="#1B1C1E" font-family="'Darker Grotesque', ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="800" letter-spacing="0.16em">LICENSE</text>
   <text x="152" y="89" fill="#5C5E63" font-family="'Space Grotesk', ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="500" letter-spacing="0.14em">OPEN-SOURCE TERMS &amp; USAGE</text>
-  <rect x="1064" y="39" width="108" height="42" rx="4" fill="#EBF2FA" stroke="#C9DCF2" stroke-width="1.25"/>
+  <rect x="1064" y="39" width="108" height="42" rx="4" fill="#EBF2FA"/>
   <polygon points="1082,54 1114,54 1114,64 1098,58 1082,64" fill="#3569A8"/>
   <text x="1154" y="66" text-anchor="end" fill="#244A7A" font-family="'Space Grotesk', ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="0.12em">03</text>
 </svg>

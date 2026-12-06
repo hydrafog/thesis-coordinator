@@ -19,21 +19,17 @@
     </style>
   </defs>
   <rect x="0.75" y="0.75" width="1198.5" height="118.5" rx="6" fill="#FFFFFF" stroke="#E2E2DE" stroke-width="1.5"/>
-  <rect x="24" y="22" width="76" height="76" rx="6" fill="#EBF2FA" stroke="#C9DCF2" stroke-width="1.25"/>
-  <g fill="none" stroke="#1B1C1E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="37" y="40" width="50" height="40" rx="4" fill="#EBF2FA"/>
-    <line x1="51" y1="40" x2="51" y2="80"/>
-    <line x1="51" y1="51" x2="87" y2="51"/>
-    <rect x="56" y="57" width="16" height="17" rx="2" fill="#3569A8" fill-opacity="0.22" stroke="#3569A8" stroke-width="2.2"/>
-    <line x1="77" y1="57" x2="77" y2="74" stroke="#1B1C1E" stroke-width="2.2"/>
-    <line x1="42" y1="48" x2="46" y2="48" stroke="#3569A8" stroke-width="2.4"/>
-    <line x1="42" y1="56" x2="46" y2="56" stroke-width="2"/>
-    <line x1="42" y1="63" x2="46" y2="63" stroke-width="2"/>
+  <rect x="24" y="22" width="76" height="76" rx="6" fill="#EBF2FA"/>
+  <g fill="none" stroke="#1B1C1E" stroke-width="2.6" stroke-linejoin="round">
+    <rect x="43" y="41" width="16" height="16" rx="3"/>
+    <rect x="65" y="41" width="16" height="16" rx="3" fill="#3569A8" stroke="none"/>
+    <rect x="43" y="63" width="16" height="16" rx="3"/>
+    <rect x="65" y="63" width="16" height="16" rx="3"/>
   </g>
   <line x1="124" y1="26" x2="124" y2="94" stroke="#E2E2DE" stroke-width="1.25"/>
   <text x="150" y="61" fill="#1B1C1E" font-family="'Darker Grotesque', ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="800" letter-spacing="0.16em">SCREENSHOTS</text>
   <text x="152" y="89" fill="#5C5E63" font-family="'Space Grotesk', ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="500" letter-spacing="0.14em">LIGHT &amp; DARK WORKSPACE VIEWS</text>
-  <rect x="1064" y="39" width="108" height="42" rx="4" fill="#EBF2FA" stroke="#C9DCF2" stroke-width="1.25"/>
+  <rect x="1064" y="39" width="108" height="42" rx="4" fill="#EBF2FA"/>
   <polygon points="1082,54 1114,54 1114,64 1098,58 1082,64" fill="#3569A8"/>
   <text x="1154" y="66" text-anchor="end" fill="#244A7A" font-family="'Space Grotesk', ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="0.12em">02</text>
 </svg>
