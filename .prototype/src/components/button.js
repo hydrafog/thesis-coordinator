@@ -4,6 +4,7 @@ export function button({
   label,
   action = "",
   id = "",
+  href = "",
   variant = "",
   size = "",
   attrs = "",
@@ -21,5 +22,8 @@ export function button({
   const text = iconOnly
     ? `<span class="sr-only">${esc(label)}</span>`
     : `<span>${esc(label)}</span>`;
+  if (href && !disabled) {
+    return `<a class="${classes}" href="${esc(href)}"${actionAttr}${idAttr}${titleAttr}${attrs ? ` ${attrs}` : ""}>${icon}${text}</a>`;
+  }
   return `<button class="${classes}" type="${type}"${actionAttr}${idAttr}${titleAttr}${attrs ? ` ${attrs}` : ""}${disabled ? " disabled" : ""}>${icon}${text}</button>`;
 }

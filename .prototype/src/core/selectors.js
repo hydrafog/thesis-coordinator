@@ -1,11 +1,14 @@
-import { COORDINATOR_NAME, STUDENT_NAME } from "../config/constants.js";
+import {
+  COORDINATOR_NAME,
+  OPEN_PROPOSAL_STATUSES,
+  STUDENT_NAME,
+} from "../config/constants.js";
+import { foldText } from "./format.js";
 
-const OPEN_STATUSES = Object.freeze(["submitted", "changes-requested"]);
 const TOPIC_STATUSES = Object.freeze([
   "draft",
-  "submitted",
+  ...OPEN_PROPOSAL_STATUSES,
   "approved",
-  "changes-requested",
 ]);
 
 export function coordinatorByName(state, name) {
@@ -40,7 +43,7 @@ export function freePlaces(state, coordinatorName) {
 
 export function awaitingDecision(state, coordinatorName) {
   return proposalsOf(state, coordinatorName).filter((proposal) =>
-    OPEN_STATUSES.includes(proposal.status),
+    OPEN_PROPOSAL_STATUSES.includes(proposal.status),
   );
 }
 
@@ -84,6 +87,24 @@ export function openMilestonesByDue(state, studentNames) {
     .sort((a, b) => a.due.localeCompare(b.due));
 }
 
+export function filesOf(state, studentName) {
+  return (state.files ?? []).filter(
+    (file) => !file.student || file.student === studentName,
+  );
+}
+
+export function reviewsOf(state, studentName) {
+  return (state.reviews ?? []).filter(
+    (review) => review.student === studentName,
+  );
+}
+
+export function alertsForRole(state) {
+  return (state.updates ?? []).filter(
+    (item) => !item.role || item.role === state.role,
+  );
+}
+
 export function slotsOf(state, studentName) {
   return studentName
     ? state.slots.filter((slot) => slot.student === studentName)
@@ -109,8 +130,9 @@ export function documentsOf(state, studentName) {
 }
 
 export function matchesQuery(query, parts) {
-  if (!query) {
+  const needle = foldText(query);
+  if (!needle) {
     return true;
   }
-  return parts.join(" ").toLowerCase().includes(query.toLowerCase());
+  return foldText(parts.join(" ")).includes(needle);
 }

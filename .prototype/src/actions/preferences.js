@@ -1,10 +1,10 @@
 import {
   LIMITS,
   ROLES,
+  TEXT_SIZE_PRESETS,
   THEME_MODES,
   ZOOM_PRESETS,
 } from "../config/constants.js";
-import { pagesFor } from "../core/router.js";
 import { cleanText } from "../core/validation.js";
 
 export function switchRole(state, role) {
@@ -23,8 +23,16 @@ export function setThemeMode(state, mode) {
   state.appearance.themeMode = mode;
   return {
     changed: true,
-    message: mode === "dark" ? "Dark mode on." : "Light mode on.",
+    message: mode === "dark" ? "Dark screen on." : "Light screen on.",
   };
+}
+
+export function setTextSize(state, textSize) {
+  if (!TEXT_SIZE_PRESETS.includes(textSize)) {
+    return { changed: false, message: "" };
+  }
+  state.appearance.textSize = textSize;
+  return { changed: true, message: `Text size set to ${textSize}%.` };
 }
 
 export function setZoom(state, zoom) {
@@ -32,20 +40,14 @@ export function setZoom(state, zoom) {
     return { changed: false, message: "" };
   }
   state.appearance.zoom = zoom;
-  return { changed: true, message: `Scale set to ${zoom}%.` };
+  return { changed: true, message: `Page zoom set to ${zoom}%.` };
 }
 
-export function saveSettings(state, values) {
-  const name = cleanText(values.displayName, LIMITS.displayName);
+export function saveDisplayName(state, displayName) {
+  const name = cleanText(displayName, LIMITS.displayName);
   if (!name) {
     return { changed: false, message: "Enter a display name." };
   }
-  const preference = state.preferences[state.role];
-  const pages = pagesFor(state.role);
-  preference.name = name;
-  preference.defaultPage = pages.includes(values.defaultPage)
-    ? values.defaultPage
-    : preference.defaultPage;
-  preference.alerts = values.alerts === "on";
-  return { changed: true, message: "Preferences updated." };
+  state.preferences[state.role].name = name;
+  return { changed: true, message: "Display name saved." };
 }

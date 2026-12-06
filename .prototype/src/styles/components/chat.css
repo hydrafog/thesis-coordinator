@@ -35,7 +35,8 @@
 
 .chat__thread[aria-pressed="true"] {
   background: var(--color-accent-tint);
-  border-color: var(--color-accent-border);
+  border-color: transparent;
+  color: var(--accent-deep);
 }
 
 .chat__thread-copy {
@@ -116,7 +117,7 @@
 .bubble {
   max-width: 82%;
   padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-line);
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
   overflow-wrap: anywhere;
@@ -124,7 +125,6 @@
 
 .bubble-row[data-mine="true"] .bubble {
   background: var(--color-accent-tint);
-  border-color: var(--color-accent-border);
   color: var(--color-text);
 }
 
@@ -184,4 +184,12 @@
   .chat {
     grid-template-columns: var(--chat-list-width) minmax(0, 1fr);
   }
+
+  .chat--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.chat--single .chat__people {
+  display: none;
 }

@@ -4,7 +4,7 @@
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--control-height);
-  padding-inline: var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border: var(--border-width) solid var(--color-line);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -13,7 +13,7 @@
   font-size: var(--text-label);
   font-weight: var(--weight-medium);
   text-decoration: none;
-  white-space: nowrap;
+  text-align: center;
   cursor: pointer;
   transition:
     background-color var(--motion-button-duration) var(--motion-button-ease),
@@ -32,23 +32,33 @@
 
 .btn--primary {
   background: var(--accent-fill);
-  border-color: var(--accent-fill);
+  border-color: transparent;
   color: var(--color-text-on-accent);
 }
 
 .btn--primary:hover:not(:disabled) {
   background: var(--hover-dim);
-  border-color: var(--hover-dim);
+  border-color: transparent;
 }
 
 .btn--tonal {
   background: var(--color-accent-tint);
-  border-color: var(--color-accent-border);
+  border-color: transparent;
   color: var(--accent-deep);
 }
 
 .btn--tonal:hover:not(:disabled) {
   background: var(--color-accent-tint-strong);
+}
+
+.btn--danger {
+  background: var(--danger-bg);
+  border-color: transparent;
+  color: var(--danger-fg);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: var(--danger-hover);
 }
 
 .btn--ghost {
@@ -69,9 +79,45 @@
 }
 
 .btn--icon {
-  width: var(--control-height);
-  height: var(--control-height);
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  width: var(--touch-min);
+  height: var(--touch-min);
   padding: 0;
+}
+
+.file-picker {
+  position: relative;
+  display: inline-flex;
+}
+
+.file-picker:has(input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-sm);
+}
+
+.field__error {
+  font-size: var(--text-caption);
+  color: var(--danger-fg);
+}
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font-size: var(--text-label);
+  color: var(--color-text);
+}
+
+.banner--danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-fg);
 }
 
 .btn--block {
@@ -87,6 +133,18 @@
 .icon--sm {
   width: var(--icon-size-sm);
   height: var(--icon-size-sm);
+}
+
+.icon--pdf {
+  color: var(--file-pdf-color);
+}
+
+.icon--zip {
+  color: var(--file-zip-color);
+}
+
+.icon--doc {
+  color: var(--file-doc-color);
 }
 
 .field {
@@ -175,14 +233,14 @@
   gap: var(--space-1);
   padding: var(--space-1);
   background: var(--color-surface-muted);
-  border: var(--border-width) solid var(--color-line);
+  border: 0;
   border-radius: var(--radius-sm);
 }
 
 .tab {
   min-height: 36px;
   padding-inline: var(--space-4);
-  border: var(--border-width) solid transparent;
+  border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-soft);
@@ -192,7 +250,6 @@
   cursor: pointer;
   transition:
     background-color var(--motion-tab-duration) var(--motion-tab-ease),
-    border-color var(--motion-tab-duration) var(--motion-tab-ease),
     color var(--motion-tab-duration) var(--motion-tab-ease);
 }
 
@@ -202,7 +259,6 @@
 
 .tab[aria-pressed="true"] {
   background: var(--color-surface);
-  border-color: var(--color-line);
   color: var(--color-text);
 }
 

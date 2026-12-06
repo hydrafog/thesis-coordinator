@@ -39,22 +39,42 @@ export function formatMonthShort(isoDay) {
   return MONTH.format(toDate(isoDay));
 }
 
-export function todayIso() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+export function todayIso(offsetDays = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function plural(count, singular, pluralForm = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+export function foldText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
 }
 
 export function initials(name) {
   return String(name ?? "")
-    .replace(/^(Dr\.|Prof\.)\s*/, "")
+    .replace(/^(Dr\.|Prof\.|Mr\.|Ms\.)\s*/i, "")
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((word) => word.charAt(0))
+    .map((word) => [...word][0] ?? "")
     .join("")
     .toUpperCase();
+}
+
+export function givenName(name) {
+  const cleaned = String(name ?? "")
+    .replace(/^(Dr\.|Prof\.|Mr\.|Ms\.)\s*/i, "")
+    .trim();
+  return cleaned.split(/\s+/)[0] || cleaned || "there";
 }
 
 export function averageGrade(values) {

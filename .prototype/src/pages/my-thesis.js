@@ -1,11 +1,16 @@
-import { STUDENT_NAME } from "../config/constants.js";
+import { STUDENT_NAME, UPLOAD_POLICY_LABEL } from "../config/constants.js";
 import { esc } from "../core/html.js";
-import { formatLongDate, formatShortDate } from "../core/format.js";
-import { activeTopicOf, documentsOf, milestonesOf } from "../core/selectors.js";
+import { formatShortDate, plural } from "../core/format.js";
+import {
+  activeTopicOf,
+  filesOf,
+  milestonesOf,
+  reviewsOf,
+} from "../core/selectors.js";
 import { badge } from "../components/badge.js";
 import { button } from "../components/button.js";
 import { emptyState } from "../components/empty-state.js";
-import { icon } from "../components/icon.js";
+import { fileIcon, icon } from "../components/icon.js";
 import { brailleBar } from "../components/progress.js";
 import { sectionHeading } from "../components/section-heading.js";
 
@@ -36,11 +41,15 @@ function resourceRow(file) {
   return `<div class="resource-row">
   <div class="resource-row__top">
     <div class="resource-row__info">
-      ${icon("i-document-2-line", true)}
+      ${fileIcon(file.name)}
       <span class="resource-row__name" title="${esc(file.name)}">${esc(file.name)}</span>
     </div>
     <div class="resource-row__meta">
-      <span class="mono muted">${esc(file.version)} · ${esc(file.size)} · ${esc(file.date)}</span>
+      <div class="meta-pills">
+        <span class="meta-pill">${esc(file.version)}</span>
+        <span class="meta-pill">${esc(file.size)}</span>
+        <span class="meta-pill">${esc(file.date)}</span>
+      </div>
       ${controls}
     </div>
   </div>
@@ -52,100 +61,137 @@ export function renderMyThesis({ state }) {
   const topic = activeTopicOf(state, STUDENT_NAME);
   if (!topic) {
     return `<section class="card">${emptyState({
-      title: "No proposal yet",
-      text: "Find a coordinator and submit a topic proposal to begin supervision.",
+      title: "Start your thesis",
+      text: "Find an advisor with open spots and send your topic proposal.",
       action: button({
-        label: "Browse coordinators",
+        label: "Find an advisor",
         action: "go",
         id: "coordinators",
+        href: "#coordinators",
         variant: "btn--primary",
       }),
     })}</section>`;
   }
+
   const milestones = milestonesOf(state, STUDENT_NAME);
-  const docs = documentsOf(state, STUDENT_NAME);
   const done = milestones.filter((item) => item.done).length;
-  const revise =
+  const pct =
+    milestones.length > 0 ? Math.round((done / milestones.length) * 100) : 0;
+  const files = filesOf(state, STUDENT_NAME);
+  const reviews = reviewsOf(state, STUDENT_NAME);
+  const chapters = state.chapters ?? [];
+
+  const revisionBanner =
     topic.status === "changes-requested"
-      ? button({
-          label: "Revise proposal",
-          action: "revise",
-          id: topic.id,
-          variant: "btn--primary",
-        })
-      : "";
-  const branches = milestones
-    .map(
-      (item) => `<li class="tree-branch">
-  <button class="tree-check" type="button" data-action="toggle-milestone" data-id="${esc(item.id)}" aria-pressed="${item.done}">
-    <span class="tree-check__left">
-      <span class="tree-check__box" aria-hidden="true">${item.done ? icon("i-checkbox-fill", true) : ""}</span>
-      <span class="tree-check__label">${esc(item.name)}</span>
-    </span>
-    <span class="mono muted">Due ${esc(formatShortDate(item.due))}</span>
-  </button>
-</li>`,
-    )
-    .join("");
-  const files = (state.files ?? []).map(resourceRow).join("");
-  const dossierItems = [
-    {
-      label: "Assignment & approval record",
-      pct: docs.assignment ? 100 : 0,
-      note: docs.assignment ? "Complete (100%)" : "Pending (0%)",
-    },
-    {
-      label: "Locked final thesis (PDF)",
-      pct: docs.final ? 100 : 75,
-      note: docs.final ? `Recorded (${docs.final})` : "Pending lock (75%)",
-    },
-    {
-      label: "Similarity report (accepted)",
-      pct: docs.similarity ?? 40,
-      note: `Pending check (${docs.similarity ?? 40}%)`,
-    },
-    {
-      label: "Coordinator report (PDF)",
-      pct: docs.coordinatorReport ?? 0,
-      note: "After lock (0%)",
-    },
-  ];
-  const dossierRows = dossierItems
-    .map(
-      (item) => `<div class="chapter-row">
-  <div class="chapter-row__head">
-    <span class="chapter-row__title">${esc(item.label)}</span>
-    <span class="mono muted">${esc(item.note)}</span>
+      ? `<div class="banner">
+  <div class="stack" style="gap: 8px; flex: 1;">
+    <strong>Your advisor requested revisions</strong>
+    <p class="muted-block">${esc(topic.editNote || "Review your topic details and resubmit an updated proposal.")}</p>
+    <div>${button({ label: "Revise proposal", action: "revise", id: topic.id, variant: "btn--primary" })}</div>
   </div>
-  ${brailleBar({ label: item.label, value: item.pct, max: 100, completed: item.pct >= 100 })}
+</div>`
+      : "";
+
+  const branches = milestones.length
+    ? `<ul class="tree-list">${milestones
+        .map((item) => {
+          const inputId = `ms-upload-${item.id}`;
+          return `<li class="tree-branch">
+  <div class="split">
+    <button class="tree-check" style="flex: 1; min-width: 0;" type="button" data-action="toggle-milestone" data-id="${esc(item.id)}" aria-pressed="${item.done}">
+      <span class="tree-check__left">
+        <span class="tree-check__box" aria-hidden="true">${item.done ? icon("i-checkbox-fill", true) : ""}</span>
+        <span class="tree-check__label">${esc(item.name)}${item.version ? ` <span class="mono muted">(${esc(item.version)})</span>` : ""}</span>
+      </span>
+      <span class="mono muted">${esc(formatShortDate(item.due))}</span>
+    </button>
+    <label class="btn btn--ghost btn--sm file-picker" for="${esc(inputId)}">${icon("i-upload-line", true)}<span>Upload</span><input class="sr-only" id="${esc(inputId)}" type="file" accept=".pdf,.zip" data-change="upload-milestone" data-id="${esc(item.id)}"></label>
+  </div>
+</li>`;
+        })
+        .join("")}</ul>`
+    : emptyState({
+        title: "No milestones yet",
+        text: "Your advisor will add milestones once supervision begins.",
+      });
+
+  const chapterRows = chapters.length
+    ? `<div class="chapter-list">${chapters
+        .map(
+          (chapter) => `<div class="chapter-row">
+  <div class="chapter-row__head">
+    <span class="chapter-row__title">${esc(chapter.title)}</span>
+    <span class="mono muted">${chapter.pct}%</span>
+  </div>
+  ${brailleBar({ label: chapter.title, value: chapter.pct, max: 100, completed: chapter.pct >= 100 })}
 </div>`,
-    )
-    .join("");
+        )
+        .join("")}</div>`
+    : emptyState({
+        title: "No chapters tracked yet",
+        text: "Chapter progress appears here as you submit drafts.",
+      });
+
+  const feedbackRows = reviews.length
+    ? `<div class="records">${reviews
+        .map(
+          (review) => `<article class="review">
+  <div class="review__head">
+    <strong>${esc(review.chapter)}</strong>
+    ${badge(review.status)}
+  </div>
+  <p class="review__comment">${esc(review.comment)}</p>
+</article>`,
+        )
+        .join("")}</div>`
+    : emptyState({
+        title: "No advisor feedback yet",
+        text: "When your advisor reviews a chapter draft, their notes appear here.",
+      });
+
+  const fileList = files.length
+    ? `<div class="resource-list">${files.map(resourceRow).join("")}</div>`
+    : emptyState({
+        title: "No drafts uploaded yet",
+        text: `Use Upload draft above to add a file (${UPLOAD_POLICY_LABEL}).`,
+      });
+
   return `<div class="stack">
-  <section class="card">
-    <div class="split">${sectionHeading("Approved topic", badge(topic.status))}</div>
-    <h2 class="card__title">${esc(topic.title)}</h2>
-    <dl class="kv">
-      <div class="kv__row"><dt class="kv__key">Description</dt><dd class="kv__value">${esc(topic.description)}</dd></div>
-      <div class="kv__row"><dt class="kv__key">Objectives</dt><dd class="kv__value">${esc(topic.objectives)}</dd></div>
-      <div class="kv__row"><dt class="kv__key">Technologies</dt><dd class="kv__value mono">${esc(topic.technologies)}</dd></div>
-      <div class="kv__row"><dt class="kv__key">Last updated</dt><dd class="kv__value mono">${esc(formatLongDate(topic.updated))}</dd></div>
-    </dl>
-    ${revise ? `<div class="cluster">${revise}</div>` : ""}
-  </section>
-  <section class="card">
-    ${sectionHeading("Supervision milestones", `<span class="section__count">${done} of ${milestones.length} complete</span>`)}
-    ${brailleBar({ label: "Supervision checklist progress", value: done, max: milestones.length || 1 })}
-    <ul class="tree-list">${branches}</ul>
-  </section>
-  <section class="card">
-    ${sectionHeading("Resources & versioned drafts", `<label class="btn btn--primary btn--sm" for="thesis-file-upload">${icon("i-upload-line", true)}<span>Upload PDF / ZIP</span></label><input class="sr-only" id="thesis-file-upload" type="file" accept=".pdf,.zip" data-change="upload-file">`)}
-    <p class="muted-block">Accepted formats: PDF or ZIP up to 50 MB.</p>
-    <div class="resource-list">${files}</div>
-  </section>
-  <section class="card">
-    ${sectionHeading("Defense dossier (4 mandatory items)", `<label class="btn btn--sm" for="final-file">${icon("i-upload-line", true)}<span>Record final PDF</span></label><input class="sr-only" id="final-file" type="file" accept=".pdf" data-change="upload-final">`)}
-    <div class="chapter-list">${dossierRows}</div>
-  </section>
+  ${revisionBanner}
+  <article class="card">
+    <div class="card__head">
+      <div class="card__identity">
+        <span class="card__icon" aria-hidden="true">${icon("i-book-2-line", true)}</span>
+        <h2 class="card__title">${esc(topic.title)}</h2>
+      </div>
+      <div class="cluster">
+        ${badge(topic.status)}
+        ${button({ label: "Topic details", action: "open-inspector", id: "topic", size: "btn--sm" })}
+      </div>
+    </div>
+    ${
+      milestones.length
+        ? `<div class="milestone-bar">
+      <span class="milestone-bar__count">${icon("i-check-circle-line", true)}<span>${done} of ${milestones.length}</span></span>
+      <div class="milestone-bar__track">${brailleBar({ label: "Milestone completion", value: done, max: milestones.length })}</div>
+      <span class="mono muted">${pct}%</span>
+    </div>`
+        : ""
+    }
+    ${branches}
+  </article>
+  <article class="card">
+    ${sectionHeading("Chapter progress")}
+    ${chapterRows}
+  </article>
+  <article class="card">
+    ${sectionHeading("Advisor feedback", `<span class="section__count">${plural(reviews.length, "review")}</span>`)}
+    ${feedbackRows}
+  </article>
+  <article class="card">
+    ${sectionHeading("Uploaded drafts", `<span class="section__count">${plural(files.length, "file")}</span>`)}
+    <p class="muted-block">${esc(UPLOAD_POLICY_LABEL)}.</p>
+    ${fileList}
+  </article>
 </div>`;
 }

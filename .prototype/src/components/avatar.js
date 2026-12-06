@@ -3,8 +3,8 @@ import { esc } from "../core/html.js";
 const CLEAN_EYES =
   "variant2W12,variant4W12,variant5W12,variant6W12,variant7W12,variant8W12,variant9W12";
 const CLEAN_MOUTHS = "variant1,variant2,variant3,variant4";
-const SHAPE_COLORS = "3569a8,244a7a,5c5e63,4f84c4";
-const BG_COLORS = "ebf2fa,efefed,e7e7e4";
+const SHAPE_COLORS = "3569a8,c86b52,5d8a72,c7923e,7d618f,4d7c8a";
+const BG_COLORS = "ebf2fa,f6eae4,e6f1eb,f7f0e0,efeaf4,e6f0f2";
 
 const SIZES = Object.freeze({
   sm: 28,

@@ -70,8 +70,7 @@ function findChromiumExecutable() {
       if (resolved) {
         return resolved;
       }
-    } catch {
-    }
+    } catch {}
   }
   return undefined;
 }

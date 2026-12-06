@@ -1,7 +1,3 @@
-html {
-  zoom: var(--site-zoom);
-}
-
 body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -9,7 +5,7 @@ body {
   line-height: var(--leading-body);
   color: var(--color-text);
   background: var(--color-canvas);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -169,5 +165,45 @@ a {
 
   .toast {
     background: var(--color-surface) !important;
+  }
+}
+
+@media print {
+  .sidebar,
+  .mobile-bar,
+  .nav-backdrop,
+  .inspector,
+  .inspector-backdrop,
+  .topbar__actions,
+  .tabs,
+  .toolbar,
+  .chat__composer,
+  .chat__people,
+  .toast,
+  .skip-link {
+    display: none !important;
+  }
+
+  body,
+  .app,
+  .main,
+  .view {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .card,
+  .chat__main {
+    border: 1px solid #cccccc !important;
+    break-inside: avoid;
+    margin-bottom: 16px;
+  }
+
+  .chat__log {
+    max-height: none !important;
+    overflow: visible !important;
   }
 }

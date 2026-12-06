@@ -1,4 +1,8 @@
-import { LIMITS, UPLOAD_EXTENSIONS } from "../config/constants.js";
+import {
+  LIMITS,
+  UPLOAD_ERROR_MESSAGE,
+  UPLOAD_MAX_MB,
+} from "../config/constants.js";
 import {
   cleanText,
   isAllowedUpload,
@@ -66,14 +70,14 @@ export function recordMilestoneUpload(state, id, file) {
   if (!isAllowedUpload(file)) {
     return {
       changed: false,
-      message: `Only ${UPLOAD_EXTENSIONS.join(" and ").toUpperCase()} files up to 50 MB are accepted.`,
+      message: UPLOAD_ERROR_MESSAGE,
     };
   }
   const cleanName = safeFileName(file.name);
   milestone.version = `${cleanName}, ${todayIso()}`;
   return {
     changed: true,
-    message: `Recorded ${cleanName} locally.`,
+    message: `Uploaded ${cleanName}.`,
   };
 }
 
@@ -82,7 +86,7 @@ export function startFileUpload(state, file) {
     return {
       changed: false,
       fileId: null,
-      message: `Only ${UPLOAD_EXTENSIONS.join(" and ").toUpperCase()} files up to 50 MB are accepted.`,
+      message: UPLOAD_ERROR_MESSAGE,
     };
   }
   const id = `f-${Date.now()}`;
@@ -115,7 +119,10 @@ export function cancelFileUpload(state, id) {
 
 export function recordFinalUpload(state, student, file) {
   if (!file || !/\.pdf$/i.test(file.name) || file.size > LIMITS.uploadBytes) {
-    return { changed: false, message: "Select a PDF file up to 50 MB." };
+    return {
+      changed: false,
+      message: `Select a PDF file up to ${UPLOAD_MAX_MB} MB.`,
+    };
   }
   const cleanName = safeFileName(file.name);
   state.documents[student] = {

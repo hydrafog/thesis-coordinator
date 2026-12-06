@@ -1,20 +1,20 @@
 :root {
   --font-display:
-    "Red Hat Display", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    "Red Hat Display", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans:
-    "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono:
-    "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-wordmark:
-    "Darker Grotesque", "Red Hat Display", ui-sans-serif, sans-serif;
+    "Darker Grotesque", "IBM Plex Sans", ui-sans-serif, sans-serif;
 
-  --text-display: clamp(1.625rem, 1.35rem + 1.2vw, 2.125rem);
-  --text-title: 1.375rem;
-  --text-heading: 1.125rem;
-  --text-body: 0.9375rem;
-  --text-description: 0.9375rem;
-  --text-label: 0.875rem;
-  --text-caption: 0.8125rem;
+  --text-display: clamp(1.85rem, 1.5rem + 1.2vw, 2.35rem);
+  --text-title: 1.5rem;
+  --text-heading: 1.25rem;
+  --text-body: 1rem;
+  --text-description: 1rem;
+  --text-label: 0.9375rem;
+  --text-caption: 0.875rem;
 
   --leading-display: 1.18;
   --leading-title: 1.27;
@@ -51,29 +51,22 @@
   --shadow-overlay: none;
 
   --sidebar-width: 240px;
-  --inspector-width: 380px;
-  --rail-width: 360px;
-  --content-max: 1440px;
+  --inspector-width: 400px;
   --header-height: 68px;
   --control-height: 40px;
   --control-height-sm: 40px;
   --control-height-lg: 44px;
+  --touch-min: 44px;
   --nav-item-height: 40px;
   --metric-min-height: 88px;
   --date-chip-size: 48px;
   --dialog-width: 480px;
   --chat-list-width: 260px;
-  --chat-height: calc(100svh - 172px);
   --icon-size: 18px;
   --icon-size-sm: 16px;
   --avatar-size: 36px;
   --avatar-size-sm: 28px;
   --avatar-size-lg: 44px;
-  --search-min-width: 220px;
-  --input-sm-min-width: 180px;
-  --workspace-main-min: 320px;
-  --directory-count-width: 150px;
-  --directory-action-width: 136px;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
@@ -88,6 +81,18 @@
   --z-toast: 100;
 }
 
+:root[data-text-size="100"] {
+  font-size: 100%;
+}
+
+:root[data-text-size="115"] {
+  font-size: 115%;
+}
+
+:root[data-text-size="130"] {
+  font-size: 130%;
+}
+
 :root[data-zoom="100"] {
   --site-zoom: 1;
 }
@@ -96,6 +101,6 @@
   --site-zoom: 1.1;
 }
 
-:root[data-zoom="125"] {
-  --site-zoom: 1.25;
+:root[data-zoom="120"] {
+  --site-zoom: 1.2;
 }

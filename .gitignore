@@ -34,3 +34,6 @@ __pycache__/
 .vscode/
 .idea/
 Thumbs.db
+
+# Presentation build
+presentation/

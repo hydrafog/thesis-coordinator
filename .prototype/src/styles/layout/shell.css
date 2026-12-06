@@ -1,9 +1,8 @@
 .app {
   display: flex;
   flex-direction: column;
+  width: 100%;
   min-height: 100svh;
-  max-width: var(--content-max);
-  margin-inline: auto;
   padding: var(--space-4);
   gap: var(--space-4);
 }
@@ -12,23 +11,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  padding: var(--space-2);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-line);
   border-radius: var(--radius-md);
 }
 
+.mobile-bar .btn {
+  padding-inline: var(--space-2);
+  font-size: var(--text-caption);
+}
+
 .mobile-bar__brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   font-family: var(--font-wordmark);
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-text);
+  min-width: 0;
 }
 
 .sidebar {
@@ -48,6 +53,10 @@
     var(--motion-sidebar-exit-ease);
 }
 
+[dir="rtl"] .sidebar {
+  transform: translateX(100%);
+}
+
 body.nav-open .sidebar {
   transform: translateX(0);
   transition: transform var(--motion-sidebar-enter-duration)
@@ -55,10 +64,12 @@ body.nav-open .sidebar {
 }
 
 .sidebar__top {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
   min-height: 0;
+  overflow: hidden;
 }
 
 .sidebar__brand {
@@ -89,6 +100,22 @@ body.nav-open .sidebar {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.nav-section__label {
+  padding: 0 var(--space-3) var(--space-1);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
 }
 
 .nav-list {
@@ -103,6 +130,7 @@ body.nav-open .sidebar {
   gap: var(--space-3);
   min-height: var(--nav-item-height);
   padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid transparent;
   border-radius: var(--radius-sm);
   font-size: var(--text-label);
   font-weight: var(--weight-medium);
@@ -110,6 +138,7 @@ body.nav-open .sidebar {
   color: var(--color-text-soft);
   transition:
     background-color var(--motion-duration-short) var(--ease-progressive),
+    border-color var(--motion-duration-short) var(--ease-progressive),
     color var(--motion-duration-short) var(--ease-progressive);
 }
 
@@ -120,15 +149,17 @@ body.nav-open .sidebar {
 
 .nav-link[aria-current="page"] {
   background: var(--color-accent-tint);
+  border-color: transparent;
   color: var(--accent-deep);
   font-weight: var(--weight-semibold);
 }
 
 .account {
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-top: var(--space-4);
+  padding-top: var(--space-3);
 }
 
 .account__card {
@@ -138,7 +169,7 @@ body.nav-open .sidebar {
   gap: var(--space-2);
   padding: var(--space-2);
   background: var(--color-surface-muted);
-  border: var(--border-width) solid var(--color-line);
+  border: 0;
   border-radius: var(--radius-sm);
 }
 
@@ -174,9 +205,10 @@ body.nav-open .sidebar {
 
 .account__settings {
   flex: none;
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
   border-radius: var(--radius-sm);
   border: var(--border-width) solid transparent;
   background: transparent;
@@ -184,37 +216,18 @@ body.nav-open .sidebar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  text-decoration: none;
+  cursor: pointer;
   transition:
     background-color var(--motion-duration-short) var(--ease-progressive),
+    border-color var(--motion-duration-short) var(--ease-progressive),
     color var(--motion-duration-short) var(--ease-progressive);
 }
 
 .account__settings:hover,
-.account__settings[aria-current="page"] {
+.account__settings[aria-expanded="true"] {
   background: var(--color-accent-tint);
+  border-color: var(--color-accent-border);
   color: var(--accent-deep);
-}
-
-.account__switch {
-  min-height: 36px;
-  padding-inline: var(--space-3);
-  border: var(--border-width) solid var(--color-line);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text-soft);
-  font-family: inherit;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--motion-duration-short) var(--ease-progressive),
-    color var(--motion-duration-short) var(--ease-progressive);
-}
-
-.account__switch:hover {
-  background: var(--color-surface-muted);
-  color: var(--color-text);
 }
 
 .main {
@@ -322,6 +335,10 @@ body.nav-open .sidebar {
     visibility 0ms linear var(--motion-panel-duration);
 }
 
+[dir="rtl"] .inspector {
+  transform: translateX(-100%);
+}
+
 .inspector[data-open="true"] {
   transform: translateX(0);
   visibility: visible;
@@ -358,8 +375,7 @@ body.nav-open .sidebar {
   font-size: var(--text-heading);
   font-weight: var(--weight-medium);
   color: var(--color-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 
 .inspector__body {
@@ -437,7 +453,8 @@ body.nav-open .nav-backdrop {
     position: sticky;
     top: var(--space-6);
     inset-block-end: auto;
-    height: calc(100svh - 48px);
+    height: calc(100svh / var(--site-zoom) - 48px);
+    max-height: calc(100svh / var(--site-zoom) - 48px);
     transform: none;
     border: var(--border-width) solid var(--color-line);
     border-radius: var(--radius-md);
@@ -456,12 +473,12 @@ body.nav-open .nav-backdrop {
 
   .inspector {
     position: sticky;
-    top: var(--space-6);
     inset: auto;
+    top: var(--space-6);
     z-index: var(--z-raised);
     flex: none;
     width: 0;
-    max-height: calc(100svh - 48px);
+    max-height: calc(100svh / var(--site-zoom) - 48px);
     border: 0;
     border-radius: var(--radius-md);
     opacity: 0;
@@ -471,6 +488,10 @@ body.nav-open .nav-backdrop {
       opacity var(--motion-duration-short) var(--ease-progressive),
       transform var(--motion-panel-duration) var(--motion-panel-ease),
       visibility 0ms linear var(--motion-panel-duration);
+  }
+
+  [dir="rtl"] .inspector {
+    transform: translateX(-24px);
   }
 
   .inspector[data-open="true"] {

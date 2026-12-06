@@ -3,6 +3,7 @@ import {
   LIMITS,
   ROLES,
   STUDENT_NAME,
+  UPLOAD_ERROR_MESSAGE,
 } from "../config/constants.js";
 import {
   cleanText,
@@ -42,7 +43,7 @@ export function sendMessage(state, { text, file }) {
   if (hasFile && !isAllowedUpload(file)) {
     return {
       changed: false,
-      message: "Only PDF and ZIP files up to 50 MB are allowed.",
+      message: UPLOAD_ERROR_MESSAGE,
     };
   }
   const log = (state.messages[thread] ??= []);
@@ -54,8 +55,6 @@ export function sendMessage(state, { text, file }) {
   });
   return {
     changed: true,
-    message: hasFile
-      ? "Attachment name saved on this device. The file was not uploaded."
-      : "",
+    message: hasFile ? "Attachment sent." : "",
   };
 }

@@ -29,20 +29,29 @@
   --color-accent-tint-strong: var(--blue-100);
   --color-accent-border: rgb(53 105 168 / 0.28);
 
-  --braille-dot: var(--stone-500);
+  --braille-dot: rgb(53 105 168 / 0.28);
   --braille-complete: var(--stone-900);
+
+  --file-pdf-color: #c2413a;
+  --file-zip-color: #b47720;
+  --file-doc-color: var(--blue-600);
+
+  --danger-bg: #fdf2f2;
+  --danger-border: #e5b8b8;
+  --danger-fg: #9f2b2b;
+  --danger-hover: #f9e3e3;
 
   --tone-success-bg: var(--stone-100);
   --tone-success-fg: var(--stone-900);
   --tone-warning-bg: var(--stone-100);
   --tone-warning-fg: var(--stone-900);
-  --tone-danger-bg: var(--stone-150);
-  --tone-danger-fg: var(--stone-900);
+  --tone-danger-bg: var(--danger-bg);
+  --tone-danger-fg: var(--danger-fg);
   --tone-info-bg: var(--blue-050);
   --tone-info-fg: var(--blue-800);
   --tone-neutral-bg: var(--stone-100);
   --tone-neutral-fg: var(--stone-700);
-  --tone-danger: var(--blue-800);
+  --tone-danger: var(--danger-fg);
 }
 
 :root[data-theme-mode="dark"] {
@@ -75,18 +84,27 @@
   --color-accent-tint-strong: rgb(79 132 196 / 0.28);
   --color-accent-border: rgb(79 132 196 / 0.42);
 
-  --braille-dot: var(--night-500);
+  --braille-dot: rgb(79 132 196 / 0.34);
   --braille-complete: var(--night-900);
+
+  --file-pdf-color: #e87c75;
+  --file-zip-color: #e0ad58;
+  --file-doc-color: var(--blue-400);
+
+  --danger-bg: #2e1818;
+  --danger-border: #6e3535;
+  --danger-fg: #f5b8b8;
+  --danger-hover: #3d2020;
 
   --tone-success-bg: var(--night-200);
   --tone-success-fg: var(--night-900);
   --tone-warning-bg: var(--night-200);
   --tone-warning-fg: var(--night-900);
-  --tone-danger-bg: var(--night-300);
-  --tone-danger-fg: var(--night-900);
+  --tone-danger-bg: var(--danger-bg);
+  --tone-danger-fg: var(--danger-fg);
   --tone-info-bg: var(--blue-dark-tint);
   --tone-info-fg: var(--blue-dark-fg);
   --tone-neutral-bg: var(--night-200);
   --tone-neutral-fg: var(--night-700);
-  --tone-danger: var(--blue-dark-fg);
+  --tone-danger: var(--danger-fg);
 }

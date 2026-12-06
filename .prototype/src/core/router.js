@@ -1,22 +1,22 @@
 import {
-  DEFAULT_PAGE,
+  DEFAULT_PAGES,
   EXTRA_PAGES,
   NAVIGATION,
 } from "../config/navigation.js";
 
 export function pagesFor(role) {
-  return [...NAVIGATION[role].map((item) => item.key), ...EXTRA_PAGES];
+  const navPages = NAVIGATION[role].flatMap((group) =>
+    group.items.map((item) => item.key),
+  );
+  return [...navPages, ...(EXTRA_PAGES[role] ?? [])];
 }
 
-export function resolvePage(requested, role, fallback) {
+export function resolvePage(requested, role) {
   const allowed = pagesFor(role);
   if (allowed.includes(requested)) {
     return requested;
   }
-  if (allowed.includes(fallback)) {
-    return fallback;
-  }
-  return DEFAULT_PAGE;
+  return DEFAULT_PAGES[role] ?? "my-thesis";
 }
 
 export function pageFromHash(hash) {

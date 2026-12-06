@@ -69,6 +69,8 @@
 }
 
 .table-wrap {
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   border: var(--border-width) solid var(--color-line);
   border-radius: var(--radius-sm);

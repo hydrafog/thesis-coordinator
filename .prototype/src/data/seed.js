@@ -5,7 +5,7 @@ export function createSeed() {
         id: "martha",
         name: "Dr. Martha Jones",
         research: "Human-computer interaction, Applied AI",
-        officeHours: "Thu 14:00–16:00 CET, Building B, Room 204",
+        officeHours: "Thu 14:00–16:00, Building B, Room 204",
         quota: 6,
         reserved: 0,
       },
@@ -13,7 +13,7 @@ export function createSeed() {
         id: "turing",
         name: "Prof. Alan Turing",
         research: "Machine learning, Algorithms",
-        officeHours: "Tue 10:00–12:00 CET, Building A, Room 112",
+        officeHours: "Tue 10:00–12:00, Building A, Room 112",
         quota: 5,
         reserved: 0,
       },
@@ -21,7 +21,7 @@ export function createSeed() {
         id: "sarah",
         name: "Dr. Sarah Jane",
         research: "Software engineering, Security",
-        officeHours: "Wed 13:00–15:00 CET, Building C, Room 308",
+        officeHours: "Wed 13:00–15:00, Building C, Room 308",
         quota: 7,
         reserved: 2,
       },
@@ -29,7 +29,7 @@ export function createSeed() {
         id: "daniel",
         name: "Dr. Daniel Jackson",
         research: "Data systems, Information retrieval",
-        officeHours: "Fri 11:00–13:00 CET, Building B, Room 108",
+        officeHours: "Fri 11:00–13:00, Building B, Room 108",
         quota: 5,
         reserved: 3,
       },
@@ -47,6 +47,7 @@ export function createSeed() {
         description:
           "A web workspace exploring interpretable student feedback with progressive disclosure and low cognitive load.",
         status: "approved",
+        editNote: "",
         updated: "2026-12-03",
       },
       {
@@ -61,6 +62,7 @@ export function createSeed() {
         description:
           "Streaming anomaly detector tailored for campus research clusters.",
         status: "submitted",
+        editNote: "",
         updated: "2026-12-03",
       },
       {
@@ -75,6 +77,7 @@ export function createSeed() {
         description:
           "Browser-based collaborative editor with offline conflict resolution.",
         status: "submitted",
+        editNote: "",
         updated: "2026-12-02",
       },
       {
@@ -87,6 +90,7 @@ export function createSeed() {
         technologies: "Next.js, PostgreSQL",
         description: "Accessible scheduling and notification workflows.",
         status: "approved",
+        editNote: "",
         updated: "2026-11-27",
       },
       {
@@ -99,6 +103,7 @@ export function createSeed() {
         technologies: "TypeScript, WebSockets",
         description: "Private document workflow for research teams.",
         status: "approved",
+        editNote: "",
         updated: "2026-11-23",
       },
       {
@@ -111,6 +116,7 @@ export function createSeed() {
         technologies: "Python",
         description: "Ranking algorithm comparison.",
         status: "approved",
+        editNote: "",
         updated: "2026-11-21",
       },
       {
@@ -123,6 +129,7 @@ export function createSeed() {
         technologies: "Node.js",
         description: "Security engineering research.",
         status: "approved",
+        editNote: "",
         updated: "2026-11-20",
       },
       {
@@ -135,6 +142,7 @@ export function createSeed() {
         technologies: "PostgreSQL",
         description: "Information retrieval study.",
         status: "approved",
+        editNote: "",
         updated: "2026-11-18",
       },
     ],
@@ -166,7 +174,7 @@ export function createSeed() {
       {
         id: "m-c4",
         student: "Clara Oswald",
-        name: "Final thesis submission & defense dossier",
+        name: "Final thesis submission & defense items",
         due: "2026-12-18",
         done: false,
         version: "",
@@ -205,15 +213,17 @@ export function createSeed() {
     files: [
       {
         id: "f1",
+        student: "Clara Oswald",
         name: "Chapter2_Draft_v2.pdf",
         size: "8.5 MB",
         version: "v2",
-        date: "03 Dec",
+        date: "3 Dec",
         status: "ready",
         progress: 100,
       },
       {
         id: "f2",
+        student: "Clara Oswald",
         name: "Thesis_Assignment_Record.pdf",
         size: "412 KB",
         version: "v1",
@@ -223,10 +233,31 @@ export function createSeed() {
       },
       {
         id: "f3",
+        student: "Clara Oswald",
         name: "Evaluation_Dataset.zip",
         size: "14.2 MB",
         version: "v1",
-        date: "01 Dec",
+        date: "1 Dec",
+        status: "ready",
+        progress: 100,
+      },
+      {
+        id: "f4",
+        student: "Liam Vance",
+        name: "Liam_Ch1_v1.pdf",
+        size: "4.1 MB",
+        version: "v1",
+        date: "28 Nov",
+        status: "ready",
+        progress: 100,
+      },
+      {
+        id: "f5",
+        student: "Hana Tanaka",
+        name: "Hana_Methodology_v2.pdf",
+        size: "3.6 MB",
+        version: "v2",
+        date: "2 Dec",
         status: "ready",
         progress: 100,
       },
@@ -234,24 +265,35 @@ export function createSeed() {
     updates: [
       {
         id: "u1",
+        role: "student",
         icon: "i-document-2-line",
-        title: "Chapter 1 annotations added",
-        text: "Dr. Martha Jones left 2 annotations on your literature review.",
+        title: "Chapter 1 feedback ready",
+        text: "Dr. Martha Jones approved your literature review chapter.",
         time: "2h ago",
       },
       {
         id: "u2",
+        role: "student",
         icon: "i-calendar-line",
-        title: "Chapter 2 draft milestone",
-        text: "PDF or ZIP submission up to 50 MB due 06 Dec.",
+        title: "Next milestone due 18 Dec",
+        text: "Upload your final thesis PDF under Defense & Grade.",
         time: "Yesterday",
       },
       {
         id: "u3",
-        icon: "i-award-line",
-        title: "Defense dossier checklist",
-        text: "2 of 4 mandatory items need attention before slot assignment.",
-        time: "02 Dec",
+        role: "coordinator",
+        icon: "i-users-line",
+        title: "2 new topic requests",
+        text: "David Lin and Nora Chen submitted thesis proposals for review.",
+        time: "1h ago",
+      },
+      {
+        id: "u4",
+        role: "coordinator",
+        icon: "i-pdf-fill",
+        title: "New draft uploaded",
+        text: "Clara Oswald uploaded Chapter2_Draft_v2.pdf.",
+        time: "3h ago",
       },
     ],
     reviews: [
@@ -260,7 +302,8 @@ export function createSeed() {
         student: "Liam Vance",
         chapter: "Literature review",
         status: "needs-work",
-        comment: "Clarify the comparison criteria across university timetabling systems.",
+        comment:
+          "Clarify the comparison criteria across university timetabling systems.",
       },
       {
         id: "r2",
@@ -274,7 +317,8 @@ export function createSeed() {
         student: "Clara Oswald",
         chapter: "Chapter 1: Literature review",
         status: "ok",
-        comment: "Strong synthesis of explainable feedback studies.",
+        comment:
+          "Strong synthesis of explainable feedback studies. Ready for the final manuscript.",
       },
     ],
     slots: [
@@ -316,7 +360,7 @@ export function createSeed() {
         },
         {
           from: "Dr. Martha Jones",
-          text: "Thanks Clara — I will review the methodology figures before Thursday office hours.",
+          text: "Thanks Clara, I will review the methodology figures before Thursday office hours.",
           time: "Today, 10:12",
         },
       ],
@@ -325,10 +369,11 @@ export function createSeed() {
           from: "Liam Vance",
           text: "I uploaded the literature review draft. Can you check the structure?",
           time: "Yesterday, 14:15",
+          attachment: "Liam_Ch1_v1.pdf",
         },
         {
           from: "Dr. Martha Jones",
-          text: "Yes. I will send chapter feedback in Review.",
+          text: "Yes. I added feedback under Chapter Feedback.",
           time: "Yesterday, 14:32",
         },
       ],
@@ -350,27 +395,25 @@ export function createSeed() {
       "Clara Oswald": {
         assignment: true,
         final: "",
-        similarity: 40,
-        coordinatorReport: 0,
+        similarity: "waiting",
+        coordinatorReport: "missing",
       },
     },
     preferences: {
-      coordinator: {
-        name: "Dr. Martha Jones",
-        defaultPage: "overview",
-        alerts: true,
-      },
-      student: { name: "Clara Oswald", defaultPage: "overview", alerts: true },
+      coordinator: { name: "Dr. Martha Jones" },
+      student: { name: "Clara Oswald" },
     },
-    appearance: { themeMode: "light", zoom: "100" },
+    appearance: { themeMode: "light", textSize: "100", zoom: "100" },
     role: "student",
     ui: {
       query: "",
-      proposalFilter: "all",
+      proposalFilter: "needs-action",
+      studentsTab: "roster",
+      defenseTab: "schedule",
       activeThread: "Clara Oswald",
       gradeStudent: "Liam Vance",
-      collapsed: [],
       inspector: null,
+      askEditsId: null,
     },
   };
 }

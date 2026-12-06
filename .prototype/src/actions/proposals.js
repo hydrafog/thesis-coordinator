@@ -1,4 +1,8 @@
-import { LIMITS, STUDENT_NAME } from "../config/constants.js";
+import {
+  LIMITS,
+  OPEN_PROPOSAL_STATUSES,
+  STUDENT_NAME,
+} from "../config/constants.js";
 import { cleanText } from "../core/validation.js";
 import { todayIso } from "../core/format.js";
 import {
@@ -7,8 +11,6 @@ import {
   freePlaces,
 } from "../core/selectors.js";
 
-const OPEN = Object.freeze(["submitted", "changes-requested"]);
-
 function readTopic(values) {
   const topic = {
     title: cleanText(values.title, LIMITS.topicTitle),
@@ -16,7 +18,7 @@ function readTopic(values) {
     technologies: cleanText(values.technologies, LIMITS.topicTechnologies),
     description: cleanText(values.description, LIMITS.topicDescription),
   };
-  return Object.values(topic).every(Boolean) ? topic : null;
+  return topic.title && topic.objectives && topic.description ? topic : null;
 }
 
 export function proposeTopic(state, values) {
@@ -25,11 +27,11 @@ export function proposeTopic(state, values) {
   }
   const coordinator = coordinatorByName(state, values.coordinator);
   if (!coordinator || freePlaces(state, coordinator.name) <= 0) {
-    return { changed: false, message: "This coordinator has no free places." };
+    return { changed: false, message: "This advisor has no open student spots." };
   }
   const topic = readTopic(values);
   if (!topic) {
-    return { changed: false, message: "Fill in every topic field." };
+    return { changed: false, message: "Fill in the required topic fields." };
   }
   state.proposals.push({
     id: `p-${Date.now()}`,
@@ -39,7 +41,7 @@ export function proposeTopic(state, values) {
     status: "submitted",
     updated: todayIso(),
   });
-  return { changed: true, message: "Topic proposal sent to the coordinator." };
+  return { changed: true, message: "Topic proposal sent to your advisor." };
 }
 
 export function reviseTopic(state, id, values) {
@@ -47,31 +49,38 @@ export function reviseTopic(state, id, values) {
   if (!proposal || proposal.status !== "changes-requested") {
     return {
       changed: false,
-      message: "This proposal has no requested changes.",
+      message: "This proposal has no requested revisions.",
     };
   }
   const topic = readTopic(values);
   if (!topic) {
-    return { changed: false, message: "Fill in every topic field." };
+    return { changed: false, message: "Fill in the required topic fields." };
   }
-  Object.assign(proposal, topic, { status: "submitted", updated: todayIso() });
+  Object.assign(proposal, topic, {
+    status: "submitted",
+    editNote: "",
+    updated: todayIso(),
+  });
   return { changed: true, message: "Updated proposal sent for review." };
 }
 
-export function decideProposal(state, id, decision) {
+export function decideProposal(state, id, decision, editNote = "") {
   const proposal = state.proposals.find((item) => item.id === id);
-  if (!proposal || !OPEN.includes(proposal.status)) {
+  if (!proposal || !OPEN_PROPOSAL_STATUSES.includes(proposal.status)) {
     return { changed: false, message: "This proposal is already decided." };
   }
   if (decision === "approved" && freePlaces(state, proposal.coordinator) <= 0) {
-    return { changed: false, message: "All supervision places are occupied." };
+    return { changed: false, message: "All student spots are filled." };
   }
   proposal.status = decision;
   proposal.updated = todayIso();
+  if (decision === "changes-requested") {
+    proposal.editNote = cleanText(editNote, LIMITS.reviewComment);
+  }
   const messages = {
-    approved: "Proposal approved and supervision started.",
+    approved: "Proposal approved.",
     rejected: "Proposal rejected.",
-    "changes-requested": "Changes requested.",
+    "changes-requested": "Revision request sent to student.",
   };
   return { changed: true, message: messages[decision] ?? "Proposal updated." };
 }

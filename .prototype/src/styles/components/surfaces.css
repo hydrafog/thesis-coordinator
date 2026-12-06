@@ -1,8 +1,9 @@
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   min-width: 0;
-  padding: var(--space-6);
+  padding: var(--space-5);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-line);
   border-radius: var(--radius-md);
@@ -32,7 +33,7 @@
   justify-content: center;
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
-  border: var(--border-width) solid var(--color-line);
+  border: 0;
   color: var(--color-text);
 }
 
@@ -41,8 +42,8 @@
   font-size: var(--text-title);
   font-weight: var(--weight-medium);
   line-height: var(--leading-title);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .card__lead {
@@ -256,6 +257,8 @@
   border: var(--border-width) solid var(--color-line);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
+  min-width: 0;
+  overflow: hidden;
 }
 
 .resource-row__top {
@@ -264,6 +267,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .resource-row__info {
@@ -271,7 +275,7 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  flex: 1;
+  flex: 1 1 160px;
 }
 
 .resource-row__name {
@@ -281,13 +285,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .resource-row__meta {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: none;
+  flex-wrap: wrap;
 }
 
 .updates-list {
@@ -349,7 +354,7 @@
   gap: var(--space-2);
   padding: var(--space-4);
   background: var(--color-surface-muted);
-  border: var(--border-width) solid var(--color-line);
+  border: 0;
   border-radius: var(--radius-sm);
   min-width: 0;
 }
@@ -386,7 +391,7 @@
   flex: none;
   width: var(--date-chip-size);
   min-height: var(--date-chip-size);
-  border: var(--border-width) solid var(--color-line);
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
   text-align: center;
@@ -423,7 +428,13 @@
 .kv__value {
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+.kv__value--prose {
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-soft);
 }
 
 .muted-block {

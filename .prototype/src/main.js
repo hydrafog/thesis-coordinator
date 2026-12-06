@@ -1,12 +1,13 @@
 import {
   BRAND_NAME,
+  COMMITTEE_SIZE,
   COORDINATOR_NAME,
-  PAGE_TITLES,
   ROLES,
-  STUDENT_GROUP,
   STUDENT_NAME,
+  UPLOAD_ERROR_MESSAGE,
 } from "./config/constants.js";
 import { esc } from "./core/html.js";
+import { givenName } from "./core/format.js";
 import { loadStore, getState, saveStore } from "./core/store.js";
 import { applyAppearance } from "./core/theme.js";
 import { bindEvents } from "./core/events.js";
@@ -18,6 +19,7 @@ import {
 } from "./core/router.js";
 import {
   activeTopicOf,
+  alertsForRole,
   coordinatorByName,
   supervisedStudents,
   usedPlaces,
@@ -43,6 +45,11 @@ import {
   reviewDialogMarkup,
   openReviewDialog,
 } from "./dialogs/review-dialog.js";
+import {
+  confirmDialogMarkup,
+  executePendingConfirm,
+  openConfirmDialog,
+} from "./dialogs/confirm-dialog.js";
 import { closeDialog, closeDialogs } from "./dialogs/controls.js";
 import {
   proposeTopic,
@@ -61,10 +68,11 @@ import {
 import { openThread, sendMessage } from "./actions/messaging.js";
 import { setGrade, closeGrading } from "./actions/grading.js";
 import {
-  switchRole,
+  saveDisplayName,
+  setTextSize,
   setThemeMode,
   setZoom,
-  saveSettings,
+  switchRole,
 } from "./actions/preferences.js";
 import { exportMinutes } from "./actions/export-minutes.js";
 
@@ -94,61 +102,97 @@ function pageFallback(page) {
 
 function renderPageMarkup(page, state) {
   try {
-    return PAGES[page]({ state, ui: state.ui, collapsed: state.ui.collapsed });
+    return PAGES[page]({ state, ui: state.ui });
   } catch {
     return pageFallback(page);
   }
 }
 
 function headerContext(page, state) {
-  const updatesCount = state.updates?.length ?? 0;
-  const filesCount = state.files?.length ?? 0;
-  if (page === "settings") {
+  const alertsCount = alertsForRole(state).length;
+  const alertsTrigger = {
+    id: "updates",
+    label: alertsCount > 0 ? `Alerts (${alertsCount})` : "Alerts",
+    icon: "i-notification-line",
+    dot: alertsCount > 0,
+  };
+
+  if (state.role === ROLES.coordinator) {
+    if (page === "schedule") {
+      const trigger =
+        state.ui.defenseTab === "grading"
+          ? { id: "grade-candidate", label: "Candidate details", icon: "i-user-3-line" }
+          : { id: "committees", label: "Committees", icon: "i-users-line" };
+      return {
+        subtitle: "<span>End-of-term defense schedule and committee grading</span>",
+        triggers: [trigger],
+        primaryAction: "",
+      };
+    }
+    if (page === "chat") {
+      return {
+        subtitle: "<span>Private supervision messages with your students</span>",
+        triggers: [alertsTrigger],
+        primaryAction: "",
+      };
+    }
+    const advisorSubtitle =
+      page === "students"
+        ? "Topic requests, active students, chapter feedback, and deadlines"
+        : "Pending topic requests and upcoming student deadlines";
     return {
-      subtitle: `<span>Personalize your ${esc(BRAND_NAME)} workspace</span>`,
+      subtitle: `<span>${advisorSubtitle}</span>`,
       triggers: [
-        { id: "workspace-summary", label: "Summary", icon: "i-chart-bar-line" },
+        alertsTrigger,
+        { id: "deadlines", label: "Deadlines", icon: "i-calendar-line" },
       ],
       primaryAction: "",
     };
   }
-  if (state.role === ROLES.coordinator) {
-    const coord = coordinatorByName(state, COORDINATOR_NAME);
-    const used = usedPlaces(state, COORDINATOR_NAME);
-    const triggers = [
-      { id: "updates", label: `Updates (${updatesCount})`, icon: "i-notification-line" },
-      { id: "deadlines", label: "Deadlines", icon: "i-calendar-line" },
-    ];
-    if (page === "schedule") {
-      triggers.push({ id: "committees", label: "Committees", icon: "i-users-line" });
-    }
-    if (page === "gradebook") {
-      triggers.push({ id: "grade-candidate", label: "Candidate", icon: "i-user-3-line" });
-    }
-    const primaryAction =
-      page === "review" || page === "overview"
-        ? button({
-            label: "Add milestone",
-            action: "add-milestone",
-            variant: "btn--primary",
-            icon: icon("i-add-line", true),
-          })
-        : "";
+
+  const topic = activeTopicOf(state, STUDENT_NAME);
+  const first = givenName(preferenceOf(state).name);
+
+  if (page === "coordinators") {
     return {
-      subtitle: `<span>Quota: ${used} of ${coord.quota} places filled</span><span class="mono">5–7 slot policy</span>`,
-      triggers,
-      primaryAction,
+      subtitle: "<span>Choose an advisor with open student spots</span>",
+      triggers: [],
+      primaryAction: button({
+        label: "Back to My Thesis",
+        action: "go",
+        id: "my-thesis",
+        href: "#my-thesis",
+      }),
     };
   }
-  const firstName = preferenceOf(state).name.split(" ")[0] || "Clara";
+  if (page === "chat") {
+    return {
+      subtitle: "<span>Direct messages with your advisor</span>",
+      triggers: [alertsTrigger],
+      primaryAction: "",
+    };
+  }
+  if (page === "schedule") {
+    return {
+      subtitle: "<span>Required final items, defense slot, and final grade</span>",
+      triggers: [
+        alertsTrigger,
+        { id: "coordinator", label: "Advisor", icon: "i-user-3-line" },
+      ],
+      primaryAction: "",
+    };
+  }
   const triggers = [
-    { id: "updates", label: `Updates (${updatesCount})`, icon: "i-notification-line" },
-    { id: "resources", label: `Files (${filesCount})`, icon: "i-folder-2-line" },
-    { id: "coordinator", label: "Coordinator", icon: "i-user-3-line" },
+    alertsTrigger,
+    { id: "coordinator", label: "Advisor", icon: "i-user-3-line" },
   ];
-  const primaryAction = `<label class="btn btn--primary" for="header-file-upload">${icon("i-add-line", true)}<span>Upload draft</span></label><input class="sr-only" id="header-file-upload" type="file" accept=".pdf,.zip" data-change="upload-file">`;
+  const primaryAction = topic
+    ? `<label class="btn btn--primary file-picker" for="header-file-upload">${icon("i-add-line", true)}<span>Upload draft</span><input class="sr-only" id="header-file-upload" type="file" accept=".pdf,.zip" data-change="upload-file"></label>`
+    : "";
   return {
-    subtitle: `<span>Welcome back, ${esc(firstName)}</span><span class="mono">${esc(STUDENT_GROUP)}</span>`,
+    subtitle: topic
+      ? `<span>Welcome back, ${esc(first)}</span>`
+      : `<span>Welcome, ${esc(first)}</span>`,
     triggers,
     primaryAction,
   };
@@ -190,7 +234,7 @@ function restoreFocus(key) {
   target?.focus({ preventScroll: true });
 }
 
-function syncInspector(state) {
+function syncInspector(state, focusPanel = false) {
   const key = state.ui.inspector;
   const html = renderInspector(key, state);
   const open = Boolean(html);
@@ -200,6 +244,9 @@ function syncInspector(state) {
   if (panelEl) {
     panelEl.innerHTML = html;
     panelEl.dataset.open = String(open);
+    if (open && focusPanel) {
+      panelEl.querySelector("button, input, textarea")?.focus({ preventScroll: true });
+    }
   }
   if (backdropEl) {
     backdropEl.dataset.open = String(open);
@@ -207,7 +254,7 @@ function syncInspector(state) {
   if (stageEl) {
     stageEl.dataset.inspectorOpen = String(open);
   }
-  for (const btn of doc.querySelectorAll(".topbar__trigger")) {
+  for (const btn of doc.querySelectorAll(".topbar__trigger, .account__settings")) {
     btn.setAttribute("aria-expanded", String(open && btn.dataset.id === key));
   }
 }
@@ -216,18 +263,18 @@ function renderView() {
   const state = getState();
   const key = focusKey(doc.activeElement);
   slot("view").innerHTML = renderPageMarkup(doc.body.dataset.page, state);
-  syncInspector(state);
+  syncInspector(state, false);
+  const log = doc.getElementById("chat-log");
+  if (log) {
+    log.scrollTop = log.scrollHeight;
+  }
   restoreFocus(key);
 }
 
 function render() {
   const state = getState();
   const requested = pageFromHash(win.location.hash);
-  const page = resolvePage(
-    requested,
-    state.role,
-    preferenceOf(state).defaultPage,
-  );
+  const page = resolvePage(requested, state.role);
   if (page !== requested) {
     correctHash(page);
   }
@@ -238,18 +285,23 @@ function render() {
   slot("account").innerHTML = accountMarkup({
     name: preferenceOf(state).name,
     role: state.role,
-    currentPage: page,
+    activeInspector: state.ui.inspector,
   });
   slot("topbar").innerHTML = topbarMarkup({
+    role: state.role,
     page,
     subtitle: header.subtitle,
     triggers: header.triggers,
     primaryAction: header.primaryAction,
     activeInspector: state.ui.inspector,
   });
-  doc.title = `${PAGE_TITLES[page]} — ${BRAND_NAME}`;
+  doc.title = BRAND_NAME;
   slot("view").innerHTML = renderPageMarkup(page, state);
-  syncInspector(state);
+  syncInspector(state, false);
+  const log = doc.getElementById("chat-log");
+  if (log) {
+    log.scrollTop = log.scrollHeight;
+  }
   restoreFocus(key);
 }
 
@@ -328,9 +380,10 @@ const ACTIONS = Object.freeze({
   "open-inspector"(element) {
     const state = getState();
     const next = element.dataset.id;
+    state.ui.askEditsId = null;
     state.ui.inspector = state.ui.inspector === next ? null : next;
     saveStore();
-    syncInspector(state);
+    syncInspector(state, Boolean(state.ui.inspector));
   },
   "close-inspector"() {
     const state = getState();
@@ -338,14 +391,30 @@ const ACTIONS = Object.freeze({
       return;
     }
     state.ui.inspector = null;
+    state.ui.askEditsId = null;
     saveStore();
-    syncInspector(state);
+    syncInspector(state, false);
   },
   "switch-role"(element) {
     clearUploadTimers();
     closeDialogs();
     setNav(false);
     commit(switchRole(getState(), element.dataset.id));
+  },
+  "students-tab"(element) {
+    getState().ui.studentsTab = element.dataset.id;
+    commitUi();
+  },
+  "defense-tab"(element) {
+    getState().ui.defenseTab = element.dataset.id;
+    render();
+  },
+  "grade-candidate"(element) {
+    const state = getState();
+    state.ui.gradeStudent = element.dataset.id;
+    state.ui.defenseTab = "grading";
+    saveStore();
+    render();
   },
   filter(element) {
     getState().ui.proposalFilter = element.dataset.id;
@@ -355,6 +424,48 @@ const ACTIONS = Object.freeze({
     commit(
       decideProposal(getState(), element.dataset.id, element.dataset.decision),
     );
+  },
+  "start-ask-edits"(element) {
+    const state = getState();
+    state.ui.askEditsId = element.dataset.id;
+    syncInspector(state, false);
+    doc.getElementById("edit-request-note")?.focus();
+  },
+  "cancel-ask-edits"() {
+    const state = getState();
+    state.ui.askEditsId = null;
+    syncInspector(state, false);
+  },
+  "confirm-reject"(element) {
+    const proposalId = element.dataset.id;
+    const proposal = getState().proposals.find((p) => p.id === proposalId);
+    if (!proposal) {
+      return;
+    }
+    openConfirmDialog({
+      title: "Reject topic request",
+      message: `Reject "${proposal.title}" from ${proposal.student}? The student will need to submit a new proposal.`,
+      confirmLabel: "Reject request",
+      onConfirm: () => {
+        closeDialogs();
+        commit(decideProposal(getState(), proposalId, "rejected"));
+      },
+    });
+  },
+  "confirm-close-grading"(element) {
+    const student = element.dataset.id;
+    openConfirmDialog({
+      title: "Close and lock grading",
+      message: `Lock all ${COMMITTEE_SIZE} committee grades for ${student}? Once closed, grades cannot be edited.`,
+      confirmLabel: "Close grading",
+      onConfirm: () => {
+        closeDialogs();
+        commit(closeGrading(getState(), student));
+      },
+    });
+  },
+  "confirm-execute"() {
+    executePendingConfirm();
   },
   revise(element) {
     const proposal = getState().proposals.find(
@@ -380,16 +491,15 @@ const ACTIONS = Object.freeze({
     openThread(getState(), element.dataset.id);
     commitUi();
   },
-  "toggle-thread-details"() {
-    const state = getState();
-    state.ui.threadDetails = !state.ui.threadDetails;
-    commitUi();
-  },
-  "add-milestone"() {
+  "add-milestone"(element) {
     const students = supervisedStudents(getState(), COORDINATOR_NAME).map(
       (proposal) => proposal.student,
     );
-    openMilestoneDialog(students);
+    if (!students.length) {
+      showToast("Approve a student proposal before adding deadlines.");
+      return;
+    }
+    openMilestoneDialog(students, element.dataset.id || "");
   },
   "toggle-milestone"(element) {
     commit(toggleMilestone(getState(), element.dataset.id), { chrome: false });
@@ -415,9 +525,6 @@ const ACTIONS = Object.freeze({
     if (review) {
       openReviewDialog(review);
     }
-  },
-  "close-grading"(element) {
-    commit(closeGrading(getState(), element.dataset.id));
   },
   "export-minutes"(element) {
     const result = exportMinutes(getState(), element.dataset.id);
@@ -459,6 +566,12 @@ const CHANGES = Object.freeze({
       return;
     }
     const result = startFileUpload(getState(), file);
+    if (result.fileId) {
+      const added = getState().files.find((f) => f.id === result.fileId);
+      if (added) {
+        added.student = STUDENT_NAME;
+      }
+    }
     element.value = "";
     commit(result);
     if (result.fileId) {
@@ -482,16 +595,22 @@ const CHANGES = Object.freeze({
     }
     if (!isAllowedUpload(file)) {
       element.value = "";
-      showToast("Only PDF and ZIP files up to 50 MB are allowed.");
+      showToast(UPLOAD_ERROR_MESSAGE);
       return;
     }
     const note = doc.getElementById("chat-file-note");
     if (note) {
-      note.textContent = `${safeFileName(file.name)} attached locally.`;
+      note.textContent = `${safeFileName(file.name)} attached.`;
     }
+  },
+  "display-name"(element) {
+    commit(saveDisplayName(getState(), element.value));
   },
   "theme-mode"(element) {
     commit(setThemeMode(getState(), element.value));
+  },
+  "text-size"(element) {
+    commit(setTextSize(getState(), element.value));
   },
   zoom(element) {
     commit(setZoom(getState(), element.value));
@@ -507,19 +626,29 @@ const INPUTS = Object.freeze({
 
 function validateForm(form) {
   let firstInvalid = null;
+  for (const old of form.querySelectorAll(".field__error")) {
+    old.remove();
+  }
   for (const element of form.querySelectorAll("input, select, textarea")) {
     if (element.hasAttribute("required") && !element.value.trim()) {
+      const errId = `${element.id || element.name}-err`;
       element.setAttribute("aria-invalid", "true");
+      element.setAttribute("aria-describedby", errId);
+      const err = doc.createElement("span");
+      err.className = "field__error";
+      err.id = errId;
+      err.textContent = "This field is required.";
+      element.insertAdjacentElement("afterend", err);
       if (!firstInvalid) {
         firstInvalid = element;
       }
     } else {
       element.removeAttribute("aria-invalid");
+      element.removeAttribute("aria-describedby");
     }
   }
   if (firstInvalid) {
     firstInvalid.focus();
-    showToast("Please fill in the required fields.");
     return false;
   }
   return true;
@@ -568,6 +697,15 @@ const SUBMITS = Object.freeze({
     }
     commit(result);
   },
+  "ask-edits"(form) {
+    if (!validateForm(form)) {
+      return;
+    }
+    const note = form.elements.editNote.value;
+    const id = form.dataset.id;
+    getState().ui.askEditsId = null;
+    commit(decideProposal(getState(), id, "changes-requested", note));
+  },
   message(form) {
     const file = form.elements.file?.files?.[0];
     const result = sendMessage(getState(), {
@@ -578,15 +716,6 @@ const SUBMITS = Object.freeze({
       form.reset();
     }
     commit(result, { chrome: false });
-  },
-  settings(form) {
-    commit(
-      saveSettings(getState(), {
-        displayName: form.elements.displayName.value,
-        defaultPage: form.elements.defaultPage.value,
-        alerts: form.elements.alerts.checked ? "on" : "",
-      }),
-    );
   },
 });
 
@@ -620,10 +749,16 @@ function dispatch(kind, name, element, event) {
 
 function boot() {
   const state = loadStore();
+  for (const file of state.files ?? []) {
+    if (file.status === "uploading") {
+      file.status = "ready";
+      file.progress = 100;
+    }
+  }
   applyAppearance(state.appearance);
   doc.getElementById("app").innerHTML = shellMarkup();
   slot("dialogs").innerHTML =
-    `${topicDialogMarkup()}${milestoneDialogMarkup()}${reviewDialogMarkup()}`;
+    `${topicDialogMarkup()}${milestoneDialogMarkup()}${reviewDialogMarkup()}${confirmDialogMarkup()}`;
   bindEvents(dispatch);
   win.addEventListener("hashchange", () => {
     getState().ui.query = "";
