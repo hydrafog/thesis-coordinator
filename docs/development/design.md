@@ -19,7 +19,7 @@ The table below lists the stylesheet layers in the exact import order declared b
 | Base | `base/reset.css` | Applies border-box sizing, root text scaling, page zoom, and screen-reader utility rules. |
 | Base | `base/elements.css` | Styles native headings, links, focus outlines, and the keyboard skip link. |
 | Layout | `layout/shell.css` | Positions the mobile bar, sticky left sidebar, topbar, workspace stage, right inspector drawer, and centered authentication card. |
-| Layout | `layout/grid.css` | Provides stack, split, cluster, and legacy two-column container helpers. |
+| Layout | `layout/grid.css` | Provides stack, split, cluster, and two-column container helpers. |
 | Components | `components/controls.css` | Styles buttons, segmented tabs, text fields, inline selects, search fields, choices, and disclosures. |
 | Components | `components/surfaces.css` | Styles editorial cards, section headings, metrics grids, key-value lists, milestone trees, resource rows, and date chips. |
 | Components | `components/data.css` | Styles aligned comparison tables, grade entry rows, and defense schedule agendas. |
