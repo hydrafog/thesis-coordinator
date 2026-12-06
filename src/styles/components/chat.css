@@ -37,7 +37,7 @@
 .chat__thread[aria-pressed="true"],
 .chat__thread[aria-current="page"] {
   background: var(--color-accent-tint);
-  border-color: transparent;
+  border-color: var(--color-accent-border);
   color: var(--accent-deep);
 }
 

@@ -1,6 +1,7 @@
 import {
   DossierItemType,
   ItemStatus,
+  MilestoneState,
   ThesisStatus,
   UserRole,
 } from "@prisma/client";
@@ -220,6 +221,12 @@ export async function lockSubmission(
     );
   }
   await submissionRepository.transition(submissionId, "LOCK", actor.id, null);
+  if (detail.milestoneId) {
+    await prisma.milestone.updateMany({
+      where: { id: detail.milestoneId, state: MilestoneState.PENDING },
+      data: { state: MilestoneState.COMPLETED, completedAt: new Date() },
+    });
+  }
   await dossierRepository.syncDossierItem(
     access.id,
     DossierItemType.FINAL_THESIS,

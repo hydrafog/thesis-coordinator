@@ -194,6 +194,10 @@
   cursor: pointer;
 }
 
+.tree-check--readonly {
+  cursor: default;
+}
+
 .tree-check:disabled {
   cursor: default;
   opacity: 0.72;
@@ -219,12 +223,13 @@
   transition: border-color var(--motion-duration-short) var(--ease-progressive);
 }
 
-.tree-check[aria-pressed="true"] .tree-check__box {
+.tree-check[aria-pressed="true"] .tree-check__box,
+.tree-check[data-done="true"] .tree-check__box {
   border-color: transparent;
   color: var(--color-text);
 }
 
-.tree-check:hover:not(:disabled) .tree-check__box {
+.tree-check:hover:not(:disabled):not(.tree-check--readonly) .tree-check__box {
   border-color: var(--accent);
 }
 
@@ -234,7 +239,8 @@
 }
 
 .tree-check[aria-pressed="true"] .tree-check__label,
-.tree-check:hover:not(:disabled) .tree-check__label {
+.tree-check[data-done="true"] .tree-check__label,
+.tree-check:hover:not(:disabled):not(.tree-check--readonly) .tree-check__label {
   color: var(--color-text);
 }
 

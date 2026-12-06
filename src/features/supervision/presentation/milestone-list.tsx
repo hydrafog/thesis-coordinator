@@ -27,6 +27,54 @@ function formatDueDate(iso: string): string {
   });
 }
 
+function TreeMilestoneRow({
+  item,
+  canToggle,
+  isPending,
+  onToggle,
+}: {
+  item: MilestoneView;
+  canToggle: boolean;
+  isPending: boolean;
+  onToggle: (id: string) => void;
+}) {
+  const done = item.state === "COMPLETED";
+  const inner = (
+    <>
+      <span className="tree-check__left">
+        <span className="tree-check__box" aria-hidden="true">
+          {done ? <Icon name="checkbox-fill" small /> : null}
+        </span>
+        <span className="tree-check__label">{item.title}</span>
+      </span>
+      <span className="mono muted">{formatDueDate(item.dueAt)}</span>
+    </>
+  );
+
+  if (!canToggle) {
+    return (
+      <div
+        className="tree-check tree-check--readonly"
+        data-done={done || undefined}
+      >
+        {inner}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      className="tree-check"
+      type="button"
+      disabled={isPending}
+      aria-pressed={done}
+      onClick={() => onToggle(item.id)}
+    >
+      {inner}
+    </button>
+  );
+}
+
 function TreeMilestoneItems({
   items,
   canToggle,
@@ -40,28 +88,16 @@ function TreeMilestoneItems({
 }) {
   return (
     <ul className="tree-list">
-      {items.map((item) => {
-        const done = item.state === "COMPLETED";
-        return (
-          <li key={item.id} className="tree-branch">
-            <button
-              className="tree-check"
-              type="button"
-              disabled={!canToggle || isPending}
-              aria-pressed={done}
-              onClick={() => onToggle(item.id)}
-            >
-              <span className="tree-check__left">
-                <span className="tree-check__box" aria-hidden="true">
-                  {done ? <Icon name="checkbox-fill" small /> : null}
-                </span>
-                <span className="tree-check__label">{item.title}</span>
-              </span>
-              <span className="mono muted">{formatDueDate(item.dueAt)}</span>
-            </button>
-          </li>
-        );
-      })}
+      {items.map((item) => (
+        <li key={item.id} className="tree-branch">
+          <TreeMilestoneRow
+            item={item}
+            canToggle={canToggle}
+            isPending={isPending}
+            onToggle={onToggle}
+          />
+        </li>
+      ))}
     </ul>
   );
 }

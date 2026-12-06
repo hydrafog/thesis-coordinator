@@ -1,4 +1,5 @@
 import {
+  MilestoneState,
   Prisma,
   SimilarityResolution,
   SimilarityState,
@@ -46,6 +47,21 @@ export class ReviewRepository {
           },
         },
       });
+      if (input.decision === "APPROVED") {
+        const sub = await tx.submission.findUnique({
+          where: { id: input.submissionId },
+          select: { milestoneId: true },
+        });
+        if (sub?.milestoneId) {
+          await tx.milestone.updateMany({
+            where: { id: sub.milestoneId, state: MilestoneState.PENDING },
+            data: {
+              state: MilestoneState.COMPLETED,
+              completedAt: new Date(),
+            },
+          });
+        }
+      }
       await tx.auditEvent.create({
         data: {
           actorId: input.authorId,

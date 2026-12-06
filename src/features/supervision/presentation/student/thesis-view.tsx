@@ -80,7 +80,7 @@ function ThesisCard({
         <MilestoneProgress milestones={milestones} />
       ) : null}
 
-      <MilestoneList milestones={milestones} canToggle variant="tree" />
+      <MilestoneList milestones={milestones} canToggle={false} variant="tree" />
     </article>
   );
 }

@@ -143,13 +143,10 @@ export async function toggleMilestoneState(
   const isStaff =
     actor.roles.includes(UserRole.ADMINISTRATOR) ||
     actor.roles.includes(UserRole.SECRETARY);
-  const isMember =
-    milestone.thesis.student.userId === actor.id ||
-    milestone.thesis.coordinator?.userId === actor.id;
-  if (!isStaff && !isMember) {
+  if (!isStaff && milestone.thesis.coordinator?.userId !== actor.id) {
     throw new DomainError(
       "forbidden",
-      "You cannot update milestones for this thesis.",
+      "Only the thesis coordinator can update milestone completion.",
     );
   }
 

@@ -5,16 +5,33 @@ import { getStorageConfig } from "@/core/config/app-config";
 let cached: { client: Client; bucket: string; region: string } | null = null;
 let bucketReady: Promise<void> | null = null;
 
+export function parseMinioEndpoint(raw: string): {
+  endPoint: string;
+  port: number;
+  useSSL: boolean;
+} {
+  const trimmed = raw.trim();
+  const normalized = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `http://${trimmed}`;
+  const endpoint = new URL(normalized);
+  const useSSL = endpoint.protocol === "https:";
+  return {
+    endPoint: endpoint.hostname,
+    port: endpoint.port ? Number(endpoint.port) : useSSL ? 443 : 80,
+    useSSL,
+  };
+}
+
 function connection() {
   if (cached) {
     return cached;
   }
   const config = getStorageConfig();
-  const endpoint = new URL(config.endpoint);
-  const useSSL = endpoint.protocol === "https:";
+  const { endPoint, port, useSSL } = parseMinioEndpoint(config.endpoint);
   const client = new Client({
-    endPoint: endpoint.hostname,
-    port: endpoint.port ? Number(endpoint.port) : useSSL ? 443 : 80,
+    endPoint,
+    port,
     useSSL,
     accessKey: config.accessKey,
     secretKey: config.secretKey,
