@@ -33,6 +33,10 @@ interface InspectorContextValue {
   closeInspector: () => void;
   triggers: TopbarTriggerItem[];
   setTriggers: (items: TopbarTriggerItem[]) => void;
+  primaryAction: React.ReactNode;
+  setPrimaryAction: (node: React.ReactNode) => void;
+  subtitleOverride: string | null;
+  setSubtitleOverride: (text: string | null) => void;
 }
 
 const InspectorContext = createContext<InspectorContextValue | null>(null);
@@ -40,6 +44,8 @@ const InspectorContext = createContext<InspectorContextValue | null>(null);
 export function InspectorProvider({ children }: { children: React.ReactNode }) {
   const [active, setActive] = useState<InspectorPayload | null>(null);
   const [triggers, setTriggers] = useState<TopbarTriggerItem[]>([]);
+  const [primaryAction, setPrimaryAction] = useState<React.ReactNode>(null);
+  const [subtitleOverride, setSubtitleOverride] = useState<string | null>(null);
 
   const closeInspector = useCallback(() => {
     setActive(null);
@@ -54,18 +60,12 @@ export function InspectorProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!active) {
-      return;
-    }
+    if (!active) return;
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setActive(null);
-      }
+      if (event.key === "Escape") setActive(null);
     }
     document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [active]);
 
   const value = useMemo<InspectorContextValue>(
@@ -76,8 +76,20 @@ export function InspectorProvider({ children }: { children: React.ReactNode }) {
       closeInspector,
       triggers,
       setTriggers,
+      primaryAction,
+      setPrimaryAction,
+      subtitleOverride,
+      setSubtitleOverride,
     }),
-    [active, openInspector, toggleInspector, closeInspector, triggers],
+    [
+      active,
+      openInspector,
+      toggleInspector,
+      closeInspector,
+      triggers,
+      primaryAction,
+      subtitleOverride,
+    ],
   );
 
   return (
@@ -97,20 +109,40 @@ export function useInspector(): InspectorContextValue {
       closeInspector: () => undefined,
       triggers: [],
       setTriggers: () => undefined,
+      primaryAction: null,
+      setPrimaryAction: () => undefined,
+      subtitleOverride: null,
+      setSubtitleOverride: () => undefined,
     };
   }
   return ctx;
 }
 
-export function PageTopbarTriggers({ items }: { items: TopbarTriggerItem[] }) {
-  const { setTriggers } = useInspector();
+export function PageTopbarTriggers({
+  items,
+  primaryAction = null,
+  subtitle = null,
+}: {
+  items: TopbarTriggerItem[];
+  primaryAction?: React.ReactNode;
+  subtitle?: string | null;
+}) {
+  const { setTriggers, setPrimaryAction, setSubtitleOverride } = useInspector();
 
   useEffect(() => {
     setTriggers(items);
-    return () => {
-      setTriggers([]);
-    };
+    return () => setTriggers([]);
   }, [items, setTriggers]);
+
+  useEffect(() => {
+    setPrimaryAction(primaryAction);
+    return () => setPrimaryAction(null);
+  }, [primaryAction, setPrimaryAction]);
+
+  useEffect(() => {
+    setSubtitleOverride(subtitle);
+    return () => setSubtitleOverride(null);
+  }, [subtitle, setSubtitleOverride]);
 
   return null;
 }

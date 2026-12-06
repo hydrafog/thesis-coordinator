@@ -50,13 +50,16 @@ function Topbar({
   title,
   subtitle,
   triggers,
+  primaryAction,
   active,
 }: {
   title: string;
   subtitle: string;
   triggers: TopbarTriggerItem[];
+  primaryAction: React.ReactNode;
   active: InspectorPayload | null;
 }) {
+  const hasActions = triggers.length > 0 || Boolean(primaryAction);
   return (
     <header className="topbar">
       <div className="topbar__heading">
@@ -65,7 +68,7 @@ function Topbar({
           {title}
         </h1>
       </div>
-      {triggers.length > 0 ? (
+      {hasActions ? (
         <div className="topbar__actions">
           {triggers.map((item) => {
             const expanded = active?.id === item.id;
@@ -86,6 +89,7 @@ function Topbar({
               </button>
             );
           })}
+          {primaryAction}
         </div>
       ) : null}
     </header>
@@ -96,12 +100,14 @@ export function ShellMain({
   title,
   subtitle,
   triggers,
+  primaryAction,
   active,
   children,
 }: {
   title: string;
   subtitle: string;
   triggers: TopbarTriggerItem[];
+  primaryAction: React.ReactNode;
   active: InspectorPayload | null;
   children: React.ReactNode;
 }) {
@@ -111,6 +117,7 @@ export function ShellMain({
         title={title}
         subtitle={subtitle}
         triggers={triggers}
+        primaryAction={primaryAction}
         active={active}
       />
 

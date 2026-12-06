@@ -9,7 +9,6 @@ export interface ShellNavItem {
   href: string;
   label: string;
   icon: string;
-  badge?: number;
 }
 
 export interface ShellNavGroup {
@@ -43,8 +42,6 @@ function NavLinkItem({
   onNavigate: () => void;
 }) {
   const isCurrent = matchesHref(pathname, item.href);
-  const badgeCount =
-    typeof item.badge === "number" && item.badge > 0 ? item.badge : null;
   return (
     <li>
       <Link
@@ -55,14 +52,6 @@ function NavLinkItem({
       >
         <Icon name={item.icon} small />
         <span className="nav-link__label">{item.label}</span>
-        {badgeCount !== null ? (
-          <span
-            className="nav-link__badge"
-            aria-label={`${badgeCount} pending`}
-          >
-            {badgeCount > 99 ? "99+" : badgeCount}
-          </span>
-        ) : null}
       </Link>
     </li>
   );

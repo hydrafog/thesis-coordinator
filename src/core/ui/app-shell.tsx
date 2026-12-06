@@ -41,20 +41,21 @@ const ROUTE_TITLES: Record<string, string> = {
 };
 
 const ROUTE_SUBTITLES: Record<string, string> = {
-  "/overview": "Supervision overview",
-  "/onboarding": "Account & verification",
-  "/proposals": "Thesis advisors",
-  "/supervision": "Thesis supervision",
-  "/messages": "Advisor conversation",
-  "/defense": "End of term",
-  "/students": "Supervision & feedback",
-  "/coordinator/messages": "Student conversations",
-  "/coordinator/schedule": "End of term",
-  "/accounts": "Administration",
-  "/committees": "Administration",
-  "/admin/schedule": "Administration",
-  "/dossiers": "Administration",
-  "/reports": "Administration",
+  "/overview": "Pending topic requests and upcoming student deadlines",
+  "/onboarding": "Account details, verification, and display preferences",
+  "/proposals": "Choose an advisor with open student spots",
+  "/supervision": "Thesis milestones, drafts, and advisor feedback",
+  "/messages": "Direct messages with your advisor",
+  "/defense": "Required final items, defense slot, and final grade",
+  "/students":
+    "Topic requests, active students, chapter feedback, and deadlines",
+  "/coordinator/messages": "Private supervision messages with your students",
+  "/coordinator/schedule": "End-of-term defense schedule and committee grading",
+  "/accounts": "User accounts, roles, and access status",
+  "/committees": "Examination committees and faculty assignments",
+  "/admin/schedule": "20-minute defense sessions and room assignments",
+  "/dossiers": "Defense dossier review and verification",
+  "/reports": "Lifecycle counts, exports, and audit log",
 };
 
 function useBodyNavOpenClass(navOpen: boolean) {
@@ -78,13 +79,14 @@ function useCloseInspectorOnRouteChange(
 function AppShellInner({ children, ...sidebarProps }: AppShellProps) {
   const pathname = usePathname();
   const [navOpen, setNavOpen] = useState(false);
-  const { active, triggers, closeInspector } = useInspector();
+  const { active, triggers, primaryAction, subtitleOverride, closeInspector } =
+    useInspector();
 
   useBodyNavOpenClass(navOpen);
   useCloseInspectorOnRouteChange(pathname, closeInspector);
 
   const title = ROUTE_TITLES[pathname] ?? "Thesara";
-  const subtitle = ROUTE_SUBTITLES[pathname] ?? "";
+  const subtitle = subtitleOverride ?? ROUTE_SUBTITLES[pathname] ?? "";
   const firstTrigger = triggers[0] ?? null;
 
   return (
@@ -111,6 +113,7 @@ function AppShellInner({ children, ...sidebarProps }: AppShellProps) {
         title={title}
         subtitle={subtitle}
         triggers={triggers}
+        primaryAction={primaryAction}
         active={active}
       >
         {children}

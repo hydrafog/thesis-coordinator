@@ -15,6 +15,7 @@ import {
 } from "./thesis-view/use-inspectors";
 
 export interface StudentThesisViewProps extends ThesisInspectorProps {
+  studentFirstName?: string;
   thesisTitle: string;
   milestones: MilestoneView[];
   draftsSection: React.ReactNode;
@@ -85,14 +86,17 @@ function ThesisCard({
 }
 
 export function StudentThesisView(props: StudentThesisViewProps) {
-  const { thesisTitle, milestones, draftsSection } = props;
+  const { studentFirstName, thesisTitle, milestones, draftsSection } = props;
   const { toggleInspector } = useInspector();
   const openTopic = useTopicInspector(toggleInspector, props);
   const triggers = useThesisTriggers(toggleInspector, props);
+  const subtitle = studentFirstName
+    ? `Welcome back, ${studentFirstName}`
+    : null;
 
   return (
     <main className="stack" id="main">
-      <PageTopbarTriggers items={triggers} />
+      <PageTopbarTriggers items={triggers} subtitle={subtitle} />
 
       <ThesisCard
         thesisTitle={thesisTitle}

@@ -23,23 +23,17 @@ async function enrichConversations(
     conversations.length > 0
       ? await prisma.conversation.findMany({
           where: { id: { in: conversations.map((c) => c.id) } },
-          select: {
-            id: true,
-            thesisId: true,
-            thesis: { select: { status: true } },
-          },
+          select: { id: true, thesisId: true },
         })
       : [];
-  const metadataById = new Map(metadataRows.map((row) => [row.id, row]));
+  const thesisByConv = new Map(
+    metadataRows.map((row) => [row.id, row.thesisId]),
+  );
 
-  return conversations.map((conversation) => {
-    const meta = metadataById.get(conversation.id);
-    return {
-      ...conversation,
-      thesisId: meta?.thesisId ?? null,
-      thesisStatus: meta?.thesis?.status ?? null,
-    };
-  });
+  return conversations.map((conversation) => ({
+    ...conversation,
+    thesisId: thesisByConv.get(conversation.id) ?? null,
+  }));
 }
 
 function MessagesLocked({ basePath }: { basePath: string }) {
@@ -82,6 +76,10 @@ export async function MessagesWorkspace({
   }
 
   const messages = await loadMessages(user, active.id);
+  const unreadTotal = enrichedConversations.reduce(
+    (sum, item) => sum + item.unreadCount,
+    0,
+  );
   const singleClass = enrichedConversations.length <= 1 ? " chat--single" : "";
 
   return (
@@ -99,6 +97,7 @@ export async function MessagesWorkspace({
         thesisTitle={active.thesisTitle}
         thesisId={active.thesisId}
         basePath={basePath}
+        unreadCount={unreadTotal}
         initialMessages={messages}
         maxBytes={getMaxUploadBytes()}
       />

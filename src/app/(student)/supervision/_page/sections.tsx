@@ -132,12 +132,14 @@ function resolveAdvisorName(thesisDetail: ThesisDetail): string {
 }
 
 export function SupervisionThesisView({
+  studentFirstName,
   workspace,
   maxBytes,
   thesisDetail,
   assignment,
   milestones,
 }: {
+  studentFirstName?: string;
   workspace: StudentWorkspace;
   maxBytes: number;
   thesisDetail: ThesisDetail;
@@ -153,6 +155,7 @@ export function SupervisionThesisView({
 
   return (
     <StudentThesisView
+      studentFirstName={studentFirstName}
       thesisTitle={thesisDetail?.title ?? "My Thesis"}
       description={
         latestProposal?.description ?? thesisDetail?.description ?? ""

@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import React, { useMemo } from "react";
+import { EmptyState } from "@/core/ui/empty-state";
 import type { InspectorPayload, TopbarTriggerItem } from "@/core/ui/inspector";
+import { formatShortDate } from "@/lib/utils/date";
+import type { MilestoneView } from "../../../domain/milestone";
+import { AlertsInspectorBody, type AlertItem } from "../topbar-triggers";
 import {
   AdvisorInspectorBody,
-  FilesInspectorBody,
   TopicInspectorBody,
   type ThesisInspectorProps,
 } from "./inspectors";
@@ -28,13 +31,49 @@ export function useTopicInspector(
   );
 }
 
+function buildStudentAlerts(milestones: MilestoneView[]): AlertItem[] {
+  return milestones
+    .filter((m) => m.state === "PENDING")
+    .slice(0, 3)
+    .map((m) => ({
+      id: `ms-${m.id}`,
+      icon: "calendar-line",
+      title: m.title,
+      text: `Due ${formatShortDate(m.dueAt)}`,
+      time: formatShortDate(m.dueAt),
+    }));
+}
+
 export function useThesisTriggers(
   toggleInspector: ToggleInspector,
-  props: ThesisInspectorProps,
+  props: ThesisInspectorProps & { milestones: MilestoneView[] },
 ) {
-  const { advisorName, submissions } = props;
+  const { advisorName, milestones } = props;
+  const alerts = useMemo(() => buildStudentAlerts(milestones), [milestones]);
+
   return useMemo<TopbarTriggerItem[]>(
     () => [
+      {
+        id: "updates",
+        label: alerts.length > 0 ? `Alerts (${alerts.length})` : "Alerts",
+        icon: "notification-line",
+        dot: alerts.length > 0,
+        onSelect: () =>
+          toggleInspector({
+            id: "updates",
+            title: "Alerts",
+            subtitle: `${alerts.length} ${alerts.length === 1 ? "recent item" : "recent items"}`,
+            body:
+              alerts.length > 0 ? (
+                <AlertsInspectorBody items={alerts} />
+              ) : (
+                <EmptyState
+                  title="No alerts right now"
+                  text="New messages, feedback, and proposal updates appear here."
+                />
+              ),
+          }),
+      },
       {
         id: "advisor",
         label: "Advisor",
@@ -47,24 +86,7 @@ export function useThesisTriggers(
             body: <AdvisorInspectorBody {...props} />,
           }),
       },
-      {
-        id: "files",
-        label: "Files",
-        icon: "folder-2-line",
-        onSelect: () =>
-          toggleInspector({
-            id: "files",
-            title: "Uploaded files",
-            subtitle: "PDF or ZIP up to 50 MB",
-            body: (
-              <FilesInspectorBody
-                submissions={submissions}
-                assignmentDownloadUrl={props.assignmentDownloadUrl}
-              />
-            ),
-          }),
-      },
     ],
-    [toggleInspector, advisorName, submissions, props],
+    [toggleInspector, advisorName, alerts, props],
   );
 }

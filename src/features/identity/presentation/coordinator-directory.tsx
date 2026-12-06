@@ -1,5 +1,11 @@
 "use client";
 
+import React, { useMemo } from "react";
+import Link from "next/link";
+import {
+  PageTopbarTriggers,
+  type TopbarTriggerItem,
+} from "@/core/ui/inspector";
 import type { ProposalView } from "@/features/proposals/domain/proposal";
 import type { CoordinatorDirectoryItem } from "../domain/user";
 import {
@@ -27,9 +33,19 @@ export function CoordinatorDirectory({
   hasStudentProfile,
 }: CoordinatorDirectoryProps) {
   const directory = useCoordinatorDirectory({ initialCoordinators, proposals });
+  const emptyTriggers = useMemo<TopbarTriggerItem[]>(() => [], []);
+  const backAction = useMemo(
+    () => (
+      <Link className="btn" href="/supervision">
+        Back to My Thesis
+      </Link>
+    ),
+    [],
+  );
 
   return (
     <div className="stack">
+      <PageTopbarTriggers items={emptyTriggers} primaryAction={backAction} />
       <CapacitySubscriptions
         coordinators={initialCoordinators}
         onCapacityChanged={directory.handleCapacityChanged}

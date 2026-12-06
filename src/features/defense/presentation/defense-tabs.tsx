@@ -108,10 +108,36 @@ export function DefenseTabs({
     [slots, query],
   );
 
-  const triggers = useMemo<TopbarTriggerItem[]>(
-    () => [committeesTrigger(toggleInspector, committees, slots.length)],
-    [toggleInspector, committees, slots.length],
-  );
+  const triggers = useMemo<TopbarTriggerItem[]>(() => {
+    if (activeTab === "grading") {
+      return [
+        {
+          id: "grade-candidate",
+          label: "Candidate details",
+          icon: "user-3-line",
+          onSelect: () =>
+            toggleInspector({
+              id: "grade-candidate",
+              title: "Candidate details",
+              subtitle:
+                slots.length > 0
+                  ? `${slots.length} scheduled ${slots.length === 1 ? "slot" : "slots"}`
+                  : "No candidates scheduled",
+              body:
+                slots.length > 0 ? (
+                  <CommitteesInspectorBody committees={committees} />
+                ) : (
+                  <EmptyState
+                    title="No candidate selected"
+                    text="Scheduled defense candidates appear here once slots are published."
+                  />
+                ),
+            }),
+        },
+      ];
+    }
+    return [committeesTrigger(toggleInspector, committees, slots.length)];
+  }, [activeTab, toggleInspector, committees, slots.length]);
 
   return (
     <div className="stack">

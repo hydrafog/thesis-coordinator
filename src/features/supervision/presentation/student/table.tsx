@@ -4,6 +4,7 @@ import React from "react";
 import type { ProposalView } from "@/features/proposals/domain/proposal";
 import type { SupervisedThesisOption } from "../../domain/assignment";
 import type { MilestoneView } from "../../domain/milestone";
+import { AdvisorTopbarTriggers } from "./topbar-triggers";
 import { useStudentTable } from "./table/use-table";
 import {
   AddDeadlineDialog,
@@ -37,6 +38,8 @@ export function StudentTable(props: StudentTableProps) {
 
   return (
     <div className="stack">
+      <AdvisorTopbarTriggers proposals={proposals} milestones={milestones} />
+
       <StudentTableTabs
         initialTab={initialTab}
         acceptedCount={acceptedCount}

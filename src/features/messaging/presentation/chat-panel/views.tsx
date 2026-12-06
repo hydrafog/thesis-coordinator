@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Button } from "@/core/ui/button";
 import { FileIcon, Icon } from "@/core/ui/icon";
+import { Person } from "@/core/ui/person";
 import { formatClock } from "@/lib/utils/date";
 import {
   MAX_MESSAGE_LENGTH,
@@ -13,7 +14,7 @@ import {
 import { AttachmentPicker } from "../attachment-picker";
 import type { ChatComposerState } from "./use-composer";
 
-interface QuickLink {
+export interface QuickLink {
   href: string;
   label: string;
 }
@@ -23,11 +24,11 @@ export function quickLinkFor(
   thesisId: string | null | undefined,
 ): QuickLink | null {
   return basePath === "/messages"
-    ? { href: "/supervision", label: "My Thesis" }
+    ? { href: "/supervision", label: "Open My Thesis" }
     : basePath === "/coordinator/messages" && thesisId
       ? {
           href: `/students?tab=feedback&thesisId=${encodeURIComponent(thesisId)}`,
-          label: "Chapter feedback",
+          label: "Open Chapter Feedback",
         }
       : null;
 }
@@ -35,25 +36,94 @@ export function quickLinkFor(
 export function ChatHead({
   counterpartName,
   thesisTitle,
+  onOpenDetails,
+}: {
+  counterpartName: string;
+  thesisTitle: string;
+  onOpenDetails: () => void;
+}) {
+  return (
+    <header className="chat__head">
+      <Person
+        name={counterpartName}
+        sub={thesisTitle || "Thesis supervision"}
+        size="md"
+      />
+      <Button
+        size="sm"
+        icon={<Icon name="layout-rightbar-open-line" small />}
+        onClick={onOpenDetails}
+      >
+        Thesis and files
+      </Button>
+    </header>
+  );
+}
+
+export function ThreadDetailsInspectorBody({
+  counterpartName,
+  thesisTitle,
+  messages,
   quickLink,
 }: {
   counterpartName: string;
   thesisTitle: string;
+  messages: MessageView[];
   quickLink: QuickLink | null;
 }) {
+  const files = messages.flatMap((m) =>
+    m.attachments.map((att) => ({ ...att, createdAt: m.createdAt })),
+  );
+
   return (
-    <header className="chat__head">
-      <div>
-        <h2 className="section__label">{counterpartName}</h2>
-        <p className="muted">{thesisTitle}</p>
+    <div className="stack">
+      <div className="section">
+        <h3 className="section__label">Shared attachments</h3>
+        {files.length === 0 ? (
+          <p className="muted-block">No files shared in this conversation.</p>
+        ) : (
+          <div className="resource-list">
+            {files.map((file) => (
+              <div key={file.id} className="resource-row">
+                <div className="resource-row__top">
+                  <div className="resource-row__info">
+                    <FileIcon fileName={file.fileName} small />
+                    <span className="resource-row__name" title={file.fileName}>
+                      {file.fileName}
+                    </span>
+                  </div>
+                  <a className="btn btn--ghost btn--sm" href={file.downloadUrl}>
+                    <Icon name="download-2-line" small />
+                    <span>Download</span>
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-      {quickLink && (
-        <Link className="btn btn--outline btn--sm" href={quickLink.href}>
-          <Icon name="document-2-line" small />
-          <span>{quickLink.label}</span>
-        </Link>
-      )}
-    </header>
+
+      <div className="section">
+        <h3 className="section__label">Thesis details</h3>
+        <div className="kv">
+          <div className="kv__row">
+            <span className="kv__key">Topic</span>
+            <span className="kv__value">{thesisTitle}</span>
+          </div>
+          <div className="kv__row">
+            <span className="kv__key">Participant</span>
+            <span className="kv__value">{counterpartName}</span>
+          </div>
+        </div>
+        {quickLink ? (
+          <div className="cluster">
+            <Link className="btn btn--primary btn--sm" href={quickLink.href}>
+              {quickLink.label}
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -112,7 +182,7 @@ export function MessageLog({
     >
       {messages.length === 0 ? (
         <p className="muted-block">
-          No messages yet. Send a message to {counterpartName}.
+          No messages yet. Write a message to {counterpartName}.
         </p>
       ) : (
         messages.map((message) => (
@@ -127,43 +197,14 @@ export function MessageLog({
   );
 }
 
-function ComposerInput({
-  conversationId,
-  composer,
-}: {
-  conversationId: string;
-  composer: ChatComposerState;
-}) {
-  return (
-    <>
-      <label className="sr-only" htmlFor={`message-${conversationId}`}>
-        Write a message
-      </label>
-      <textarea
-        className="textarea"
-        id={`message-${conversationId}`}
-        rows={1}
-        maxLength={MAX_MESSAGE_LENGTH}
-        placeholder="Write a message"
-        value={composer.text}
-        onChange={composer.handleTextChange}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            composer.formRef.current?.requestSubmit();
-          }
-        }}
-      />
-    </>
-  );
-}
-
 export function ChatComposer({
   conversationId,
+  counterpartName,
   maxBytes,
   composer,
 }: {
   conversationId: string;
+  counterpartName: string;
   maxBytes: number;
   composer: ChatComposerState;
 }) {
@@ -185,7 +226,24 @@ export function ChatComposer({
           onChange={setFile}
           onError={setError}
         />
-        <ComposerInput conversationId={conversationId} composer={composer} />
+        <label className="sr-only" htmlFor={`message-${conversationId}`}>
+          Write a message
+        </label>
+        <textarea
+          className="textarea"
+          id={`message-${conversationId}`}
+          rows={1}
+          maxLength={MAX_MESSAGE_LENGTH}
+          placeholder={`Message ${counterpartName}`}
+          value={composer.text}
+          onChange={composer.handleTextChange}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              composer.formRef.current?.requestSubmit();
+            }
+          }}
+        />
         <Button type="submit" variant="primary" disabled={sending}>
           <Icon name="send-line" small />
           <span>Send</span>
@@ -197,7 +255,7 @@ export function ChatComposer({
         </p>
       ) : (
         <p className="chat__composer-note">
-          PDF or ZIP, up to {Math.floor(maxBytes / 1_048_576)} MB.
+          PDF or ZIP up to {Math.floor(maxBytes / 1_048_576)} MB.
         </p>
       )}
     </form>

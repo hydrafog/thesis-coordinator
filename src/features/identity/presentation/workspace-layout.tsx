@@ -6,7 +6,6 @@ import { AppShell } from "@/core/ui/app-shell";
 import { signOutAction } from "../actions";
 import { findIdentityProfile } from "../data/user-repository";
 import { formatPrimaryRole, navigationForRoles } from "../domain/role";
-import { loadNavBadges } from "./workspace-layout/badges";
 
 export async function WorkspaceLayout({
   children,
@@ -23,21 +22,7 @@ export async function WorkspaceLayout({
   const userEmail = profile?.email ?? "";
   const roles = profile?.roles ?? sessionUser.roles;
   const { demoAuthEnabled } = getAuthConfig();
-
-  let badges: Record<string, number> = {};
-  try {
-    badges = await loadNavBadges(sessionUser.id, roles);
-  } catch {
-    badges = {};
-  }
-
-  const navigation = navigationForRoles(roles).map((group) => ({
-    ...group,
-    items: group.items.map((item) => ({
-      ...item,
-      badge: badges[item.href],
-    })),
-  }));
+  const navigation = navigationForRoles(roles);
 
   return (
     <AppShell
