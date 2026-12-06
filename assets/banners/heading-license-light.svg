@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" role="img" aria-label="Thesara Section Banner 03 License">
+  <defs>
+    <style>
+      @font-face {
+        font-family: 'Darker Grotesque';
+        font-weight: 800;
+        src: url('data:font/woff2;base64,d09GMgABAAAAAAQQABAAAAAAB/QAAAO2AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbdBwoBmA/U1RBVCoAZBEICoNYgwILEgABNgIkAyAEIAWFDAcgDAcbdgbIBB4Iz/o301TJGjlpCWVdnz5o5H+OmS6fJ1gLT6Xir9uiA3ggGw2zLiJMD1zuAdvAu0fbeAQQhGSSCB5s/m1AZT1ZyJq6lh5Clif9q6BG6SL4V0QtzXpXccRcl1FB4kBYJEm9xqSxHokFwyKQZV7IEUDkBOuRNrIRG8HhBGtyUzrxoUXHmiePlgNAczhCjJHFH8uILkSESy/2yZ9oa2+r5UF0upX1/78JOZanxSbglC2ZzpXZjEzfBzhEiPILk5C7jHm/EORwetrsFp0s4GwQNYYT4hQ6LGGE1W3XqaaWRlpoo3vv1UqXmF+Y95v3mXebd5p3mLfMXI0qnzBNQhm0wxMGaIL4aJTd1qNdeTqZJYxCUfQgxToZlNdrDVamNKs6efTrr/e/Ab+gHfPaa2vU8+9/XD36VQ58TTvmmRdStQtffVWzBhOEhgrS9Vs1pUcE5kQw9enGJU1Rh1SpWrVBbZ7Hvi60A8+66qrHtGPuuOIccdDdT7/++vMPp14w+f8C9aDr775dPfpJDrzrqddee+4h/dxXXy094Nvnvu2eeyflHXY42w8qbzmQMUabDjmopqvTU1gxefZ+g3//kNTdO9g10D3ek/JRyOB+51TOeIvIyT7P2LT/h1MfHpM1yRHhobtDHwo3NEN9xtAMXs7Yk7FbGvsZ3JK1f/YXp/4n/98v+/VL/5PEqOlD0fXp21py9yg5zjfKN8XU3/dZcPzyjy1hTbFvpKaWF9Usrm8sXdha2V8dSDzxoMfDtx+VkrDvT60hLTGvlWWmllcvrgd4wzfDB0nJ46Elvzksli+r3G/tCHksXPvh6vGHma7/v7MHW+5AsL0X3N68N21i+0bT9f96e/DzrnDIRsrkKGESnpIjjqNMvEmZXCRfFhLPSyvGOhjAzuyXWWHx3jmzyv6xSnGKpEdFE0WQI2IokhDhoFho4MF2pZ1ipYjDKTay6CGHkEdKghAEEYFiu/BRqGU3frxMUoWLZWboZ5YFDObxu5l+3PgoIl1Y52MaLwu48bPiNJ2Fb10mDRdeDNJpp44WapjEyxKzeKlHkws/TufDQ4BZdqwHff04M7EwdxWdTNLIsHOLMZjDj0v7u49hMkijkDSyKGAUFruNdtqopXh1ZJfPIMDyqIqxvXSRmR5bjQs3e6jhEXeRThYZZFKITg/zYxqcFTrKyEWYHm+pJPAIHHoH+9DZ/CAWg4XWiwNMkcY0LlZIZ4rZPpxVOKfqZ4F0SuRb/vTDzHPJwoq+U5iH3agcBwA=') format('woff2');
+      }
+      @font-face {
+        font-family: 'Space Grotesk';
+        font-weight: 500;
+        src: url('data:font/woff2;base64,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') format('woff2');
+      }
+      @font-face {
+        font-family: 'Space Grotesk';
+        font-weight: 600;
+        src: url('data:font/woff2;base64,d09GMgABAAAAAAT0AA8AAAAACQwAAASYAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG4EMHIIMBmA/U1RBVBwARBEICoUYhE8LFgABNgIkAygEIAWEMgcgDAcbqQfIxId/z69zb1Il1ch5JPvA1AsmM25WxABquxC/BvH5329WHudwOpHulRAJzVr4T9ALnkRtqqV6FI3maYm1lVQX95BN2NRHJSvMmAYEAIdwpIKWV9a3wzw34hFhBouxo1PomR13idBf+MqQBYUeJE4RTWqUIxUMfW0hIWEkjOpAENqb4yN7AT2IaNgSjzm5huv9iIVmTLTPI3fCNWJDquiddyHeIXrnEekREEjQotBgax/lZHxf6bAZHmxGLfIRCmuiWGJOlkBhgPYFnBTRS2th+NgkEFSVQakH01wJgoVcYKnQUOIUbLId1shq6H6usJ/UQ5MRvQxYmku7o62iPtrtrTudQgaRSsLS1fU4ttRmCNc+hirrcHI3BKQxH13+DOewN5BwAeTOlI7+QLcLCNEUkZfQt1hpiF45OeUhtwiQSVhMYicli2Too8m0jyUjTVUvQ+rX6ln1dBbbizSvqrDcwB18i+e54wChkNUI/wiWjZPpyEMPf67Vagw3myPXms0jvgDRyEHepPjBSue5UZMSJBo5wBl958FK/i7fTiLv4pUdkLZ3EvnVqGXPfkjknZzvOMARORjkFf8eQHrtvfDFd90HjPgChMhBXvED0vlOJUiIHOB85wHJP+ILBAjhIfl5JUiIvPMox5EuYiQmtINX/H5AOn++wxcI7bp/B698SOQPOI50EY58rR04AWn3eKVtsku2k2x/ecea63ombKPC6IStp+pya3pXeH5mcQEKMovzQZ51X1bxkZtXCqtWCitXbf8TlQ+sDHnp0v7fV69e+09EZHrEwrYlSYnFDWHJyXWh22PZyLNf+Pa/JVkXo9R07Z3blFe23nnTtdfdcdPWV5Q7tl072VTb1fJua0tHdW1TV/O7bfUdSDI1XpVVNlWz0GMpaK0qL68rTTOExz0VsXn9bxst4tQfD315vSUmtTcyp6mYLy+2eTLxDl/aU1Tbrot7bK3QtGxFdWhJ0UCM6e2KtFoxw1SyKyV8c8Va7DLUtbZUllS1ttTVt7RUlVS2tNRWhNaG1ofVhIb1hNWH9oKWeFaCc1owmgeFbnr6L7S7ASwlraSVbkes+g/NpdsRStrJID2IqFG8gh4tXTJ67/srCnRDlvz/9Qzzk1/49KHQ+0933GxT37z8LXuaHZeslREl0YeacMoF9c1L2WwpFetOjtmAQah4L92MdDqECCJi6cqIziGWSAgt0jlEtVD1fugxWldXrMFwxQxw1ZkQaxgl9+PiTUMQj9MaCjP2ahjkY/N29rdGg5WY02gRi1K1GZkwfoMARgBdGMc0JjEFz26mBw64kYuk4C43bHBhGg54pDtxIeFvzCERdrgwiSQ0oRL1aIMDI7BhHFVwwQ5PYOjGLBLQ9vE8plEKO+Ywhk6Mw2XhITtECEhFIpI3y8TVykMl6pBnkbTePAkv5jACl85uwsi00F8GOxy4Onki8Sw6SN7VBbRjysK6raH5kczAphkvgTcLWea43XL36OyMT2L650wvRpEIG+wymoSJgNH7pzECEbOJgJsDYhE42M0TMOmP6Qf3VB9C6rDZ+x5RN73G3gwAAAA=') format('woff2');
+      }
+    </style>
+  </defs>
+  <rect x="0.75" y="0.75" width="1198.5" height="118.5" rx="6" fill="#FFFFFF" stroke="#E2E2DE" stroke-width="1.5"/>
+  <rect x="24" y="22" width="76" height="76" rx="6" fill="#EBF2FA" stroke="#C9DCF2" stroke-width="1.25"/>
+  <g fill="none" stroke="#1B1C1E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="62" y1="40" x2="62" y2="78"/>
+    <rect x="49" y="77" width="26" height="4" rx="1.5" fill="#1B1C1E" stroke="none"/>
+    <line x1="42" y1="47" x2="82" y2="47"/>
+    <circle cx="62" cy="41" r="2.6" fill="#3569A8" stroke="none"/>
+    <path d="M 45 47 L 39 63 L 51 63 Z" stroke-width="2"/>
+    <path d="M 38 63 Q 45 71, 52 63 Z" fill="#EBF2FA" stroke="#1B1C1E" stroke-width="2.2"/>
+    <path d="M 79 47 L 73 63 L 85 63 Z" stroke-width="2"/>
+    <path d="M 72 63 Q 79 71, 86 63 Z" fill="#EBF2FA" stroke="#1B1C1E" stroke-width="2.2"/>
+  </g>
+  <line x1="124" y1="26" x2="124" y2="94" stroke="#E2E2DE" stroke-width="1.25"/>
+  <text x="150" y="61" fill="#1B1C1E" font-family="'Darker Grotesque', ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="800" letter-spacing="0.16em">LICENSE</text>
+  <text x="152" y="89" fill="#5C5E63" font-family="'Space Grotesk', ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="500" letter-spacing="0.14em">OPEN-SOURCE TERMS &amp; USAGE</text>
+  <rect x="1064" y="39" width="108" height="42" rx="4" fill="#EBF2FA" stroke="#C9DCF2" stroke-width="1.25"/>
+  <polygon points="1082,54 1114,54 1114,64 1098,58 1082,64" fill="#3569A8"/>
+  <text x="1154" y="66" text-anchor="end" fill="#244A7A" font-family="'Space Grotesk', ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="0.12em">03</text>
+</svg>
