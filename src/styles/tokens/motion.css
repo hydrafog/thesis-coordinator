@@ -1,49 +1,46 @@
 :root {
+  --ease-progressive: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
+
   --motion-duration-instant: 0ms;
   --motion-duration-reduced: 50ms;
-  --motion-duration-xxshort: 50ms;
-  --motion-duration-xshort: 100ms;
-  --motion-duration-short: 150ms;
-  --motion-duration-medium: 200ms;
-  --motion-duration-long: 250ms;
-  --motion-duration-xlong: 400ms;
-  --motion-duration-xxlong: 600ms;
+  --motion-duration-short: 320ms;
+  --motion-duration-medium: 480ms;
+  --motion-duration-long: 580ms;
+  --motion-duration-braille: 780ms;
 
-  --motion-ease-in: cubic-bezier(0.6, 0, 0.8, 0.6);
-  --motion-ease-out: cubic-bezier(0, 0.4, 0, 1);
-  --motion-ease-out-subtle: cubic-bezier(0.4, 1, 0.6, 1);
-  --motion-ease-in-out: cubic-bezier(0.4, 0, 0, 1);
-  --motion-ease-cubic: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-ease-out: var(--ease-progressive);
+  --motion-ease-out-subtle: var(--ease-progressive);
+  --motion-ease-in: var(--ease-exit);
+  --motion-ease-in-out: var(--ease-progressive);
 
-  --motion-button-duration: var(--motion-duration-xshort);
-  --motion-button-ease: var(--motion-ease-out-subtle);
+  --motion-button-duration: var(--motion-duration-short);
+  --motion-button-ease: var(--ease-progressive);
+  --motion-tab-duration: var(--motion-duration-short);
+  --motion-tab-ease: var(--ease-progressive);
 
-  --motion-modal-enter-duration: var(--motion-duration-long);
-  --motion-modal-enter-ease: var(--motion-ease-in-out);
+  --motion-panel-duration: var(--motion-duration-medium);
+  --motion-panel-ease: var(--ease-progressive);
 
-  --motion-modal-exit-duration: var(--motion-duration-medium);
-  --motion-modal-exit-ease: var(--motion-ease-in);
+  --motion-modal-enter-duration: var(--motion-duration-medium);
+  --motion-modal-enter-ease: var(--ease-progressive);
+  --motion-modal-exit-duration: var(--motion-duration-short);
+  --motion-modal-exit-ease: var(--ease-exit);
 
-  --motion-blanket-enter-duration: var(--motion-duration-long);
-  --motion-blanket-enter-ease: var(--motion-ease-in-out);
+  --motion-blanket-enter-duration: 380ms;
+  --motion-blanket-enter-ease: ease;
+  --motion-blanket-exit-duration: 280ms;
+  --motion-blanket-exit-ease: ease;
 
-  --motion-blanket-exit-duration: var(--motion-duration-medium);
-  --motion-blanket-exit-ease: var(--motion-ease-in);
+  --motion-toast-enter-duration: var(--motion-duration-short);
+  --motion-toast-enter-ease: var(--ease-progressive);
+  --motion-toast-exit-duration: 240ms;
+  --motion-toast-exit-ease: var(--ease-exit);
 
-  --motion-toast-enter-duration: var(--motion-duration-long);
-  --motion-toast-enter-ease: var(--motion-ease-out);
-
-  --motion-toast-exit-duration: var(--motion-duration-medium);
-  --motion-toast-exit-ease: var(--motion-ease-in);
-
-  --motion-sidebar-enter-duration: var(--motion-duration-long);
-  --motion-sidebar-enter-ease: var(--motion-ease-out);
-
-  --motion-sidebar-exit-duration: var(--motion-duration-medium);
-  --motion-sidebar-exit-ease: var(--motion-ease-in);
-
-  --motion-tab-duration: var(--motion-duration-xshort);
-  --motion-tab-ease: var(--motion-ease-out-subtle);
+  --motion-sidebar-enter-duration: var(--motion-duration-medium);
+  --motion-sidebar-enter-ease: var(--ease-progressive);
+  --motion-sidebar-exit-duration: var(--motion-duration-short);
+  --motion-sidebar-exit-ease: var(--ease-exit);
 }
 
 @keyframes motion-fade-in {
@@ -56,37 +53,27 @@
   }
 }
 
-@keyframes motion-fade-out {
-  0% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
 @keyframes motion-dialog-enter {
   0% {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(8px) scale(0.98);
   }
 
   100% {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes motion-dialog-exit {
   0% {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 
   100% {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(4px) scale(0.98);
   }
 }
 
@@ -111,17 +98,5 @@
   100% {
     opacity: 0;
     transform: translateY(4px);
-  }
-}
-
-@keyframes motion-view-enter {
-  0% {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

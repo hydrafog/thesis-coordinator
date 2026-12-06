@@ -1,29 +1,23 @@
-export const APPEARANCE_STORAGE_KEY = "thesis-coordinator.appearance.v1";
+export const APPEARANCE_STORAGE_KEY = "thesara.appearance.v2";
 
 export const THEME_MODES = ["light", "dark"] as const;
-export const ACCENTS = [
-  "vermilion",
-  "pink",
-  "teal",
-  "amber",
-  "violet",
-] as const;
-export const ZOOM_PRESETS = ["125", "140", "155"] as const;
+export const TEXT_SIZE_PRESETS = ["100", "115", "130"] as const;
+export const ZOOM_PRESETS = ["100", "110", "120"] as const;
 
 export type ThemeMode = (typeof THEME_MODES)[number];
-export type AccentPalette = (typeof ACCENTS)[number];
+export type TextSizePreset = (typeof TEXT_SIZE_PRESETS)[number];
 export type ZoomPreset = (typeof ZOOM_PRESETS)[number];
 
 export interface AppearanceState {
   themeMode: ThemeMode;
-  accent: AccentPalette;
+  textSize: TextSizePreset;
   zoom: ZoomPreset;
 }
 
 export const DEFAULT_APPEARANCE: Readonly<AppearanceState> = Object.freeze({
   themeMode: "light",
-  accent: "vermilion",
-  zoom: "140",
+  textSize: "100",
+  zoom: "100",
 });
 
 export const THEME_LABELS: Readonly<Record<ThemeMode, string>> = Object.freeze({
@@ -31,16 +25,7 @@ export const THEME_LABELS: Readonly<Record<ThemeMode, string>> = Object.freeze({
   dark: "Dark",
 });
 
-export const ACCENT_LABELS: Readonly<Record<AccentPalette, string>> =
-  Object.freeze({
-    vermilion: "Vermilion",
-    pink: "Pink",
-    teal: "Teal",
-    amber: "Amber",
-    violet: "Violet",
-  });
-
-const APPEARANCE_EVENT = "thesis-coordinator:appearance-change";
+const APPEARANCE_EVENT = "thesara:appearance-change";
 const MAX_STORAGE_LENGTH = 1024;
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -50,9 +35,10 @@ function isThemeMode(value: unknown): value is ThemeMode {
   );
 }
 
-function isAccentPalette(value: unknown): value is AccentPalette {
+function isTextSizePreset(value: unknown): value is TextSizePreset {
   return (
-    typeof value === "string" && (ACCENTS as readonly string[]).includes(value)
+    typeof value === "string" &&
+    (TEXT_SIZE_PRESETS as readonly string[]).includes(value)
   );
 }
 
@@ -73,9 +59,9 @@ export function normalizeAppearance(raw: unknown): AppearanceState {
     themeMode: isThemeMode(record["themeMode"])
       ? record["themeMode"]
       : DEFAULT_APPEARANCE.themeMode,
-    accent: isAccentPalette(record["accent"])
-      ? record["accent"]
-      : DEFAULT_APPEARANCE.accent,
+    textSize: isTextSizePreset(record["textSize"])
+      ? record["textSize"]
+      : DEFAULT_APPEARANCE.textSize,
     zoom: isZoomPreset(record["zoom"])
       ? record["zoom"]
       : DEFAULT_APPEARANCE.zoom,
@@ -118,7 +104,7 @@ export function applyAppearance(appearance: AppearanceState): AppearanceState {
   const normalized = normalizeAppearance(appearance);
   if (typeof document !== "undefined" && document.documentElement) {
     document.documentElement.dataset["themeMode"] = normalized.themeMode;
-    document.documentElement.dataset["accent"] = normalized.accent;
+    document.documentElement.dataset["textSize"] = normalized.textSize;
     document.documentElement.dataset["zoom"] = normalized.zoom;
   }
   return normalized;
@@ -183,7 +169,7 @@ export function subscribeAppearance(
   };
 }
 
-const APPEARANCE_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem(${JSON.stringify(APPEARANCE_STORAGE_KEY)});if(!raw||raw.length>${MAX_STORAGE_LENGTH})return;var parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return;var root=document.documentElement;var modes=${JSON.stringify(THEME_MODES)};var accents=${JSON.stringify(ACCENTS)};var zooms=${JSON.stringify(ZOOM_PRESETS)};root.dataset.themeMode=modes.indexOf(parsed.themeMode)!==-1?parsed.themeMode:${JSON.stringify(DEFAULT_APPEARANCE.themeMode)};root.dataset.accent=accents.indexOf(parsed.accent)!==-1?parsed.accent:${JSON.stringify(DEFAULT_APPEARANCE.accent)};root.dataset.zoom=zooms.indexOf(parsed.zoom)!==-1?parsed.zoom:${JSON.stringify(DEFAULT_APPEARANCE.zoom)};}catch(_err){return;}})();`;
+const APPEARANCE_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem(${JSON.stringify(APPEARANCE_STORAGE_KEY)});if(!raw||raw.length>${MAX_STORAGE_LENGTH})return;var parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return;var root=document.documentElement;var modes=${JSON.stringify(THEME_MODES)};var sizes=${JSON.stringify(TEXT_SIZE_PRESETS)};var zooms=${JSON.stringify(ZOOM_PRESETS)};root.dataset.themeMode=modes.indexOf(parsed.themeMode)!==-1?parsed.themeMode:${JSON.stringify(DEFAULT_APPEARANCE.themeMode)};root.dataset.textSize=sizes.indexOf(parsed.textSize)!==-1?parsed.textSize:${JSON.stringify(DEFAULT_APPEARANCE.textSize)};root.dataset.zoom=zooms.indexOf(parsed.zoom)!==-1?parsed.zoom:${JSON.stringify(DEFAULT_APPEARANCE.zoom)};}catch(_err){return;}})();`;
 
 export function getAppearanceBootScript(): string {
   return APPEARANCE_BOOT_SCRIPT;

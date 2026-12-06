@@ -3,7 +3,7 @@
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { UserRole } from "@prisma/client";
-import { ACCENT_LABELS, THEME_LABELS } from "@/core/ui/appearance";
+import { THEME_LABELS } from "@/core/ui/appearance";
 import {
   AppearanceSettings,
   useAppearance,
@@ -390,13 +390,11 @@ export function ProfileForm({ profile, verifiedParam }: ProfileFormProps) {
               </span>
             </div>
             <div className="kv__row">
-              <span className="kv__key">Palette</span>
-              <span className="kv__value">
-                {ACCENT_LABELS[appearance.accent]}
-              </span>
+              <span className="kv__key">Text size</span>
+              <span className="kv__value num">{appearance.textSize}%</span>
             </div>
             <div className="kv__row">
-              <span className="kv__key">Zoom</span>
+              <span className="kv__key">Page zoom</span>
               <span className="kv__value num">{appearance.zoom}%</span>
             </div>
             <div className="kv__row">

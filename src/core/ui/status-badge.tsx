@@ -9,7 +9,13 @@ export type StatusKey =
   | "needs-work"
   | "ok"
   | "pending"
-  | "complete";
+  | "complete"
+  | "waiting"
+  | "missing"
+  | "finalized"
+  | "full"
+  | "locked"
+  | "superseded";
 
 export type Tone = "info" | "success" | "danger" | "warning" | "neutral";
 
@@ -22,12 +28,18 @@ export const STATUS_MAP: Record<StatusKey, StatusMeta> = {
   submitted: { label: "Submitted", tone: "info" },
   approved: { label: "Approved", tone: "success" },
   rejected: { label: "Rejected", tone: "danger" },
-  "changes-requested": { label: "Changes requested", tone: "warning" },
+  "changes-requested": { label: "Needs edits", tone: "warning" },
   draft: { label: "Draft", tone: "neutral" },
-  "needs-work": { label: "Needs work", tone: "warning" },
+  "needs-work": { label: "Needs edits", tone: "warning" },
   ok: { label: "OK", tone: "success" },
   pending: { label: "Pending", tone: "neutral" },
-  complete: { label: "Complete", tone: "success" },
+  complete: { label: "Done", tone: "success" },
+  waiting: { label: "Waiting", tone: "neutral" },
+  missing: { label: "Missing", tone: "danger" },
+  finalized: { label: "Finalized", tone: "success" },
+  full: { label: "Full", tone: "neutral" },
+  locked: { label: "Final, locked", tone: "info" },
+  superseded: { label: "Superseded", tone: "warning" },
 };
 
 export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -44,7 +56,8 @@ export function StatusBadge({
   children,
   ...props
 }: StatusBadgeProps) {
-  const entry = STATUS_MAP[status as StatusKey] as StatusMeta | undefined;
+  const key = status.toLowerCase() as StatusKey;
+  const entry = STATUS_MAP[key] as StatusMeta | undefined;
   const resolvedTone = tone ?? entry?.tone ?? "neutral";
   const resolvedLabel = label ?? entry?.label ?? status;
 

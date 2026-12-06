@@ -1,10 +1,14 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { DEMO_ACCOUNTS, DEMO_LOCAL_PASS } from "@/core/auth/demo-accounts";
+import { AppearanceSettings } from "./appearance-controls";
+import { Avatar } from "./avatar";
+import { Icon } from "./icon";
+import { useInspector } from "./inspector";
 
 export interface AccountMenuProps {
   userName: string;
@@ -15,65 +19,21 @@ export interface AccountMenuProps {
   onNavigate?: () => void;
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) {
-    return "?";
-  }
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
-}
-
-export function AccountMenu({
-  userName,
+export function SettingsInspectorContent({
   userEmail,
-  roleLabel,
   demoAuthEnabled,
   onSignOut,
-  onNavigate,
-}: AccountMenuProps) {
+  onClose,
+}: {
+  userEmail: string;
+  demoAuthEnabled: boolean;
+  onSignOut: () => Promise<void>;
+  onClose: () => void;
+}) {
   const router = useRouter();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
   const [switchingEmail, setSwitchingEmail] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
-
   const normalizedEmail = userEmail.trim().toLowerCase();
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    }
-
-    function handlePointerDown(event: PointerEvent) {
-      const target = event.target;
-      if (
-        containerRef.current &&
-        target instanceof Node &&
-        !containerRef.current.contains(target)
-      ) {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
-    };
-  }, [open]);
 
   async function handleSwitchAccount(targetEmail: string) {
     if (
@@ -82,7 +42,6 @@ export function AccountMenu({
     ) {
       return;
     }
-
     setSwitchError(null);
     setSwitchingEmail(targetEmail);
     try {
@@ -93,99 +52,121 @@ export function AccountMenu({
         callbackUrl: "/",
       });
       if (!result || result.error) {
-        setSwitchError(
-          "Could not switch account. Check that the demo account is active.",
-        );
+        setSwitchError("Could not switch account. Check that it is active.");
         setSwitchingEmail(null);
         return;
       }
-      setOpen(false);
-      onNavigate?.();
+      onClose();
       setSwitchingEmail(null);
       router.push("/");
       router.refresh();
     } catch {
-      setSwitchError("Account switch failed. Please try again.");
+      setSwitchError("Account switch failed. Try again.");
       setSwitchingEmail(null);
     }
   }
 
   return (
-    <div className="account" ref={containerRef}>
-      <button
-        ref={triggerRef}
-        className="account__button"
-        type="button"
-        aria-expanded={open}
-        aria-controls="account-menu"
-        aria-haspopup="true"
-        onClick={() => {
-          setSwitchError(null);
-          setOpen((prev) => !prev);
-        }}
-      >
-        <span className="person__avatar" aria-hidden="true">
-          {getInitials(userName)}
-        </span>
-        <span className="account__copy">
-          <span className="account__name">{userName}</span>
-          <small>{roleLabel}</small>
-        </span>
-      </button>
+    <div className="form-grid">
+      <AppearanceSettings compact />
 
-      <div className="account__menu" id="account-menu" hidden={!open}>
-        {demoAuthEnabled && (
-          <>
-            <p className="account__menu-label">Switch account</p>
+      <div className="field">
+        <span className="field__label">Account &amp; profile</span>
+        <div className="cluster">
+          <Link className="btn btn--sm" href="/onboarding" onClick={onClose}>
+            Edit profile &amp; verification
+          </Link>
+          <form action={onSignOut}>
+            <button className="btn btn--sm btn--ghost" type="submit">
+              Sign out
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {demoAuthEnabled ? (
+        <div className="field">
+          <span className="field__label">Demo preview role</span>
+          <div className="cluster">
             {DEMO_ACCOUNTS.map((account) => {
               const isCurrent = account.email.toLowerCase() === normalizedEmail;
               const isSwitching = switchingEmail === account.email;
               return (
                 <button
                   key={account.email}
-                  className="btn btn--ghost btn--block account__option"
+                  className={`btn btn--sm${isCurrent ? " btn--tonal" : ""}`}
                   type="button"
-                  aria-current={isCurrent ? "true" : undefined}
+                  aria-pressed={isCurrent}
                   disabled={switchingEmail !== null}
-                  onClick={() => handleSwitchAccount(account.email)}
+                  onClick={() => void handleSwitchAccount(account.email)}
                 >
-                  <span>{account.label}</span>
-                  {(isSwitching || isCurrent) && (
-                    <span className="account__option-meta">
-                      {isSwitching ? "Switching..." : "Current"}
-                    </span>
-                  )}
+                  {isSwitching ? "Switching..." : account.label}
                 </button>
               );
             })}
-            {switchError && (
-              <p className="feedback feedback--error" role="alert">
-                {switchError}
-              </p>
-            )}
-            <div className="account__divider" role="separator" />
-          </>
-        )}
+          </div>
+          {switchError ? (
+            <p className="feedback feedback--error" role="alert">
+              {switchError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
-        <p className="account__menu-label">Account</p>
-        <Link
-          className="btn btn--ghost btn--block account__action"
-          href="/onboarding"
-          onClick={() => {
-            setOpen(false);
-            onNavigate?.();
-          }}
+export function AccountMenu({
+  userName,
+  userEmail,
+  roleLabel,
+  demoAuthEnabled,
+  onSignOut,
+  onNavigate,
+}: AccountMenuProps) {
+  const { active, toggleInspector, closeInspector } = useInspector();
+  const settingsOpen = active?.id === "settings";
+
+  function handleToggleSettings() {
+    onNavigate?.();
+    toggleInspector({
+      id: "settings",
+      title: "Settings",
+      subtitle: "Saved automatically on this device",
+      body: (
+        <SettingsInspectorContent
+          userEmail={userEmail}
+          demoAuthEnabled={demoAuthEnabled}
+          onSignOut={onSignOut}
+          onClose={closeInspector}
+        />
+      ),
+    });
+  }
+
+  return (
+    <div className="account">
+      <div className="account__card">
+        <div className="account__identity">
+          <Avatar name={userName} size="md" />
+          <span className="account__copy">
+            <span className="account__name" title={userName}>
+              {userName}
+            </span>
+            <span className="account__role">{roleLabel}</span>
+          </span>
+        </div>
+        <button
+          className="account__settings"
+          type="button"
+          aria-label="Settings"
+          title="Settings"
+          aria-controls="context-inspector"
+          aria-expanded={settingsOpen}
+          onClick={handleToggleSettings}
         >
-          Profile &amp; settings
-        </Link>
-        <form action={onSignOut}>
-          <button
-            className="btn btn--ghost btn--block account__action"
-            type="submit"
-          >
-            Sign out
-          </button>
-        </form>
+          <Icon name="settings-1-line" small />
+        </button>
       </div>
     </div>
   );

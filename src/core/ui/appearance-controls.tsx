@@ -2,9 +2,8 @@
 
 import React, { useCallback, useSyncExternalStore } from "react";
 import {
-  ACCENTS,
-  ACCENT_LABELS,
   DEFAULT_APPEARANCE,
+  TEXT_SIZE_PRESETS,
   THEME_LABELS,
   THEME_MODES,
   ZOOM_PRESETS,
@@ -23,7 +22,7 @@ let unsubscribeWindow: (() => void) | null = null;
 function notifyStore(next: AppearanceState): void {
   if (
     next.themeMode === currentAppearance.themeMode &&
-    next.accent === currentAppearance.accent &&
+    next.textSize === currentAppearance.textSize &&
     next.zoom === currentAppearance.zoom
   ) {
     return;
@@ -84,107 +83,108 @@ export function useAppearance(): {
   return { appearance, updateAppearance };
 }
 
-export function AppearanceSettings() {
+function AppearanceFields({
+  appearance,
+  updateAppearance,
+  prefix,
+}: {
+  appearance: AppearanceState;
+  updateAppearance: (patch: Partial<AppearanceState>) => void;
+  prefix: string;
+}) {
+  return (
+    <>
+      <div className="field">
+        <span className="field__label">Light or dark screen</span>
+        <div
+          className="choice-group"
+          role="radiogroup"
+          aria-label="Light or dark screen"
+        >
+          {THEME_MODES.map((mode) => (
+            <label className="choice" key={mode}>
+              <input
+                type="radio"
+                name={`${prefix}-themeMode`}
+                value={mode}
+                checked={appearance.themeMode === mode}
+                onChange={() => updateAppearance({ themeMode: mode })}
+              />
+              <span className="choice__label">{THEME_LABELS[mode]}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="field">
+        <span className="field__label">Text size</span>
+        <div className="choice-group" role="radiogroup" aria-label="Text size">
+          {TEXT_SIZE_PRESETS.map((size) => (
+            <label className="choice" key={size}>
+              <input
+                type="radio"
+                name={`${prefix}-textSize`}
+                value={size}
+                checked={appearance.textSize === size}
+                onChange={() => updateAppearance({ textSize: size })}
+              />
+              <span className="choice__label num">{size}%</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="field">
+        <span className="field__label">Page zoom</span>
+        <div className="choice-group" role="radiogroup" aria-label="Page zoom">
+          {ZOOM_PRESETS.map((zoom) => (
+            <label className="choice" key={zoom}>
+              <input
+                type="radio"
+                name={`${prefix}-zoom`}
+                value={zoom}
+                checked={appearance.zoom === zoom}
+                onChange={() => updateAppearance({ zoom })}
+              />
+              <span className="choice__label num">{zoom}%</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function AppearanceSettings({ compact = false }: { compact?: boolean }) {
   const { appearance, updateAppearance } = useAppearance();
+
+  if (compact) {
+    return (
+      <div className="form-grid">
+        <AppearanceFields
+          appearance={appearance}
+          updateAppearance={updateAppearance}
+          prefix="inspector"
+        />
+      </div>
+    );
+  }
 
   return (
     <section className="card form-grid" aria-labelledby="appearance-heading">
       <div className="section__head">
         <h2 className="section__label" id="appearance-heading">
-          Appearance
+          Display settings
         </h2>
-        <span className="section__count">Saved in this browser</span>
+        <span className="section__count">
+          Saved automatically on this device
+        </span>
       </div>
-
-      <div className="setting">
-        <div className="setting__label">
-          <strong>Theme</strong>
-          <span className="muted">Light or dark appearance</span>
-        </div>
-        <div className="setting__control">
-          <div className="choice-group" role="radiogroup" aria-label="Theme">
-            {THEME_MODES.map((mode) => (
-              <label className="choice" key={mode}>
-                <input
-                  type="radio"
-                  name="themeMode"
-                  value={mode}
-                  checked={appearance.themeMode === mode}
-                  onChange={() => updateAppearance({ themeMode: mode })}
-                />
-                <span className="choice__label">{THEME_LABELS[mode]}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="setting">
-        <div className="setting__label">
-          <strong>Color palette</strong>
-          <span className="muted">
-            Ink accent for buttons, marks, and focus
-          </span>
-        </div>
-        <div className="setting__control">
-          <div
-            className="choice-group"
-            role="radiogroup"
-            aria-label="Color palette"
-          >
-            {ACCENTS.map((accent) => (
-              <label className="swatch-card" key={accent}>
-                <input
-                  type="radio"
-                  name="accent"
-                  value={accent}
-                  checked={appearance.accent === accent}
-                  onChange={() => updateAppearance({ accent })}
-                />
-                <span
-                  className="swatch"
-                  data-accent={accent}
-                  aria-hidden="true"
-                >
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className="swatch-card__label">
-                  {ACCENT_LABELS[accent]}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="setting">
-        <div className="setting__label">
-          <strong>Scale and zoom</strong>
-          <span className="muted">Magnification of the whole site</span>
-        </div>
-        <div className="setting__control">
-          <div
-            className="choice-group"
-            role="radiogroup"
-            aria-label="Website scale"
-          >
-            {ZOOM_PRESETS.map((zoom) => (
-              <label className="choice" key={zoom}>
-                <input
-                  type="radio"
-                  name="zoom"
-                  value={zoom}
-                  checked={appearance.zoom === zoom}
-                  onChange={() => updateAppearance({ zoom })}
-                />
-                <span className="choice__label num">{zoom}%</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
+      <AppearanceFields
+        appearance={appearance}
+        updateAppearance={updateAppearance}
+        prefix="page"
+      />
     </section>
   );
 }

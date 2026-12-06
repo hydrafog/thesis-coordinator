@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ACCENTS,
   APPEARANCE_STORAGE_KEY,
   DEFAULT_APPEARANCE,
+  TEXT_SIZE_PRESETS,
   THEME_MODES,
   ZOOM_PRESETS,
   applyAppearance,
@@ -93,19 +93,19 @@ describe("appearance normalization and defaults", () => {
     expect(normalizeAppearance(null)).toEqual(DEFAULT_APPEARANCE);
     expect(normalizeAppearance(undefined)).toEqual(DEFAULT_APPEARANCE);
     expect(normalizeAppearance("dark")).toEqual(DEFAULT_APPEARANCE);
-    expect(normalizeAppearance(["dark", "teal", "125"])).toEqual(
+    expect(normalizeAppearance(["dark", "115", "110"])).toEqual(
       DEFAULT_APPEARANCE,
     );
     expect(normalizeAppearance({})).toEqual(DEFAULT_APPEARANCE);
   });
 
-  it("preserves every valid theme, accent, and zoom combination", () => {
+  it("preserves every valid theme, textSize, and zoom combination", () => {
     for (const themeMode of THEME_MODES) {
-      for (const accent of ACCENTS) {
+      for (const textSize of TEXT_SIZE_PRESETS) {
         for (const zoom of ZOOM_PRESETS) {
-          expect(normalizeAppearance({ themeMode, accent, zoom })).toEqual({
+          expect(normalizeAppearance({ themeMode, textSize, zoom })).toEqual({
             themeMode,
-            accent,
+            textSize,
             zoom,
           });
         }
@@ -117,25 +117,25 @@ describe("appearance normalization and defaults", () => {
     expect(
       normalizeAppearance({
         themeMode: "dark",
-        accent: "neon-green",
-        zoom: "155",
+        textSize: "200",
+        zoom: "120",
       }),
     ).toEqual({
       themeMode: "dark",
-      accent: "vermilion",
-      zoom: "155",
+      textSize: "100",
+      zoom: "120",
     });
 
     expect(
       normalizeAppearance({
         themeMode: "sepia",
-        accent: "teal",
-        zoom: "100",
+        textSize: "115",
+        zoom: "140",
       }),
     ).toEqual({
       themeMode: "light",
-      accent: "teal",
-      zoom: "140",
+      textSize: "115",
+      zoom: "100",
     });
   });
 });
@@ -170,19 +170,19 @@ describe("appearance storage, DOM application, and cross-component sync", () => 
 
     const saved = saveAppearance({
       themeMode: "dark",
-      accent: "violet",
-      zoom: "125",
+      textSize: "115",
+      zoom: "110",
     });
 
     expect(saved).toEqual({
       themeMode: "dark",
-      accent: "violet",
-      zoom: "125",
+      textSize: "115",
+      zoom: "110",
     });
     expect(env.dataset).toEqual({
       themeMode: "dark",
-      accent: "violet",
-      zoom: "125",
+      textSize: "115",
+      zoom: "110",
     });
     expect(JSON.parse(env.storage.get(APPEARANCE_STORAGE_KEY) ?? "{}")).toEqual(
       saved,
@@ -191,7 +191,7 @@ describe("appearance storage, DOM application, and cross-component sync", () => 
     expect(received).toEqual([saved]);
 
     unsubscribe();
-    saveAppearance({ themeMode: "light", accent: "amber", zoom: "155" });
+    saveAppearance({ themeMode: "light", textSize: "130", zoom: "120" });
     expect(received).toHaveLength(1);
   });
 
@@ -204,19 +204,19 @@ describe("appearance storage, DOM application, and cross-component sync", () => 
 
     const saved = saveAppearance({
       themeMode: "dark",
-      accent: "pink",
-      zoom: "155",
+      textSize: "130",
+      zoom: "120",
     });
 
     expect(saved).toEqual({
       themeMode: "dark",
-      accent: "pink",
-      zoom: "155",
+      textSize: "130",
+      zoom: "120",
     });
     expect(env.dataset).toEqual({
       themeMode: "dark",
-      accent: "pink",
-      zoom: "155",
+      textSize: "130",
+      zoom: "120",
     });
     expect(received).toEqual([saved]);
     unsubscribe();
@@ -237,15 +237,15 @@ describe("appearance storage, DOM application, and cross-component sync", () => 
 
     env.dispatchStorageEvent(
       APPEARANCE_STORAGE_KEY,
-      JSON.stringify({ themeMode: "dark", accent: "teal", zoom: "125" }),
+      JSON.stringify({ themeMode: "dark", textSize: "115", zoom: "110" }),
     );
     expect(received).toEqual([
-      { themeMode: "dark", accent: "teal", zoom: "125" },
+      { themeMode: "dark", textSize: "115", zoom: "110" },
     ]);
     expect(env.dataset).toEqual({
       themeMode: "dark",
-      accent: "teal",
-      zoom: "125",
+      textSize: "115",
+      zoom: "110",
     });
 
     unsubscribe();
@@ -255,25 +255,25 @@ describe("appearance storage, DOM application, and cross-component sync", () => 
     const env = installBrowserDoubles();
     const applied = applyAppearance({
       themeMode: "invalid" as AppearanceState["themeMode"],
-      accent: "amber",
+      textSize: "115",
       zoom: "999" as AppearanceState["zoom"],
     });
 
     expect(applied).toEqual({
       themeMode: "light",
-      accent: "amber",
-      zoom: "140",
+      textSize: "115",
+      zoom: "100",
     });
     expect(env.dataset).toEqual({
       themeMode: "light",
-      accent: "amber",
-      zoom: "140",
+      textSize: "115",
+      zoom: "100",
     });
   });
 });
 
 describe("pre-paint appearance boot script", () => {
-  it("applies allow-listed values from storage before hydration and ignores invalid entries", () => {
+  it("applies allow-listed values from storage before hydration and ignores legacy/invalid entries", () => {
     const script = getAppearanceBootScript();
     expect(script).toContain(APPEARANCE_STORAGE_KEY);
     expect(script).not.toContain("eval(");
@@ -285,48 +285,48 @@ describe("pre-paint appearance boot script", () => {
 
     const validDataset: Record<string, string> = {
       themeMode: "light",
-      accent: "vermilion",
-      zoom: "140",
+      textSize: "100",
+      zoom: "100",
     };
     runScript(
       {
         getItem: () =>
-          JSON.stringify({ themeMode: "dark", accent: "teal", zoom: "155" }),
+          JSON.stringify({ themeMode: "dark", textSize: "130", zoom: "120" }),
       },
       { documentElement: { dataset: validDataset } },
     );
     expect(validDataset).toEqual({
       themeMode: "dark",
-      accent: "teal",
-      zoom: "155",
+      textSize: "130",
+      zoom: "120",
     });
 
     const guardedDataset: Record<string, string> = {
       themeMode: "light",
-      accent: "vermilion",
-      zoom: "140",
+      textSize: "100",
+      zoom: "100",
     };
     runScript(
       {
         getItem: () =>
           JSON.stringify({
             themeMode: "dark",
-            accent: "xss<script>",
-            zoom: "200",
+            textSize: "xss<script>",
+            zoom: "140",
           }),
       },
       { documentElement: { dataset: guardedDataset } },
     );
     expect(guardedDataset).toEqual({
       themeMode: "dark",
-      accent: "vermilion",
-      zoom: "140",
+      textSize: "100",
+      zoom: "100",
     });
 
     const corruptDataset: Record<string, string> = {
       themeMode: "light",
-      accent: "vermilion",
-      zoom: "140",
+      textSize: "100",
+      zoom: "100",
     };
     expect(() =>
       runScript(
@@ -336,8 +336,8 @@ describe("pre-paint appearance boot script", () => {
     ).not.toThrow();
     expect(corruptDataset).toEqual({
       themeMode: "light",
-      accent: "vermilion",
-      zoom: "140",
+      textSize: "100",
+      zoom: "100",
     });
   });
 });

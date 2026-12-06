@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AccountMenu } from "./account-menu";
 import { Button } from "./button";
-import { Icon } from "./icon";
+import { BrandMark, Icon } from "./icon";
+import { InspectorDrawer, InspectorProvider, useInspector } from "./inspector";
 import { ToastProvider } from "./toast";
 
 export interface ShellNavItem {
@@ -31,80 +32,45 @@ export interface AppShellProps {
 }
 
 const ROUTE_TITLES: Record<string, string> = {
+  "/overview": "Home",
   "/onboarding": "Profile & settings",
-  "/proposals": "Coordinators & proposals",
-  "/supervision": "Thesis supervision",
-  "/messages": "Student messages",
-  "/defense": "Defense file",
-  "/results": "Defense results",
-  "/students": "Students & proposals",
-  "/review": "Draft review",
-  "/coordinator/messages": "Coordinator messages",
-  "/coordinator/schedule": "Coordinator defense schedule",
-  "/gradebook": "Gradebook",
+  "/proposals": "Find an Advisor",
+  "/supervision": "My Thesis",
+  "/messages": "Messages",
+  "/defense": "Defense & Grade",
+  "/students": "My Students",
+  "/coordinator/messages": "Messages",
+  "/coordinator/schedule": "Defense",
   "/accounts": "Accounts",
   "/committees": "Committees",
-  "/admin/schedule": "Administrator defense schedule",
+  "/admin/schedule": "Defense schedule",
   "/dossiers": "Defense dossiers",
   "/reports": "Reports & audit log",
 };
 
 const ROUTE_SUBTITLES: Record<string, string> = {
-  "/onboarding": "Update profile, security, and display preferences.",
-  "/proposals": "Select a coordinator and submit a thesis proposal.",
-  "/supervision": "Manage thesis drafts, milestones, and coordinator feedback.",
-  "/messages": "Direct messages with thesis coordinators.",
-  "/defense": "Complete checklist items and upload the final defense dossier.",
-  "/results": "Final grades and defense outcome.",
-  "/students": "Review proposals and track student progress.",
-  "/review": "Evaluate submitted drafts and record revision feedback.",
-  "/coordinator/messages": "Direct messages with students and coordinators.",
-  "/coordinator/schedule": "Track defense dates and assigned committees.",
-  "/gradebook": "Review committee grades and confirm defense outcomes.",
-  "/accounts": "Update user roles, status, and access.",
-  "/committees": "Create defense committees and assign members.",
-  "/admin/schedule": "Schedule thesis defenses across coordinators.",
-  "/dossiers": "Review dossiers and record defense decisions.",
-  "/reports": "Export defense reports and inspect the audit log.",
+  "/overview": "Supervision overview",
+  "/onboarding": "Account & verification",
+  "/proposals": "Thesis advisors",
+  "/supervision": "Thesis supervision",
+  "/messages": "Advisor conversation",
+  "/defense": "End of term",
+  "/students": "Supervision & feedback",
+  "/coordinator/messages": "Student conversations",
+  "/coordinator/schedule": "End of term",
+  "/accounts": "Administration",
+  "/committees": "Administration",
+  "/admin/schedule": "Administration",
+  "/dossiers": "Administration",
+  "/reports": "Administration",
 };
 
-const ROLE_OVERVIEWS: Record<string, { title: string; subtitle: string }> = {
-  Student: {
-    title: "Student overview",
-    subtitle: "Track thesis topic, coordinator, and milestones.",
-  },
-  Coordinator: {
-    title: "Coordinator overview",
-    subtitle:
-      "Track supervised students, draft reviews, and pending decisions.",
-  },
-  Administrator: {
-    title: "Administrator overview",
-    subtitle:
-      "Track pending verifications, dossiers, and unscheduled defenses.",
-  },
-  Secretary: {
-    title: "Administrator overview",
-    subtitle:
-      "Track pending verifications, dossiers, and unscheduled defenses.",
-  },
-};
-
-function resolveHeading(pathname: string, roleLabel: string) {
-  if (pathname === "/overview") {
-    const overview = ROLE_OVERVIEWS[roleLabel] ?? {
-      title: "Committee overview",
-      subtitle: "Track assigned defenses and open grading sessions.",
-    };
-    return overview;
-  }
-  return {
-    title: ROUTE_TITLES[pathname] ?? "Thesis Coordinator",
-    subtitle: ROUTE_SUBTITLES[pathname],
-  };
+function matchesHref(pathname: string, href: string): boolean {
+  const cleanHref = href.split("?")[0] ?? href;
+  return pathname === cleanHref || pathname.startsWith(`${cleanHref}/`);
 }
 
-export function AppShell({
+function AppShellInner({
   userName,
   userEmail = "",
   roleLabel,
@@ -115,6 +81,7 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const [navOpen, setNavOpen] = useState(false);
+  const { active, triggers, closeInspector } = useInspector();
 
   useEffect(() => {
     document.body.classList.toggle("nav-open", navOpen);
@@ -123,26 +90,60 @@ export function AppShell({
     };
   }, [navOpen]);
 
-  const { title, subtitle } = resolveHeading(pathname, roleLabel);
+  useEffect(() => {
+    closeInspector();
+  }, [pathname, closeInspector]);
+
+  const title = ROUTE_TITLES[pathname] ?? "Thesara";
+  const subtitle = ROUTE_SUBTITLES[pathname] ?? "";
+  const firstTrigger = triggers[0] ?? null;
 
   return (
-    <ToastProvider>
-      <div className="app">
-        <aside
-          className="sidebar"
-          id="app-sidebar"
-          aria-label="Primary navigation"
-        >
-          <div className="sidebar__brand">Thesis Coordinator</div>
-          <div className="sidebar__scroll">
+    <div className="app">
+      <div className="mobile-bar">
+        <Button
+          label="Menu"
+          variant="ghost"
+          icon={<Icon name="menu-line" small />}
+          aria-controls="app-sidebar"
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen((prev) => !prev)}
+        />
+        <span className="mobile-bar__brand">
+          <BrandMark />
+          <span>Thesara</span>
+        </span>
+        {firstTrigger ? (
+          <Button
+            label={firstTrigger.label}
+            variant="tonal"
+            icon={<Icon name={firstTrigger.icon} small />}
+            onClick={firstTrigger.onSelect}
+          />
+        ) : (
+          <span aria-hidden="true" />
+        )}
+      </div>
+
+      <aside
+        className="sidebar"
+        id="app-sidebar"
+        aria-label="Primary navigation"
+      >
+        <div className="sidebar__top">
+          <div className="sidebar__brand">
+            <BrandMark />
+            <span className="brand-wordmark">Thesara</span>
+          </div>
+          <nav className="sidebar__scroll" aria-label="Workspace navigation">
             {navigation.map((group) => (
-              <section className="nav-group" key={group.label}>
-                <h2 className="nav-heading">{group.label}</h2>
+              <div className="nav-section" key={group.label || "primary"}>
+                {group.label ? (
+                  <span className="nav-section__label">{group.label}</span>
+                ) : null}
                 <ul className="nav-list">
                   {group.items.map((item) => {
-                    const isCurrent =
-                      pathname === item.href ||
-                      pathname.startsWith(`${item.href}/`);
+                    const isCurrent = matchesHref(pathname, item.href);
                     const badgeCount =
                       typeof item.badge === "number" && item.badge > 0
                         ? item.badge
@@ -170,49 +171,75 @@ export function AppShell({
                     );
                   })}
                 </ul>
-              </section>
+              </div>
             ))}
-          </div>
+          </nav>
+        </div>
 
-          <AccountMenu
-            userName={userName}
-            userEmail={userEmail}
-            roleLabel={roleLabel}
-            demoAuthEnabled={demoAuthEnabled}
-            onSignOut={onSignOut}
-            onNavigate={() => setNavOpen(false)}
-          />
-        </aside>
-
-        <div
-          className="nav-backdrop"
-          aria-hidden="true"
-          onClick={() => setNavOpen(false)}
+        <AccountMenu
+          userName={userName}
+          userEmail={userEmail}
+          roleLabel={roleLabel}
+          demoAuthEnabled={demoAuthEnabled}
+          onSignOut={onSignOut}
+          onNavigate={() => setNavOpen(false)}
         />
+      </aside>
 
-        <div className="main">
-          <header className="topbar">
-            <Button
-              label="Open navigation"
-              variant="ghost"
-              className="nav-toggle"
-              iconOnly
-              icon={<Icon name="menu-line" />}
-              aria-controls="app-sidebar"
-              aria-expanded={navOpen}
-              onClick={() => setNavOpen((prev) => !prev)}
-            />
-            <div className="topbar__heading">
-              <h1 className="page-title" id="page-title" tabIndex={-1}>
-                {title}
-              </h1>
-              {subtitle ? <p className="page-subtitle">{subtitle}</p> : null}
+      <div
+        className="nav-backdrop"
+        aria-hidden="true"
+        onClick={() => setNavOpen(false)}
+      />
+
+      <div className="main">
+        <header className="topbar">
+          <div className="topbar__heading">
+            {subtitle ? <div className="topbar__sub">{subtitle}</div> : null}
+            <h1 className="page-title" id="page-title" tabIndex={-1}>
+              {title}
+            </h1>
+          </div>
+          {triggers.length > 0 ? (
+            <div className="topbar__actions">
+              {triggers.map((item) => {
+                const expanded = active?.id === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    className="btn topbar__trigger"
+                    type="button"
+                    aria-controls="context-inspector"
+                    aria-expanded={expanded}
+                    onClick={item.onSelect}
+                  >
+                    <Icon name={item.icon} small />
+                    <span>{item.label}</span>
+                    {item.dot ? (
+                      <span className="notif-dot" aria-hidden="true" />
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
-          </header>
+          ) : null}
+        </header>
 
+        <div className="workspace-stage" data-inspector-open={active !== null}>
           <div className="view">{children}</div>
+          <InspectorDrawer />
         </div>
       </div>
+    </div>
+  );
+}
+
+export function AppShell(props: AppShellProps) {
+  return (
+    <ToastProvider>
+      <InspectorProvider>
+        <AppShellInner {...props} />
+      </InspectorProvider>
     </ToastProvider>
   );
 }

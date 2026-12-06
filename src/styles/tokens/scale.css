@@ -1,98 +1,113 @@
 :root {
-  --font-sans:
-    "Source Sans 3", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  --font-display:
+    var(--font-red-hat-display, "Red Hat Display"),
+    var(--font-ibm-plex-sans, "IBM Plex Sans"), ui-sans-serif, system-ui,
     sans-serif;
+  --font-sans:
+    var(--font-ibm-plex-sans, "IBM Plex Sans"), ui-sans-serif, system-ui,
+    -apple-system, sans-serif;
+  --font-mono:
+    var(--font-ibm-plex-sans, "IBM Plex Sans"), ui-sans-serif, system-ui,
+    -apple-system, sans-serif;
+  --font-wordmark:
+    var(--font-darker-grotesque, "Darker Grotesque"),
+    var(--font-ibm-plex-sans, "IBM Plex Sans"), ui-sans-serif, sans-serif;
 
-  --text-display: 2.5rem;
-  --text-title: 1.75rem;
+  --text-display: clamp(1.85rem, 1.5rem + 1.2vw, 2.35rem);
+  --text-title: 1.5rem;
   --text-heading: 1.25rem;
   --text-body: 1rem;
-  --text-description: 0.9375rem;
-  --text-caption: 0.8125rem;
+  --text-description: 1rem;
+  --text-label: 0.9375rem;
+  --text-caption: 0.875rem;
 
-  --leading-display: 1.15;
-  --leading-title: 1.2;
-  --leading-heading: 1.3;
+  --leading-display: 1.18;
+  --leading-title: 1.27;
+  --leading-heading: 1.33;
   --leading-body: 1.5;
-  --leading-description: 1.45;
-  --leading-caption: 1.4;
+  --leading-description: 1.47;
+  --leading-caption: 1.38;
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
 
-  --tracking-label: 0.06em;
+  --tracking-display: -0.02em;
+  --tracking-label: 0.04em;
 
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-pill: 999px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-pill: 4px;
   --border-width: 1px;
-  --border-width-strong: 2px;
+  --border-width-strong: 1.5px;
 
   --shadow-overlay: none;
 
-  --duration-instant: var(--motion-duration-instant, 0ms);
-  --duration-fast: var(--motion-duration-xshort, 100ms);
-  --duration-base: var(--motion-duration-medium, 200ms);
-  --duration-slow: var(--motion-duration-long, 250ms);
-  --ease-standard: var(--motion-ease-out-subtle, cubic-bezier(0.4, 1, 0.6, 1));
-
-  --hover-dim: color-mix(in srgb, var(--accent-fill) 90%, black);
-
-  --sidebar-width: 15rem;
-  --rail-width: 19rem;
-  --content-max: 76rem;
-  --header-height: 4rem;
-  --control-height: 2.75rem;
-  --control-height-sm: 2.75rem;
-  --nav-item-height: 2.25rem;
-  --metric-min-height: 6rem;
-  --date-chip-size: 3.5rem;
-  --dialog-width: 32rem;
-  --chat-list-width: 17rem;
-  --chat-height: calc(
-    var(--viewport-height) / var(--site-zoom) - var(--header-height) -
-      var(--space-8) * 2
-  );
-  --icon-size: 1.25rem;
-  --icon-size-sm: 1rem;
-  --avatar-size: 2.25rem;
-  --search-min-width: 14rem;
-  --input-sm-min-width: 14rem;
-  --directory-count-width: 9rem;
-  --directory-action-width: 10rem;
-  --workspace-main-min: 32rem;
+  --sidebar-width: 240px;
+  --inspector-width: 400px;
+  --rail-width: 304px;
+  --workspace-main-min: 520px;
+  --header-height: 68px;
+  --control-height: 40px;
+  --control-height-sm: 40px;
+  --control-height-lg: 44px;
+  --touch-min: 44px;
+  --nav-item-height: 40px;
+  --metric-min-height: 88px;
+  --date-chip-size: 48px;
+  --dialog-width: 480px;
+  --chat-list-width: 260px;
+  --icon-size: 18px;
+  --icon-size-sm: 16px;
+  --avatar-size: 36px;
+  --avatar-size-sm: 28px;
+  --avatar-size-lg: 44px;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
-  --site-zoom: 1.4;
-  --viewport-height: 100vh;
+  --site-zoom: 1;
+  --viewport-height: 100svh;
+  --z-base: 0;
+  --z-raised: 10;
   --z-header: 20;
   --z-sidebar: 30;
-  --z-dialog: 40;
-  --z-toast: 60;
+  --z-inspector: 35;
+  --z-dialog: 50;
+  --z-toast: 100;
 }
 
-:root[data-zoom="125"] {
-  --site-zoom: 1.25;
+:root[data-text-size="100"] {
+  font-size: 100%;
 }
 
-:root[data-zoom="140"] {
-  --site-zoom: 1.4;
+:root[data-text-size="115"] {
+  font-size: 115%;
 }
 
-:root[data-zoom="155"] {
-  --site-zoom: 1.55;
+:root[data-text-size="130"] {
+  font-size: 130%;
+}
+
+:root[data-zoom="100"] {
+  --site-zoom: 1;
+}
+
+:root[data-zoom="110"] {
+  --site-zoom: 1.1;
+}
+
+:root[data-zoom="120"] {
+  --site-zoom: 1.2;
 }
