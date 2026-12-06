@@ -42,19 +42,9 @@ export function formatPrimaryRole(roles: UserRole[]): string {
   return "Member";
 }
 
-export function navigationForRoles(roles: UserRole[]): NavGroup[] {
-  const groups: NavGroup[] = [];
-  const isStaff =
-    roles.includes(UserRole.ADMINISTRATOR) ||
-    roles.includes(UserRole.SECRETARY);
-  const isCoordinator = roles.includes(UserRole.COORDINATOR);
-  const isStudent = roles.includes(UserRole.STUDENT);
-  const isCommittee =
-    roles.includes(UserRole.COMMITTEE_MEMBER) ||
-    roles.includes(UserRole.COMMITTEE_PRESIDENT);
-
-  if (isCoordinator) {
-    groups.push({
+function coordinatorGroups(): NavGroup[] {
+  return [
+    {
       label: "",
       items: [
         { href: "/overview", label: "Home", icon: "home-4-line" },
@@ -65,8 +55,8 @@ export function navigationForRoles(roles: UserRole[]): NavGroup[] {
           icon: "chat-1-line",
         },
       ],
-    });
-    groups.push({
+    },
+    {
       label: "End of term",
       items: [
         {
@@ -75,9 +65,12 @@ export function navigationForRoles(roles: UserRole[]): NavGroup[] {
           icon: "calendar-line",
         },
       ],
-    });
-  }
+    },
+  ];
+}
 
+function studentGroups(isStudent: boolean, isCoordinator: boolean): NavGroup[] {
+  const groups: NavGroup[] = [];
   if (isStudent && !isCoordinator) {
     groups.push({
       label: "",
@@ -102,9 +95,12 @@ export function navigationForRoles(roles: UserRole[]): NavGroup[] {
       ],
     });
   }
+  return groups;
+}
 
-  if (isCommittee && !isCoordinator) {
-    groups.push({
+function committeeGroups(): NavGroup[] {
+  return [
+    {
       label: "End of term",
       items: [
         {
@@ -113,11 +109,13 @@ export function navigationForRoles(roles: UserRole[]): NavGroup[] {
           icon: "award-line",
         },
       ],
-    });
-  }
+    },
+  ];
+}
 
-  if (isStaff) {
-    groups.push({
+function staffGroups(): NavGroup[] {
+  return [
+    {
       label: "Administration",
       items: [
         { href: "/accounts", label: "Accounts", icon: "users-line" },
@@ -138,7 +136,33 @@ export function navigationForRoles(roles: UserRole[]): NavGroup[] {
           icon: "clipboard-line",
         },
       ],
-    });
+    },
+  ];
+}
+
+export function navigationForRoles(roles: UserRole[]): NavGroup[] {
+  const groups: NavGroup[] = [];
+  const isStaff =
+    roles.includes(UserRole.ADMINISTRATOR) ||
+    roles.includes(UserRole.SECRETARY);
+  const isCoordinator = roles.includes(UserRole.COORDINATOR);
+  const isStudent = roles.includes(UserRole.STUDENT);
+  const isCommittee =
+    roles.includes(UserRole.COMMITTEE_MEMBER) ||
+    roles.includes(UserRole.COMMITTEE_PRESIDENT);
+
+  if (isCoordinator) {
+    groups.push(...coordinatorGroups());
+  }
+
+  groups.push(...studentGroups(isStudent, isCoordinator));
+
+  if (isCommittee && !isCoordinator) {
+    groups.push(...committeeGroups());
+  }
+
+  if (isStaff) {
+    groups.push(...staffGroups());
   }
 
   return groups;

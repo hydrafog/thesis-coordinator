@@ -5,6 +5,7 @@ export * from "./data/committee-repository";
 export * from "./data/slot-repository";
 export * from "./data/dossier-repository";
 export * from "./actions";
+export * from "./actions/dossier";
 export * from "./presentation/slot-editor";
 export * from "./presentation/schedule-board";
 export * from "./presentation/dossier-checklist";

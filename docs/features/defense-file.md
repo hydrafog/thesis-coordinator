@@ -28,10 +28,10 @@ stateDiagram-v2
 | Assignment & approval record | `APPROVAL_RECORD` | yes | Generated assignment PDF `fileKey` |
 | Institutional documents | `INSTITUTIONAL_DOC` | optional | Optional supporting record |
 
-Proposal approval seeds a `DefenseFile` with `APPROVAL_RECORD` marked `COMPLETE`. Students view checklist readiness alongside their defense slot and final grade on `/defense`. Staff toggle item completion, verify complete dossiers, or return dossiers with required feedback on `/dossiers`. (`submitDossierAction` is exported in `src/features/defense/actions.ts` and not surfaced in UI.)
+Proposal approval seeds a `DefenseFile` with `APPROVAL_RECORD` marked `COMPLETE`. Students view checklist readiness alongside their defense slot and final grade on `/defense`. Staff toggle item completion, verify complete dossiers, or return dossiers with required feedback on `/dossiers`. (`submitDossierAction` is exported in `src/features/defense/actions/dossier.ts` and not surfaced in UI.)
 
 ## Actions and components
 
-Actions (`src/features/defense/actions.ts`, `"use server"`, no in-action auth): `submitDossierAction`, `verifyDossierAction`, `returnDossierAction`, `updateDossierItemStatusAction`. Mutations call `revalidatePath`.
+Actions (`src/features/defense/actions/dossier.ts`, `"use server"`, no in-action auth): `submitDossierAction`, `verifyDossierAction`, `returnDossierAction`, `updateDossierItemStatusAction`. Mutations call `revalidatePath`.
 
 Components: `DossierChecklist` (`isAdmin`), `Person`, `StatusBadge`, `Button`, `Dialog`, `EmptyState`. See [Defense scheduling](defense-scheduling.md) and [Security](../security-compliance/security.md).

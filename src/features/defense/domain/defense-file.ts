@@ -44,6 +44,67 @@ export function canVerifyDossier(
   };
 }
 
+type DossierTransitionResult = { newState: DossierState; error?: string };
+
+type DossierTransitionParams = {
+  items?: Array<{ type: DossierItemType; status: ItemStatus }>;
+  feedback?: string;
+};
+
+function submitTransition(currentState: DossierState): DossierTransitionResult {
+  if (
+    currentState !== DossierState.DRAFT &&
+    currentState !== DossierState.RETURNED
+  ) {
+    return {
+      newState: currentState,
+      error: `Cannot submit dossier in state ${currentState}.`,
+    };
+  }
+  return { newState: DossierState.SUBMITTED };
+}
+
+function verifyTransition(
+  currentState: DossierState,
+  params?: DossierTransitionParams,
+): DossierTransitionResult {
+  if (currentState !== DossierState.SUBMITTED) {
+    return {
+      newState: currentState,
+      error: `Only submitted dossiers can be verified (current: ${currentState}).`,
+    };
+  }
+  if (params?.items) {
+    const { canVerify, missingItems } = canVerifyDossier(params.items);
+    if (!canVerify) {
+      return {
+        newState: currentState,
+        error: `Cannot verify dossier: Missing or incomplete required items (${missingItems.join(", ")}).`,
+      };
+    }
+  }
+  return { newState: DossierState.VERIFIED };
+}
+
+function returnTransition(
+  currentState: DossierState,
+  params?: DossierTransitionParams,
+): DossierTransitionResult {
+  if (currentState !== DossierState.SUBMITTED) {
+    return {
+      newState: currentState,
+      error: `Only submitted dossiers can be returned for correction (current: ${currentState}).`,
+    };
+  }
+  if (!params?.feedback || params.feedback.trim() === "") {
+    return {
+      newState: currentState,
+      error: "Feedback is required when returning a dossier for correction.",
+    };
+  }
+  return { newState: DossierState.RETURNED };
+}
+
 export function transitionDossierState(
   currentState: DossierState,
   action: "SUBMIT" | "VERIFY" | "RETURN",
@@ -54,50 +115,13 @@ export function transitionDossierState(
 ): { newState: DossierState; error?: string } {
   switch (action) {
     case "SUBMIT":
-      if (
-        currentState !== DossierState.DRAFT &&
-        currentState !== DossierState.RETURNED
-      ) {
-        return {
-          newState: currentState,
-          error: `Cannot submit dossier in state ${currentState}.`,
-        };
-      }
-      return { newState: DossierState.SUBMITTED };
+      return submitTransition(currentState);
 
     case "VERIFY":
-      if (currentState !== DossierState.SUBMITTED) {
-        return {
-          newState: currentState,
-          error: `Only submitted dossiers can be verified (current: ${currentState}).`,
-        };
-      }
-      if (params?.items) {
-        const { canVerify, missingItems } = canVerifyDossier(params.items);
-        if (!canVerify) {
-          return {
-            newState: currentState,
-            error: `Cannot verify dossier: Missing or incomplete required items (${missingItems.join(", ")}).`,
-          };
-        }
-      }
-      return { newState: DossierState.VERIFIED };
+      return verifyTransition(currentState, params);
 
     case "RETURN":
-      if (currentState !== DossierState.SUBMITTED) {
-        return {
-          newState: currentState,
-          error: `Only submitted dossiers can be returned for correction (current: ${currentState}).`,
-        };
-      }
-      if (!params?.feedback || params.feedback.trim() === "") {
-        return {
-          newState: currentState,
-          error:
-            "Feedback is required when returning a dossier for correction.",
-        };
-      }
-      return { newState: DossierState.RETURNED };
+      return returnTransition(currentState, params);
 
     default:
       return { newState: currentState, error: "Invalid action." };
