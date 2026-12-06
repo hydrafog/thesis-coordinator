@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SubmissionState } from "@prisma/client";
+import { SubmissionState, ThesisStatus } from "@prisma/client";
 
 vi.mock("@/features/submissions/data/storage-client", () => ({
   storeFile: vi.fn(),
@@ -59,6 +59,7 @@ beforeEach(() => {
   vi.mocked(submissionRepository.findThesisAccess).mockResolvedValue({
     id: "thesis-1",
     title: "Thesis",
+    status: ThesisStatus.IN_PROGRESS,
     studentUserId: "student-1",
     coordinatorUserId: "coordinator-1",
   });
@@ -96,6 +97,22 @@ describe("uploadSubmissionVersion", () => {
     await expect(
       uploadSubmissionVersion(input(file, "submission-1")),
     ).rejects.toMatchObject({ code: "submission_locked" });
+    expect(storeFile).not.toHaveBeenCalled();
+  });
+
+  it("rejects draft uploads when the thesis is still PROPOSED", async () => {
+    vi.mocked(submissionRepository.findThesisAccess).mockResolvedValue({
+      id: "thesis-1",
+      title: "Thesis",
+      status: ThesisStatus.PROPOSED,
+      studentUserId: "student-1",
+      coordinatorUserId: "coordinator-1",
+    });
+    const { file } = fakeFile(1024);
+
+    await expect(uploadSubmissionVersion(input(file))).rejects.toMatchObject({
+      code: "invalid_transition",
+    });
     expect(storeFile).not.toHaveBeenCalled();
   });
 });

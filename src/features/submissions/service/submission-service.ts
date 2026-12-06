@@ -88,6 +88,12 @@ async function findOwnedThesisAccess(
       "Only the thesis owner can upload drafts.",
     );
   }
+  if (access.status === ThesisStatus.PROPOSED) {
+    throw new DomainError(
+      "invalid_transition",
+      "Draft uploads open after your advisor approves the topic.",
+    );
+  }
   return access;
 }
 

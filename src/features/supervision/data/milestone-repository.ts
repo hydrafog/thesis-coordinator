@@ -1,4 +1,4 @@
-import { MilestoneState, UserRole } from "@prisma/client";
+import { MilestoneState, ThesisStatus, UserRole } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { DomainError } from "@/core/errors/domain-error";
 import {
@@ -99,6 +99,12 @@ export async function createMilestoneRecord(
     throw new DomainError(
       "forbidden",
       "Only the thesis coordinator can create milestones.",
+    );
+  }
+  if (thesis.status === ThesisStatus.PROPOSED) {
+    throw new DomainError(
+      "invalid_transition",
+      "Milestones can only be added after the topic is approved.",
     );
   }
 

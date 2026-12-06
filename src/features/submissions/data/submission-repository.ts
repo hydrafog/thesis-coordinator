@@ -1,6 +1,7 @@
 import {
   Prisma,
   SubmissionState,
+  ThesisStatus,
   type Submission,
   type FileVersion,
 } from "@prisma/client";
@@ -18,6 +19,7 @@ import type { StoredFileDescriptor } from "../domain/attachment";
 export interface ThesisAccess {
   id: string;
   title: string;
+  status: ThesisStatus;
   studentUserId: string;
   coordinatorUserId: string | null;
 }
@@ -25,6 +27,7 @@ export interface ThesisAccess {
 const THESIS_ACCESS_SELECT = {
   id: true,
   title: true,
+  status: true,
   student: { select: { userId: true } },
   coordinator: { select: { userId: true } },
 } satisfies Prisma.ThesisSelect;
@@ -35,6 +38,7 @@ function toThesisAccess(
   return {
     id: thesis.id,
     title: thesis.title,
+    status: thesis.status,
     studentUserId: thesis.student.userId,
     coordinatorUserId: thesis.coordinator?.userId ?? null,
   };
@@ -148,7 +152,7 @@ export class SubmissionRepository {
 
   async findThesisIdForStudent(userId: string): Promise<string | null> {
     const thesis = await prisma.thesis.findFirst({
-      where: { student: { userId } },
+      where: { student: { userId }, status: { not: ThesisStatus.PROPOSED } },
       orderBy: { createdAt: "desc" },
       select: { id: true },
     });
@@ -157,7 +161,10 @@ export class SubmissionRepository {
 
   async listSupervisedTheses(coordinatorUserId: string) {
     return prisma.thesis.findMany({
-      where: { coordinator: { userId: coordinatorUserId } },
+      where: {
+        coordinator: { userId: coordinatorUserId },
+        status: { not: ThesisStatus.PROPOSED },
+      },
       orderBy: { createdAt: "asc" },
       select: {
         id: true,

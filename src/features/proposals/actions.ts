@@ -58,6 +58,7 @@ export async function submitProposalAction(
     });
 
     revalidatePath("/proposals");
+    revalidatePath("/supervision");
     revalidatePath("/overview");
     revalidatePath("/students");
     return { proposalId: created.proposalId, thesisId: created.thesisId };
@@ -96,6 +97,7 @@ export async function reviseProposalAction(
     });
 
     revalidatePath("/proposals");
+    revalidatePath("/supervision");
     revalidatePath("/overview");
     revalidatePath("/students");
     return { proposalId: updated.proposalId };
@@ -123,6 +125,9 @@ export async function decideProposalAction(
     revalidatePath("/overview");
     revalidatePath("/proposals");
     revalidatePath("/supervision");
+    revalidatePath("/messages");
+    revalidatePath("/coordinator/messages");
+    revalidatePath("/defense");
     return { proposalId: committed.proposalId, decision: committed.decision };
   });
 }

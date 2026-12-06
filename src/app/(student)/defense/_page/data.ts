@@ -1,3 +1,4 @@
+import { ThesisStatus } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { createDownloadUrl } from "@/core/storage/signed-url";
 import type { DossierView } from "@/features/defense/presentation/dossier-checklist";
@@ -8,6 +9,7 @@ export function loadStudentDefenseProfile(userId: string) {
     include: {
       user: true,
       theses: {
+        where: { status: { not: ThesisStatus.PROPOSED } },
         orderBy: { createdAt: "desc" },
         include: {
           defenseSlot: {

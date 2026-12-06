@@ -1,8 +1,12 @@
+import { ThesisStatus } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 
 export async function findSupervisedTheses(actorId: string) {
   return prisma.thesis.findMany({
-    where: { coordinator: { userId: actorId } },
+    where: {
+      coordinator: { userId: actorId },
+      status: { not: ThesisStatus.PROPOSED },
+    },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,

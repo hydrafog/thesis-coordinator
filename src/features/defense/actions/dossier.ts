@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ThesisStatus } from "@prisma/client";
 import { requireRole, requireUser } from "@/core/auth/guards";
 import { prisma } from "@/core/db/prisma";
 import { dossierRepository } from "../data/dossier-repository";
@@ -19,6 +20,7 @@ export async function submitDossierAction(thesisId: string) {
       where: {
         id: thesisId,
         student: { userId: user.id },
+        status: { not: ThesisStatus.PROPOSED },
       },
       select: { id: true },
     });

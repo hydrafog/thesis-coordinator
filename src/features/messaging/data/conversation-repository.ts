@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, ThesisStatus } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { DomainError } from "@/core/errors/domain-error";
 
@@ -20,6 +20,7 @@ async function findConversationMembers(
   const thesis = await prisma.thesis.findUnique({
     where: { id: thesisId },
     select: {
+      status: true,
       student: { select: { userId: true } },
       coordinator: { select: { userId: true } },
     },
@@ -27,7 +28,7 @@ async function findConversationMembers(
   if (!thesis) {
     throw new DomainError("not_found", "Thesis not found.");
   }
-  if (!thesis.coordinator) {
+  if (!thesis.coordinator || thesis.status === ThesisStatus.PROPOSED) {
     throw new DomainError(
       "conflict",
       "Conversations open after a supervisor approves the topic.",
@@ -89,6 +90,7 @@ export class ConversationRepository {
     const theses = await prisma.thesis.findMany({
       where: {
         coordinatorId: { not: null },
+        status: { not: ThesisStatus.PROPOSED },
         OR: [{ student: { userId } }, { coordinator: { userId } }],
       },
       select: { id: true },

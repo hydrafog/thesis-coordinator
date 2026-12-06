@@ -40,6 +40,21 @@ describe("proposal state machine", () => {
     ).toThrow();
   });
 
+  it("rejects repeating CHANGES_REQUESTED when edits are already requested", () => {
+    expect(
+      canTransitionProposal(
+        ProposalState.CHANGES_REQUESTED,
+        ProposalState.CHANGES_REQUESTED,
+      ),
+    ).toBe(false);
+    expect(() =>
+      assertProposalTransition(
+        ProposalState.CHANGES_REQUESTED,
+        ProposalState.CHANGES_REQUESTED,
+      ),
+    ).toThrow();
+  });
+
   it("requires a reason for reject and changes-requested decisions", () => {
     expect(assertDecisionReason("APPROVED", "")).toBeNull();
     expect(assertDecisionReason("REJECTED", "Out of scope for lab")).toBe(
