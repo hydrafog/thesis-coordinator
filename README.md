@@ -1,21 +1,22 @@
 <div align="center">
-  <img src="assets/banner.png" width="100%" alt="Thesis Coordinator banner">
-</div>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-hero-light.svg">
+    <img src="assets/logo-hero-light.svg" width="520" alt="Thesara — Thesis Coordinator">
+  </picture>
 
-<div align="center">
-  <h1>Thesis Coordinator</h1>
   <p><strong>Bachelor thesis supervision and defense management</strong></p>
 
   <p>
-    <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-df3422?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js"></a>
-    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-6-df3422?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
-    <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-df3422?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
-    <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/pnpm-10.34.7-df3422?style=flat-square&logo=pnpm&logoColor=white" alt="pnpm"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0--only-df3422?style=flat-square" alt="License: AGPL-3.0-only"></a>
+    <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-3569A8?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js"></a>
+    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-6-3569A8?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
+    <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-3569A8?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL"></a>
+    <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/pnpm-10.34.7-3569A8?style=flat-square&logo=pnpm&logoColor=white" alt="pnpm"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0--only-3569A8?style=flat-square" alt="License: AGPL-3.0-only"></a>
   </p>
 </div>
 
-Thesis Coordinator consolidates topic proposals, draft reviews, similarity checks, defense scheduling, and committee grading into a single workflow for students, supervisors, committees, and faculty administrators, replacing scattered email threads and manual spreadsheets.
+Thesara consolidates topic proposals, draft reviews, similarity checks, defense scheduling, and committee grading into a single workflow for students, supervisors, committees, and faculty administrators, replacing scattered email threads and manual spreadsheets.
 
 <h3 id="documentation">
   <picture>
@@ -30,7 +31,6 @@ Thesis Coordinator consolidates topic proposals, draft reviews, similarity check
 
 | Document | Description |
 |----------|-------------|
-| [Overview](docs/getting-started/index.md) | Documentation home and navigation |
 | [Installation](docs/getting-started/installation.md) | Setup Docker, PostgreSQL, MinIO, and environment variables |
 | [Configuration](docs/getting-started/configuration.md) | Google OAuth, SMTP, and storage credentials |
 | [Quickstart](docs/getting-started/quickstart.md) | Run the full stack locally with Docker Compose |
@@ -42,7 +42,6 @@ Thesis Coordinator consolidates topic proposals, draft reviews, similarity check
 
 | Document | Description |
 |----------|-------------|
-| [Overview](docs/architecture/index.md) | System boundaries and design |
 | [High-Level](docs/architecture/high-level.md) | Next.js, Socket.io, PostgreSQL, and MinIO components |
 | [Data Model](docs/architecture/data-model.md) | Core entities and relationships |
 | [Database Schema](docs/architecture/database-schema.md) | Prisma schema and table definitions |
@@ -58,7 +57,6 @@ Thesis Coordinator consolidates topic proposals, draft reviews, similarity check
 
 | Document | Description |
 |----------|-------------|
-| [Overview](docs/features/index.md) | Product capabilities and workflow stages |
 | [Authentication & Profile](docs/features/authentication-profile.md) | Google sign-in, study groups, and coordinator quotas |
 | [Topic Proposal](docs/features/topic-proposal.md) | Coordinator filtering and proposal submission |
 | [Approval & Deadlines](docs/features/approval-deadlines.md) | Approve, reject, or request revisions |
@@ -76,7 +74,6 @@ Thesis Coordinator consolidates topic proposals, draft reviews, similarity check
 
 | Document | Description |
 |----------|-------------|
-| [Overview](docs/development/index.md) | Contribution and engineering conventions |
 | [Coding Style](docs/development/coding-style.md) | TypeScript, Next.js, and Prisma conventions |
 | [Design System](docs/development/design.md) | Centralized CSS tokens, component primitives, and theming |
 | [Testing](docs/development/testing.md) | Unit, integration, and end-to-end tests |
@@ -101,7 +98,6 @@ Thesis Coordinator consolidates topic proposals, draft reviews, similarity check
 
 | Document | Description |
 |----------|-------------|
-| [Overview](docs/security-compliance/index.md) | Security and compliance boundaries |
 | [Security](docs/security-compliance/security.md) | Signed authorization and role guards |
 | [Privacy](docs/security-compliance/privacy.md) | Data handling and user privacy |
 
@@ -116,7 +112,7 @@ Thesis Coordinator consolidates topic proposals, draft reviews, similarity check
 </h3>
 
 <p align="center">
-  <img src="assets/screens-grid.png" alt="Grid of Thesis Coordinator screens across roles" width="100%">
+  <img src="assets/screens-grid.png" alt="Grid of Thesara screens across roles" width="100%">
 </p>
 
 <h3 id="license">
