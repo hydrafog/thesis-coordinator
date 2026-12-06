@@ -321,6 +321,7 @@ body.nav-open .sidebar {
   display: flex;
   align-items: flex-start;
   gap: 0;
+  transition: gap var(--motion-panel-duration) var(--motion-panel-ease);
 }
 
 .view {
@@ -376,6 +377,14 @@ body.nav-open .sidebar {
   transition:
     transform var(--motion-panel-duration) var(--motion-panel-ease),
     visibility 0ms linear 0ms;
+}
+
+.inspector__inner {
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, var(--inspector-width));
+  min-height: 0;
+  flex: 1;
 }
 
 .inspector__head {
@@ -569,15 +578,21 @@ body.nav-open .nav-backdrop {
     flex: none;
     width: 0;
     max-height: calc(100svh / var(--site-zoom) - 48px);
-    border: 0;
+    border: 0 solid transparent;
     border-radius: var(--radius-md);
     opacity: 0;
     transform: translateX(24px);
     transition:
       width var(--motion-panel-duration) var(--motion-panel-ease),
-      opacity var(--motion-duration-short) var(--ease-progressive),
+      opacity var(--motion-panel-duration) var(--motion-panel-ease),
       transform var(--motion-panel-duration) var(--motion-panel-ease),
+      border-color var(--motion-panel-duration) var(--motion-panel-ease),
       visibility 0ms linear var(--motion-panel-duration);
+  }
+
+  .inspector__inner {
+    width: var(--inspector-width);
+    max-height: calc(100svh / var(--site-zoom) - 48px);
   }
 
   [dir="rtl"] .inspector {
@@ -591,8 +606,9 @@ body.nav-open .nav-backdrop {
     transform: translateX(0);
     transition:
       width var(--motion-panel-duration) var(--motion-panel-ease),
-      opacity var(--motion-duration-short) var(--ease-progressive),
+      opacity var(--motion-panel-duration) var(--motion-panel-ease),
       transform var(--motion-panel-duration) var(--motion-panel-ease),
+      border-color var(--motion-panel-duration) var(--motion-panel-ease),
       visibility 0ms linear 0ms;
   }
 }

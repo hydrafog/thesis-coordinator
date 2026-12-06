@@ -28,9 +28,11 @@ export interface TopbarTriggerItem {
 
 interface InspectorContextValue {
   active: InspectorPayload | null;
+  rendered: InspectorPayload | null;
   openInspector: (payload: InspectorPayload) => void;
   toggleInspector: (payload: InspectorPayload) => void;
   closeInspector: () => void;
+  clearRendered: () => void;
   triggers: TopbarTriggerItem[];
   setTriggers: (items: TopbarTriggerItem[]) => void;
   primaryAction: React.ReactNode;
@@ -39,41 +41,61 @@ interface InspectorContextValue {
   setSubtitleOverride: (text: string | null) => void;
 }
 
+interface InspectorSlotState {
+  active: InspectorPayload | null;
+  rendered: InspectorPayload | null;
+}
+
+const INSPECTOR_CLOSE_FALLBACK_MS = 520;
+
 const InspectorContext = createContext<InspectorContextValue | null>(null);
 
 export function InspectorProvider({ children }: { children: React.ReactNode }) {
-  const [active, setActive] = useState<InspectorPayload | null>(null);
+  const [slot, setSlot] = useState<InspectorSlotState>({
+    active: null,
+    rendered: null,
+  });
   const [triggers, setTriggers] = useState<TopbarTriggerItem[]>([]);
   const [primaryAction, setPrimaryAction] = useState<React.ReactNode>(null);
   const [subtitleOverride, setSubtitleOverride] = useState<string | null>(null);
 
   const closeInspector = useCallback(() => {
-    setActive(null);
+    setSlot((prev) => ({ active: null, rendered: prev.rendered }));
+  }, []);
+
+  const clearRendered = useCallback(() => {
+    setSlot((prev) => (prev.active ? prev : { active: null, rendered: null }));
   }, []);
 
   const openInspector = useCallback((payload: InspectorPayload) => {
-    setActive(payload);
+    setSlot({ active: payload, rendered: payload });
   }, []);
 
   const toggleInspector = useCallback((payload: InspectorPayload) => {
-    setActive((prev) => (prev?.id === payload.id ? null : payload));
+    setSlot((prev) =>
+      prev.active?.id === payload.id
+        ? { active: null, rendered: prev.rendered }
+        : { active: payload, rendered: payload },
+    );
   }, []);
 
   useEffect(() => {
-    if (!active) return;
+    if (!slot.active) return;
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setActive(null);
+      if (event.key === "Escape") closeInspector();
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [active]);
+  }, [slot.active, closeInspector]);
 
   const value = useMemo<InspectorContextValue>(
     () => ({
-      active,
+      active: slot.active,
+      rendered: slot.rendered,
       openInspector,
       toggleInspector,
       closeInspector,
+      clearRendered,
       triggers,
       setTriggers,
       primaryAction,
@@ -82,10 +104,12 @@ export function InspectorProvider({ children }: { children: React.ReactNode }) {
       setSubtitleOverride,
     }),
     [
-      active,
+      slot.active,
+      slot.rendered,
       openInspector,
       toggleInspector,
       closeInspector,
+      clearRendered,
       triggers,
       primaryAction,
       subtitleOverride,
@@ -104,9 +128,11 @@ export function useInspector(): InspectorContextValue {
   if (!ctx) {
     return {
       active: null,
+      rendered: null,
       openInspector: () => undefined,
       toggleInspector: () => undefined,
       closeInspector: () => undefined,
+      clearRendered: () => undefined,
       triggers: [],
       setTriggers: () => undefined,
       primaryAction: null,
@@ -148,8 +174,22 @@ export function PageTopbarTriggers({
 }
 
 export function InspectorDrawer() {
-  const { active, closeInspector } = useInspector();
+  const { active, rendered, closeInspector, clearRendered } = useInspector();
   const isOpen = active !== null;
+  const content = active ?? rendered;
+
+  useEffect(() => {
+    if (isOpen || !rendered) return;
+    const timer = window.setTimeout(clearRendered, INSPECTOR_CLOSE_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, rendered, clearRendered]);
+
+  function handleTransitionEnd(event: React.TransitionEvent<HTMLElement>) {
+    if (isOpen || event.target !== event.currentTarget) return;
+    if (event.propertyName === "transform" || event.propertyName === "width") {
+      clearRendered();
+    }
+  }
 
   return (
     <>
@@ -164,15 +204,20 @@ export function InspectorDrawer() {
         id="context-inspector"
         data-open={isOpen}
         aria-label="Details panel"
+        aria-hidden={!isOpen || undefined}
+        inert={!isOpen || undefined}
+        onTransitionEnd={handleTransitionEnd}
       >
-        {active ? (
-          <>
+        {content ? (
+          <div className="inspector__inner">
             <div className="inspector__head">
               <div className="inspector__titles">
-                {active.subtitle ? (
-                  <span className="inspector__subtitle">{active.subtitle}</span>
+                {content.subtitle ? (
+                  <span className="inspector__subtitle">
+                    {content.subtitle}
+                  </span>
                 ) : null}
-                <h2 className="inspector__title">{active.title}</h2>
+                <h2 className="inspector__title">{content.title}</h2>
               </div>
               <Button
                 label="Close"
@@ -182,8 +227,8 @@ export function InspectorDrawer() {
                 onClick={closeInspector}
               />
             </div>
-            <div className="inspector__body">{active.body}</div>
-          </>
+            <div className="inspector__body">{content.body}</div>
+          </div>
         ) : null}
       </aside>
     </>
