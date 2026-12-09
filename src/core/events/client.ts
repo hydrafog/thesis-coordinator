@@ -16,6 +16,13 @@ function getSocket(): Socket {
   return socket;
 }
 
+export function resetSocket(): void {
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+  }
+}
+
 export function emitTyping(channel: string, typing: boolean): void {
   getSocket().emit("typing", { channel, typing });
 }

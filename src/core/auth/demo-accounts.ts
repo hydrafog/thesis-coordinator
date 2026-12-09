@@ -11,6 +11,11 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
     email: "student@student.univ.edu",
   },
   {
+    label: "Liam (Active)",
+    roleHint: "Student (Active)",
+    email: "liam@student.univ.edu",
+  },
+  {
     label: "Coordinator",
     roleHint: "Coordinator",
     email: "coordinator@univ.edu",
@@ -19,6 +24,16 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
     label: "President",
     roleHint: "Committee President",
     email: "president@univ.edu",
+  },
+  {
+    label: "Turing (Member)",
+    roleHint: "Committee (Turing)",
+    email: "turing@univ.edu",
+  },
+  {
+    label: "Sarah (Member)",
+    roleHint: "Committee (Sarah)",
+    email: "sarah@univ.edu",
   },
   {
     label: "Admin",

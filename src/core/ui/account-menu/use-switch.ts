@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { DEMO_LOCAL_PASS } from "@/core/auth/demo-accounts";
+import { resetSocket } from "@/core/events/client";
 
 export function useAccountSwitch(normalizedEmail: string, onClose: () => void) {
-  const router = useRouter();
   const [switchingEmail, setSwitchingEmail] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
 
@@ -31,10 +30,10 @@ export function useAccountSwitch(normalizedEmail: string, onClose: () => void) {
         setSwitchingEmail(null);
         return;
       }
+      resetSocket();
       onClose();
-      setSwitchingEmail(null);
-      router.push("/");
-      router.refresh();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload resets session state and triggers role home redirect
+      window.location.assign("/");
     } catch {
       setSwitchError("Account switch failed. Try again.");
       setSwitchingEmail(null);

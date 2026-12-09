@@ -2,6 +2,9 @@ import bcrypt from "bcryptjs";
 import {
   AccountStatus,
   CommitteeMemberRole,
+  DossierItemType,
+  DossierState,
+  ItemStatus,
   MilestoneState,
   PrismaClient,
   ProposalState,
@@ -173,14 +176,14 @@ async function main() {
     },
   });
 
-  const existingLiamThesis = await prisma.thesis.findFirst({
+  let liamThesis = await prisma.thesis.findFirst({
     where: { studentId: liamProfile.id },
   });
 
-  if (!existingLiamThesis) {
+  if (!liamThesis) {
     const now = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
-    const thesis = await prisma.thesis.create({
+    liamThesis = await prisma.thesis.create({
       data: {
         studentId: liamProfile.id,
         coordinatorId: marthaProfile.id,
@@ -245,11 +248,60 @@ async function main() {
         actorId: martha.id,
         action: "proposal.decided",
         targetType: "Thesis",
-        targetId: thesis.id,
+        targetId: liamThesis.id,
         metadata: { result: "approved", reason: "Strong accessibility scope." },
       },
     });
   }
+
+  const liamDefenseFile = await prisma.defenseFile.upsert({
+    where: { thesisId: liamThesis.id },
+    update: {},
+    create: {
+      thesisId: liamThesis.id,
+      state: DossierState.DRAFT,
+      items: {
+        create: [
+          {
+            type: DossierItemType.FINAL_THESIS,
+            name: "Final thesis document",
+            status: ItemStatus.PENDING,
+          },
+          {
+            type: DossierItemType.COORDINATOR_REPORT,
+            name: "Supervisor evaluation report",
+            status: ItemStatus.PENDING,
+          },
+          {
+            type: DossierItemType.SIMILARITY_REPORT,
+            name: "Plagiarism similarity report",
+            status: ItemStatus.PENDING,
+          },
+          {
+            type: DossierItemType.APPROVAL_RECORD,
+            name: "Thesis Assignment Record",
+            status: ItemStatus.COMPLETE,
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.defenseFileItem.upsert({
+    where: {
+      defenseFileId_type: {
+        defenseFileId: liamDefenseFile.id,
+        type: DossierItemType.APPROVAL_RECORD,
+      },
+    },
+    update: { status: ItemStatus.COMPLETE },
+    create: {
+      defenseFileId: liamDefenseFile.id,
+      type: DossierItemType.APPROVAL_RECORD,
+      name: "Thesis Assignment Record",
+      status: ItemStatus.COMPLETE,
+    },
+  });
 
   const existingHanaThesis = await prisma.thesis.findFirst({
     where: { studentId: hanaProfile.id },

@@ -1,6 +1,25 @@
 import { prisma } from "@/core/db/prisma";
 import { DossierState, DossierItemType, ItemStatus } from "@prisma/client";
 
+export const DEFAULT_DOSSIER_ITEMS: ReadonlyArray<{
+  type: DossierItemType;
+  name: string;
+}> = [
+  { type: DossierItemType.FINAL_THESIS, name: "Final thesis document" },
+  {
+    type: DossierItemType.COORDINATOR_REPORT,
+    name: "Supervisor evaluation report",
+  },
+  {
+    type: DossierItemType.SIMILARITY_REPORT,
+    name: "Plagiarism similarity report",
+  },
+  {
+    type: DossierItemType.APPROVAL_RECORD,
+    name: "Topic approval & assignment record",
+  },
+];
+
 export class DossierRepository {
   async findAll(status?: DossierState) {
     return prisma.defenseFile.findMany({
@@ -102,7 +121,23 @@ export class DossierRepository {
   async createOrGet(thesisId: string) {
     const existing = await this.findByThesisId(thesisId);
     if (existing) {
-      return existing;
+      const existingTypes = new Set(existing.items.map((item) => item.type));
+      const missing = DEFAULT_DOSSIER_ITEMS.filter(
+        (item) => !existingTypes.has(item.type),
+      );
+      if (missing.length === 0) {
+        return existing;
+      }
+      await prisma.defenseFileItem.createMany({
+        data: missing.map((item) => ({
+          defenseFileId: existing.id,
+          type: item.type,
+          name: item.name,
+          status: ItemStatus.PENDING,
+        })),
+        skipDuplicates: true,
+      });
+      return (await this.findByThesisId(thesisId)) ?? existing;
     }
 
     return prisma.defenseFile.create({
@@ -110,28 +145,11 @@ export class DossierRepository {
         thesisId,
         state: DossierState.DRAFT,
         items: {
-          create: [
-            {
-              type: DossierItemType.FINAL_THESIS,
-              name: "Final thesis document",
-              status: ItemStatus.PENDING,
-            },
-            {
-              type: DossierItemType.COORDINATOR_REPORT,
-              name: "Supervisor evaluation report",
-              status: ItemStatus.PENDING,
-            },
-            {
-              type: DossierItemType.SIMILARITY_REPORT,
-              name: "Plagiarism similarity report",
-              status: ItemStatus.PENDING,
-            },
-            {
-              type: DossierItemType.APPROVAL_RECORD,
-              name: "Topic approval & assignment record",
-              status: ItemStatus.PENDING,
-            },
-          ],
+          create: DEFAULT_DOSSIER_ITEMS.map((item) => ({
+            type: item.type,
+            name: item.name,
+            status: ItemStatus.PENDING,
+          })),
         },
       },
       include: {

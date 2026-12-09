@@ -7,6 +7,7 @@ import {
 } from "@/core/pdf/assignment";
 import { putObject } from "@/core/storage/minio";
 import { createDownloadUrl } from "@/core/storage/signed-url";
+import { dossierRepository } from "@/features/defense/data/dossier-repository";
 import type {
   AssignmentRecordView,
   SupervisedThesisOption,
@@ -24,12 +25,7 @@ export async function storeAssignmentRecord(
     return null;
   }
 
-  const defenseFile = await prisma.defenseFile.upsert({
-    where: { thesisId: input.thesisId },
-    update: {},
-    create: { thesisId: input.thesisId },
-    select: { id: true },
-  });
+  const defenseFile = await dossierRepository.createOrGet(input.thesisId);
 
   await prisma.defenseFileItem.upsert({
     where: {

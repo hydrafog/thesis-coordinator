@@ -55,16 +55,16 @@ export function defaultHomePathForRoles(roles: UserRole[]): string {
   ) {
     return "/accounts";
   }
+  if (roles.includes(UserRole.COMMITTEE_PRESIDENT)) {
+    return "/coordinator/schedule?tab=grading";
+  }
   if (roles.includes(UserRole.COORDINATOR)) {
     return "/overview";
   }
   if (roles.includes(UserRole.STUDENT)) {
     return "/supervision";
   }
-  if (
-    roles.includes(UserRole.COMMITTEE_PRESIDENT) ||
-    roles.includes(UserRole.COMMITTEE_MEMBER)
-  ) {
+  if (roles.includes(UserRole.COMMITTEE_MEMBER)) {
     return "/coordinator/schedule?tab=grading";
   }
   return "/onboarding";

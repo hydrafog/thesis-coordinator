@@ -26,6 +26,12 @@ describe("auth domain rules", () => {
     expect(defaultHomePathForRoles([UserRole.COMMITTEE_PRESIDENT])).toBe(
       "/coordinator/schedule?tab=grading",
     );
+    expect(
+      defaultHomePathForRoles([
+        UserRole.COMMITTEE_PRESIDENT,
+        UserRole.COORDINATOR,
+      ]),
+    ).toBe("/coordinator/schedule?tab=grading");
   });
 
   it("enforces role-based access across consolidated routes", () => {

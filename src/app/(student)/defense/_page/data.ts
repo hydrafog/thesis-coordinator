@@ -1,6 +1,7 @@
-import { ThesisStatus } from "@prisma/client";
+import { ItemStatus, ThesisStatus } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { createDownloadUrl } from "@/core/storage/signed-url";
+import { DEFAULT_DOSSIER_ITEMS } from "@/features/defense/data/dossier-repository";
 import type { DossierView } from "@/features/defense/presentation/dossier-checklist";
 
 export function loadStudentDefenseProfile(userId: string) {
@@ -75,16 +76,29 @@ export function buildDossierViews(
           thesisTitle: activeThesis?.title ?? "",
           state: dossier.state,
           feedback: dossier.feedback,
-          items: dossier.items.map((item) => ({
-            id: item.id,
-            type: item.type,
-            name: item.name,
-            fileKey: item.fileKey,
-            downloadUrl: item.fileKey
-              ? createDownloadUrl(item.fileKey, userId)
-              : null,
-            status: item.status,
-          })),
+          items: DEFAULT_DOSSIER_ITEMS.map((def) => {
+            const existing = dossier.items.find((i) => i.type === def.type);
+            if (existing) {
+              return {
+                id: existing.id,
+                type: existing.type,
+                name: existing.name,
+                fileKey: existing.fileKey,
+                downloadUrl: existing.fileKey
+                  ? createDownloadUrl(existing.fileKey, userId)
+                  : null,
+                status: existing.status,
+              };
+            }
+            return {
+              id: `missing-${def.type}`,
+              type: def.type,
+              name: def.name,
+              fileKey: null,
+              downloadUrl: null,
+              status: ItemStatus.PENDING,
+            };
+          }),
         },
       ]
     : [];
